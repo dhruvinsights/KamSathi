@@ -1,0 +1,17 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+__pycache__/
+.venv/
+*.pyc
+dist/
+build/
+.expo/
+ios/
+android/
+*.log
+.DS_Store
+coverage/
