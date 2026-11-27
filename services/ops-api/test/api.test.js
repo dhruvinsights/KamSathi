@@ -1,0 +1,114 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { openDb } from '../src/db.js';
+import { seed } from '../src/seed.js';
+import { createApp } from '../src/app.js';
+import { config as baseConfig } from '../src/config.js';
+
+let server, base;
+const config = { ...baseConfig, serviceKey: 'test-key' };
+
+before(async () => {
+  const db = openDb(':memory:');
+  seed(db);
+  const { app } = createApp({ db, config });
+  server = app.listen(0);
+  await new Promise((r) => server.once('listening', r));
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => server.close());
+
+const asAgent = (workerId, extra = {}) => ({
+  'content-type': 'application/json', 'x-service-key': 'test-key', 'x-worker-id': workerId, 'x-session-id': 'sess-test', ...extra,
+});
+const call = async (method, path, { headers, body } = {}) => {
+  const r = await fetch(base + path, { method, headers, body: body && JSON.stringify(body) });
+  return { status: r.status, body: await r.json() };
+};
+
+test('rejects requests without credentials', async () => {
+  assert.equal((await call('GET', '/v1/me/context')).status, 401);
+  assert.equal((await call('GET', '/v1/me/context', { headers: { 'x-service-key': 'wrong', 'x-worker-id': 'W-101' } })).status, 401);
+});
+
+test('worker context includes assigned machine and shift', async () => {
+  const { status, body } = await call('GET', '/v1/me/context', { headers: asAgent('W-101') });
+  assert.equal(status, 200);
+  assert.equal(body.worker.name, 'Ramesh Yadav');
+  assert.equal(body.shift.id, 'A');
+  assert.deepEqual(body.assigned_machines.map((m) => m.id), ['PKG-L2']);
+});
+
+test('resolves Hindi, Hinglish and English machine names', async () => {
+  for (const q of ['Packaging Line 2', 'पैकेजिंग लाइन २', 'packing line do', 'line two']) {
+    const { body } = await call('GET', `/v1/machines/resolve?q=${encodeURIComponent(q)}`, { headers: asAgent('W-101') });
+    assert.equal(body.matches[0]?.machine.id, 'PKG-L2', `query: ${q}`);
+  }
+  const { body } = await call('GET', '/v1/machines/resolve?q=line%203', { headers: asAgent('W-101') });
+  assert.equal(body.matches[0].machine.id, 'PKG-L3');
+});
+
+test('refuses to create a ticket without worker confirmation', async () => {
+  const r = await call('POST', '/v1/tickets', { headers: asAgent('W-101'), body: { machine_id: 'PKG-L2', description: 'Line band ho gayi' } });
+  assert.equal(r.status, 409);
+  assert.equal(r.body.error, 'confirmation_required');
+});
+
+test('flagship: recurring breakdown creates MT-1042 linked to MT-1039 and notifies supervisor', async () => {
+  const r = await call('POST', '/v1/tickets', {
+    headers: asAgent('W-101', { 'x-language': 'hi' }),
+    body: { machine_id: 'PKG-L2', description: 'Packaging Line 2 phir se band ho gayi, aaj doosri baar', still_down: true, worker_confirmed: true },
+  });
+  assert.equal(r.status, 201);
+  const { receipt, ticket } = r.body;
+  assert.equal(receipt.ticket_id, 'MT-1042');
+  assert.equal(receipt.priority, 'high');
+  assert.equal(receipt.recurring, true);
+  assert.deepEqual(receipt.linked_ticket_ids, ['MT-1039']);
+  assert.equal(receipt.supervisor_notified, true);
+  assert.equal(ticket.language, 'hi');
+
+  const sup = await call('POST', '/v1/auth/login', { headers: { 'content-type': 'application/json' }, body: { worker_id: 'S-201', pin: '2010' } });
+  const notes = await call('GET', '/v1/notifications', { headers: { authorization: `Bearer ${sup.body.token}` } });
+  assert.ok(notes.body.some((n) => n.ref_id === 'MT-1042' && n.severity === 'high'));
+});
+
+test('worker can check own ticket status but not another worker\'s', async () => {
+  const mine = await call('GET', '/v1/tickets/mt-1042', { headers: asAgent('W-101') });
+  assert.equal(mine.status, 200);
+  assert.equal(mine.body.assignee_name, 'Imran Shaikh');
+  const other = await call('GET', '/v1/tickets/MT-1041', { headers: asAgent('W-101') });
+  assert.equal(other.status, 403);
+});
+
+test('reassignment is auto-approved when policy conditions hold', async () => {
+  const r = await call('POST', '/v1/reassignments', { headers: asAgent('W-101'), body: { reason: 'Line 2 down', worker_confirmed: true } });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.reassignment.status, 'approved');
+  assert.equal(r.body.reassignment.to_machine_id, 'PKG-L3');
+  assert.equal(r.body.receipt.policy_ref, 'POL-REASSIGN-01');
+});
+
+test('reassignment needs supervisor when source machine is running', async () => {
+  const r = await call('POST', '/v1/reassignments', { headers: asAgent('W-102'), body: { to_machine_id: 'LBL-02', reason: 'want to move', worker_confirmed: true } });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.reassignment.status, 'pending_supervisor');
+  assert.equal(r.body.policy_checks.source_machine_down_with_ticket, false);
+});
+
+test('policy search is grounded and returns nothing for unrelated queries', async () => {
+  const fire = await call('GET', `/v1/policies/search?q=${encodeURIComponent('aag lag gayi kya karu')}`, { headers: asAgent('W-101') });
+  assert.equal(fire.body.found, true);
+  assert.equal(fire.body.results[0].doc_id, 'SOP-SAFE-01');
+  const none = await call('GET', '/v1/policies/search?q=cricket%20score%20today', { headers: asAgent('W-101') });
+  assert.equal(none.body.found, false);
+});
+
+test('every action is audited, including blocked ones', async () => {
+  const sup = await call('POST', '/v1/auth/login', { headers: { 'content-type': 'application/json' }, body: { worker_id: 'S-201', pin: '2010' } });
+  const audit = await call('GET', '/v1/audit?session_id=sess-test', { headers: { authorization: `Bearer ${sup.body.token}` } });
+  const outcomes = new Set(audit.body.map((a) => `${a.action}:${a.outcome}`));
+  assert.ok(outcomes.has('create_maintenance_ticket:success'));
+  assert.ok(outcomes.has('create_maintenance_ticket:needs_confirmation'));
+  assert.ok(outcomes.has('get_ticket_status:denied'));
+});

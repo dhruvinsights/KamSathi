@@ -1,0 +1,19 @@
+{
+  "name": "kamsathi-ops-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "KamSathi Operations API: workers, machines, tickets, reassignments, policies and audit",
+  "main": "src/server.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --no-warnings src/server.js",
+    "dev": "node --no-warnings --watch src/server.js",
+    "seed": "node --no-warnings src/seed.js --reset",
+    "test": "node --no-warnings --test test/*.test.js"
+  },
+  "dependencies": {
+    "cors": "2.8.5",
+    "express": "5.1.0"
+  }
+}
