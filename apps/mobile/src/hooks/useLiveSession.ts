@@ -1,0 +1,148 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import * as Haptics from 'expo-haptics';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { VoiceEngine } from '../audio/VoiceEngine';
+import { AGENT_WS_URL } from '../config';
+import type { Lang, Message, Receipt, ServerEvent, TimelineItem } from '../types';
+
+export type Phase = 'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking' | 'error';
+
+let seq = 0;
+const uid = () => `${Date.now().toString(36)}-${(seq++).toString(36)}`;
+
+export function useLiveSession(token: string, initialLang: Lang) {
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [timeline, setTimeline] = useState<TimelineItem[]>([]);
+  const [receipts, setReceipts] = useState<Receipt[]>([]);
+  const [language, setLanguage] = useState<Lang>(initialLang);
+  const [emergency, setEmergency] = useState<{ steps: string[]; call: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [muted, setMutedState] = useState(false);
+  const [micLevel, setMicLevel] = useState(0);
+  const engine = useRef<VoiceEngine | null>(null);
+  const speaking = useRef(false);
+  const busy = useRef(false);
+
+  const upsertTranscript = useCallback((role: 'user' | 'agent', text: string, final: boolean) => {
+    setMessages((prev) => {
+      const last = prev[prev.length - 1];
+      if (last && last.role === role && !last.final) {
+        // Partial events carry deltas; the final event carries the full utterance.
+        const next = { ...last, text: final ? text : last.text + text, final };
+        return [...prev.slice(0, -1), next];
+      }
+      return [...prev, { id: uid(), role, text, final }];
+    });
+  }, []);
+
+  const onEvent = useCallback((e: ServerEvent) => {
+    switch (e.type) {
+      case 'ready':
+        setPhase('listening');
+        break;
+      case 'transcript':
+        upsertTranscript(e.role, e.text, e.final);
+        if (e.role === 'user' && e.final && !speaking.current) setPhase('thinking');
+        break;
+      case 'tool_call':
+        busy.current = true;
+        setPhase('thinking');
+        setTimeline((t) => [...t, { id: e.id ?? uid(), name: e.name, state: 'running', at: Date.now() }]);
+        break;
+      case 'tool_result':
+        busy.current = false;
+        setTimeline((t) => {
+          const idx = [...t].reverse().findIndex((i) => (e.id ? i.id === e.id : i.name === e.name && i.state === 'running'));
+          if (idx === -1) return [...t, { id: e.id ?? uid(), name: e.name, state: e.ok ? 'ok' : 'failed', error: e.error, at: Date.now() }];
+          const real = t.length - 1 - idx;
+          const copy = t.slice();
+          copy[real] = { ...copy[real], state: e.ok ? 'ok' : 'failed', error: e.error };
+          return copy;
+        });
+        if (!e.ok && e.error !== 'confirmation_required') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+        break;
+      case 'receipt':
+        setReceipts((r) => [e.receipt, ...r]);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        break;
+      case 'language':
+        setLanguage(e.language);
+        break;
+      case 'emergency':
+        setEmergency({ steps: e.steps, call: e.call });
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+        break;
+      case 'interrupted':
+        // Close any half-spoken agent bubble so the next reply starts fresh.
+        setMessages((prev) => {
+          const last = prev[prev.length - 1];
+          return last && last.role === 'agent' && !last.final ? [...prev.slice(0, -1), { ...last, final: true }] : prev;
+        });
+        setPhase('listening');
+        break;
+      case 'turn_complete':
+        if (!speaking.current) setPhase('listening');
+        break;
+      case 'error':
+        setError(e.message);
+        break;
+    }
+  }, [upsertTranscript]);
+
+  const start = useCallback(async () => {
+    if (engine.current) return;
+    setError(null);
+    setPhase('connecting');
+    const url = `${AGENT_WS_URL}/ws/live?token=${encodeURIComponent(token)}&lang=${language}`;
+    const e = new VoiceEngine(url, {
+      onEvent,
+      onSpeaking: (s) => {
+        speaking.current = s;
+        setPhase((p) => (s ? 'speaking' : p === 'speaking' ? (busy.current ? 'thinking' : 'listening') : p));
+      },
+      onLevel: setMicLevel,
+      onClose: ({ unexpected }) => {
+        engine.current = null;
+        deactivateKeepAwake('kamsathi');
+        setPhase(unexpected ? 'error' : 'idle');
+        if (unexpected) setError('reconnect');
+      },
+    });
+    engine.current = e;
+    try {
+      await activateKeepAwakeAsync('kamsathi');
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+      await e.start();
+    } catch (err) {
+      engine.current = null;
+      await e.stop();
+      deactivateKeepAwake('kamsathi');
+      setPhase('error');
+      setError(err instanceof Error && err.message === 'mic_permission_denied' ? 'mic' : 'reconnect');
+    }
+  }, [token, language, onEvent]);
+
+  const stop = useCallback(async () => {
+    const e = engine.current;
+    engine.current = null;
+    await e?.stop();
+    deactivateKeepAwake('kamsathi');
+    setPhase('idle');
+    setMicLevel(0);
+  }, []);
+
+  const setMuted = useCallback((m: boolean) => {
+    engine.current?.setMuted(m);
+    setMutedState(m);
+  }, []);
+
+  const sendText = useCallback((text: string) => engine.current?.sendText(text), []);
+
+  useEffect(() => () => { engine.current?.stop(); }, []);
+
+  return {
+    phase, messages, timeline, receipts, language, setLanguage, emergency, dismissEmergency: () => setEmergency(null),
+    error, muted, micLevel, start, stop, setMuted, sendText, active: phase !== 'idle' && phase !== 'error',
+  };
+}

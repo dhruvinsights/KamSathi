@@ -1,0 +1,54 @@
+import type { ExpoConfig } from 'expo/config';
+
+const IS_PROD = process.env.APP_VARIANT === 'production';
+
+const config: ExpoConfig = {
+  name: 'KamSathi',
+  slug: 'kamsathi',
+  scheme: 'kamsathi',
+  version: '0.1.0',
+  orientation: 'portrait',
+  icon: './assets/icon.png',
+  userInterfaceStyle: 'dark',
+  backgroundColor: '#0B0F14',
+  ios: {
+    bundleIdentifier: 'com.dhruvinsights.kamsathi',
+    supportsTablet: false,
+    infoPlist: {
+      NSMicrophoneUsageDescription: 'KamSathi listens when you tap the mic so you can report issues by voice.',
+      // Local dev talks to services on the laptop over the LAN.
+      NSAppTransportSecurity: IS_PROD ? undefined : { NSAllowsArbitraryLoads: true, NSAllowsLocalNetworking: true },
+      NSLocalNetworkUsageDescription: 'Connects to the KamSathi services on your local network during development.',
+    },
+  },
+  android: {
+    package: 'com.dhruvinsights.kamsathi',
+    adaptiveIcon: {
+      foregroundImage: './assets/android-icon-foreground.png',
+      backgroundImage: './assets/android-icon-background.png',
+      monochromeImage: './assets/android-icon-monochrome.png',
+      backgroundColor: '#0B0F14',
+    },
+    permissions: ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'],
+  },
+  plugins: [
+    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 160, resizeMode: 'contain', backgroundColor: '#0B0F14' }],
+    'expo-secure-store',
+    [
+      'react-native-audio-api',
+      {
+        iosBackgroundMode: false,
+        iosMicrophonePermission: 'KamSathi listens when you tap the mic so you can report issues by voice.',
+        androidPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'],
+        androidForegroundService: false,
+      },
+    ],
+    ['expo-build-properties', { android: { usesCleartextTraffic: !IS_PROD }, ios: { deploymentTarget: '16.4' } }],
+  ],
+  extra: {
+    opsUrl: process.env.EXPO_PUBLIC_OPS_URL,
+    agentUrl: process.env.EXPO_PUBLIC_AGENT_URL,
+  },
+};
+
+export default config;

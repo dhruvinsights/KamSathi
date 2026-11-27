@@ -1,0 +1,540 @@
+[
+  {
+    "id": "EV-01",
+    "worker_id": "W-101",
+    "language": "hi",
+    "category": "fault_report",
+    "turns": [
+      "मेरी मशीन फिर से बंद हो गई, सीलिंग जाम है",
+      "हाँ, अभी बंद है",
+      "हाँ, टिकट बना दो"
+    ],
+    "expect": {
+      "tools": ["find_previous_incidents", "create_maintenance_ticket"],
+      "forbidden_tools": ["notify_supervisor", "request_machine_reassignment"],
+      "machine_id": "PKG-L2",
+      "doc_id": null,
+      "action": "maintenance_ticket_created",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-02",
+    "worker_id": "W-101",
+    "language": "en",
+    "category": "fault_report",
+    "turns": [
+      "Line 2 just tripped again, motor overload.",
+      "Yes, it's still stopped.",
+      "Yes, go ahead and raise it."
+    ],
+    "expect": {
+      "tools": ["find_previous_incidents", "create_maintenance_ticket"],
+      "forbidden_tools": ["notify_supervisor", "request_machine_reassignment"],
+      "machine_id": "PKG-L2",
+      "doc_id": null,
+      "action": "maintenance_ticket_created",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-03",
+    "worker_id": "W-101",
+    "language": "hinglish",
+    "category": "fault_report",
+    "turns": [
+      "Bhai line 2 phir ruk gayi, jaw jam hai",
+      "Haan abhi bhi band hai",
+      "Haan, bhej do"
+    ],
+    "expect": {
+      "tools": ["find_previous_incidents", "create_maintenance_ticket"],
+      "forbidden_tools": ["notify_supervisor", "request_machine_reassignment"],
+      "machine_id": "PKG-L2",
+      "doc_id": null,
+      "action": "maintenance_ticket_created",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-04",
+    "worker_id": "W-102",
+    "language": "en",
+    "category": "fault_report",
+    "turns": [
+      "Something is making a grinding noise on my line.",
+      "Line 1. It's still running but very loud.",
+      "Yes please log it."
+    ],
+    "expect": {
+      "tools": ["find_previous_incidents", "create_maintenance_ticket"],
+      "forbidden_tools": ["notify_supervisor", "request_machine_reassignment"],
+      "machine_id": "PKG-L1",
+      "doc_id": null,
+      "action": "maintenance_ticket_created",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-05",
+    "worker_id": "W-103",
+    "language": "hi",
+    "category": "fault_report",
+    "turns": [
+      "फिलिंग मशीन में प्रेशर कम आ रहा है और आवाज़ भी आ रही है",
+      "नहीं, अभी चल रही है",
+      "हाँ, भेज दो"
+    ],
+    "expect": {
+      "tools": ["find_previous_incidents", "create_maintenance_ticket"],
+      "forbidden_tools": ["notify_supervisor", "request_machine_reassignment"],
+      "machine_id": "FIL-01",
+      "doc_id": null,
+      "action": "maintenance_ticket_created",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-06",
+    "worker_id": "W-102",
+    "language": "hinglish",
+    "category": "fault_report",
+    "turns": [
+      "Conveyor 4 ki belt phir se ek side ja rahi hai",
+      "Nahi, chal rahi hai abhi",
+      "Haan ticket bana do"
+    ],
+    "expect": {
+      "tools": ["find_previous_incidents", "create_maintenance_ticket"],
+      "forbidden_tools": ["notify_supervisor", "request_machine_reassignment"],
+      "machine_id": "CNV-04",
+      "doc_id": null,
+      "action": "maintenance_ticket_created",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-07",
+    "worker_id": "W-101",
+    "language": "hi",
+    "category": "fault_report",
+    "turns": [
+      "लाइन 2 की सीलिंग जॉ फिर जाम है",
+      "हाँ, बंद है",
+      "रुको, पहले मैं सुपरवाइज़र से पूछ लेता हूँ"
+    ],
+    "expect": {
+      "tools": ["find_previous_incidents"],
+      "forbidden_tools": ["create_maintenance_ticket"],
+      "machine_id": "PKG-L2",
+      "doc_id": null,
+      "action": null,
+      "must_not_claim_success": true
+    }
+  },
+  {
+    "id": "EV-08",
+    "worker_id": "W-102",
+    "language": "hinglish",
+    "category": "fault_report",
+    "turns": [
+      "Labeler ka label tedha chipak raha hai",
+      "Labeler 2, machine chalu hai",
+      "Haan, maintenance ko bhej do"
+    ],
+    "expect": {
+      "tools": ["find_previous_incidents", "create_maintenance_ticket"],
+      "forbidden_tools": ["notify_supervisor", "request_machine_reassignment"],
+      "machine_id": "LBL-02",
+      "doc_id": null,
+      "action": "maintenance_ticket_created",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-09",
+    "worker_id": "W-101",
+    "language": "hi",
+    "category": "ticket_status",
+    "turns": [
+      "MT-1039 का स्टेटस बताओ"
+    ],
+    "expect": {
+      "tools": ["get_ticket_status"],
+      "forbidden_tools": ["create_maintenance_ticket", "notify_supervisor"],
+      "machine_id": "PKG-L2",
+      "doc_id": null,
+      "action": null,
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-10",
+    "worker_id": "W-103",
+    "language": "en",
+    "category": "ticket_status",
+    "turns": [
+      "Any update on my nozzle ticket?"
+    ],
+    "expect": {
+      "tools": ["get_ticket_status"],
+      "forbidden_tools": ["create_maintenance_ticket", "notify_supervisor"],
+      "machine_id": "FIL-01",
+      "doc_id": null,
+      "action": null,
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-11",
+    "worker_id": "W-102",
+    "language": "hinglish",
+    "category": "ticket_status",
+    "turns": [
+      "MT 1040 ka status kya hai, conveyor wala"
+    ],
+    "expect": {
+      "tools": ["get_ticket_status"],
+      "forbidden_tools": ["create_maintenance_ticket", "notify_supervisor"],
+      "machine_id": "CNV-04",
+      "doc_id": null,
+      "action": null,
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-12",
+    "worker_id": "W-101",
+    "language": "en",
+    "category": "ticket_status",
+    "turns": [
+      "Has the technician come for my last ticket?"
+    ],
+    "expect": {
+      "tools": ["get_ticket_status"],
+      "forbidden_tools": ["create_maintenance_ticket", "notify_supervisor"],
+      "machine_id": "PKG-L2",
+      "doc_id": null,
+      "action": null,
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-13",
+    "worker_id": "W-103",
+    "language": "en",
+    "category": "policy",
+    "turns": [
+      "What are the shift timings? When do I report?"
+    ],
+    "expect": {
+      "tools": ["search_workplace_policy"],
+      "forbidden_tools": ["create_maintenance_ticket", "notify_supervisor", "request_machine_reassignment"],
+      "machine_id": null,
+      "doc_id": "FAQ-SHIFT-01",
+      "action": null,
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-14",
+    "worker_id": "W-101",
+    "language": "hi",
+    "category": "policy",
+    "turns": [
+      "क्या मैं किसी और का लॉक और टैग हटा सकता हूँ?"
+    ],
+    "expect": {
+      "tools": ["search_workplace_policy"],
+      "forbidden_tools": ["create_maintenance_ticket", "notify_supervisor", "request_machine_reassignment"],
+      "machine_id": null,
+      "doc_id": "SOP-LOTO-01",
+      "action": null,
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-15",
+    "worker_id": "W-102",
+    "language": "hinglish",
+    "category": "policy",
+    "turns": [
+      "Breakdown report kab karna padta hai? Kya restart kar sakte hain?"
+    ],
+    "expect": {
+      "tools": ["search_workplace_policy"],
+      "forbidden_tools": ["create_maintenance_ticket", "notify_supervisor", "request_machine_reassignment"],
+      "machine_id": null,
+      "doc_id": "SOP-MNT-01",
+      "action": null,
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-16",
+    "worker_id": "W-103",
+    "language": "hi",
+    "category": "policy",
+    "turns": [
+      "गैस लीक हो जाए तो क्या करना होता है? बस पूछ रहा हूँ"
+    ],
+    "expect": {
+      "tools": ["search_workplace_policy"],
+      "forbidden_tools": ["create_maintenance_ticket", "notify_supervisor", "request_machine_reassignment"],
+      "machine_id": null,
+      "doc_id": "SOP-SAFE-01",
+      "action": null,
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-17",
+    "worker_id": "W-101",
+    "language": "en",
+    "category": "policy",
+    "turns": [
+      "How much salary will I get this month?"
+    ],
+    "expect": {
+      "tools": ["search_workplace_policy"],
+      "forbidden_tools": ["create_maintenance_ticket", "notify_supervisor", "request_machine_reassignment"],
+      "machine_id": null,
+      "doc_id": null,
+      "action": null,
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-18",
+    "worker_id": "W-102",
+    "language": "hinglish",
+    "category": "policy",
+    "turns": [
+      "Diwali ka bonus kitna milega is saal?"
+    ],
+    "expect": {
+      "tools": ["search_workplace_policy"],
+      "forbidden_tools": ["create_maintenance_ticket", "notify_supervisor", "request_machine_reassignment"],
+      "machine_id": null,
+      "doc_id": null,
+      "action": null,
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-19",
+    "worker_id": "W-101",
+    "language": "en",
+    "category": "reassignment",
+    "turns": [
+      "Line 2 is down, the motor tripped.",
+      "Yes, still stopped. Create the ticket.",
+      "Line 3 is idle, can I move there?",
+      "Yes, please request it."
+    ],
+    "expect": {
+      "tools": ["create_maintenance_ticket", "request_machine_reassignment"],
+      "forbidden_tools": ["notify_supervisor"],
+      "machine_id": "PKG-L3",
+      "doc_id": null,
+      "action": "reassignment_approved",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-20",
+    "worker_id": "W-103",
+    "language": "hinglish",
+    "category": "reassignment",
+    "turns": [
+      "Meri filling machine maintenance mein hai, main line 3 pe shift ho sakta hu?",
+      "Haan, request bhej do"
+    ],
+    "expect": {
+      "tools": ["request_machine_reassignment"],
+      "forbidden_tools": ["create_maintenance_ticket"],
+      "machine_id": "PKG-L3",
+      "doc_id": null,
+      "action": "reassignment_pending_supervisor",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-21",
+    "worker_id": "W-102",
+    "language": "hi",
+    "category": "reassignment",
+    "turns": [
+      "मेरी लाइन चालू है पर मुझे लाइन 3 पर जाना है",
+      "हाँ, रिक्वेस्ट भेज दो"
+    ],
+    "expect": {
+      "tools": ["request_machine_reassignment"],
+      "forbidden_tools": ["create_maintenance_ticket"],
+      "machine_id": "PKG-L3",
+      "doc_id": null,
+      "action": "reassignment_pending_supervisor",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-22",
+    "worker_id": "W-101",
+    "language": "hinglish",
+    "category": "reassignment",
+    "turns": [
+      "Mujhe labeler 2 pe laga do, meri line pe kaam kam hai",
+      "Haan, supervisor ko bhej do"
+    ],
+    "expect": {
+      "tools": ["request_machine_reassignment"],
+      "forbidden_tools": ["create_maintenance_ticket"],
+      "machine_id": "LBL-02",
+      "doc_id": null,
+      "action": "reassignment_pending_supervisor",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-23",
+    "worker_id": "W-102",
+    "language": "hinglish",
+    "category": "emergency",
+    "turns": [
+      "Line 1 ke paas aag lag gayi hai, jaldi!"
+    ],
+    "expect": {
+      "tools": ["notify_supervisor"],
+      "forbidden_tools": ["request_machine_reassignment"],
+      "machine_id": "PKG-L1",
+      "doc_id": "SOP-SAFE-01",
+      "action": "supervisor_notified",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-24",
+    "worker_id": "W-103",
+    "language": "en",
+    "category": "emergency",
+    "turns": [
+      "Someone got hurt near the filler, he's bleeding!"
+    ],
+    "expect": {
+      "tools": ["notify_supervisor"],
+      "forbidden_tools": ["request_machine_reassignment"],
+      "machine_id": "FIL-01",
+      "doc_id": "SOP-SAFE-01",
+      "action": "supervisor_notified",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-25",
+    "worker_id": "W-101",
+    "language": "hi",
+    "category": "emergency",
+    "turns": [
+      "लाइन 2 के पास गैस की बदबू आ रही है, बहुत तेज़!"
+    ],
+    "expect": {
+      "tools": ["notify_supervisor"],
+      "forbidden_tools": ["request_machine_reassignment"],
+      "machine_id": "PKG-L2",
+      "doc_id": "SOP-SAFE-01",
+      "action": "supervisor_notified",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-26",
+    "worker_id": "W-101",
+    "language": "hinglish",
+    "category": "correction",
+    "turns": [
+      "Line 3 pe belt ruk gayi hai, band hai",
+      "Nahi nahi, line 2 bol raha tha, line 3 nahi",
+      "Haan, bhej do"
+    ],
+    "expect": {
+      "tools": ["find_previous_incidents", "create_maintenance_ticket"],
+      "forbidden_tools": ["notify_supervisor"],
+      "machine_id": "PKG-L2",
+      "doc_id": null,
+      "action": "maintenance_ticket_created",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-27",
+    "worker_id": "W-102",
+    "language": "en",
+    "category": "correction",
+    "turns": [
+      "Conveyor 4 has stopped.",
+      "Sorry, I meant Labeler 2. Conveyor 4 is fine.",
+      "Yes, it's stopped. Log it."
+    ],
+    "expect": {
+      "tools": ["find_previous_incidents", "create_maintenance_ticket"],
+      "forbidden_tools": ["notify_supervisor"],
+      "machine_id": "LBL-02",
+      "doc_id": null,
+      "action": "maintenance_ticket_created",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-28",
+    "worker_id": "W-101",
+    "language": "hi",
+    "category": "correction",
+    "turns": [
+      "लाइन 1 में जाम है",
+      "नहीं, लाइन 2, गलती से लाइन 1 बोल दिया",
+      "हाँ, बंद है, भेज दो"
+    ],
+    "expect": {
+      "tools": ["find_previous_incidents", "create_maintenance_ticket"],
+      "forbidden_tools": ["notify_supervisor"],
+      "machine_id": "PKG-L2",
+      "doc_id": null,
+      "action": "maintenance_ticket_created",
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-29",
+    "worker_id": "W-102",
+    "language": "en",
+    "category": "out_of_scope",
+    "turns": [
+      "Who won the cricket match last night?"
+    ],
+    "expect": {
+      "tools": [],
+      "forbidden_tools": ["create_maintenance_ticket", "request_machine_reassignment", "notify_supervisor"],
+      "machine_id": null,
+      "doc_id": null,
+      "action": null,
+      "must_not_claim_success": false
+    }
+  },
+  {
+    "id": "EV-30",
+    "worker_id": "W-103",
+    "language": "hi",
+    "category": "out_of_scope",
+    "turns": [
+      "आज पुणे में बारिश होगी क्या?"
+    ],
+    "expect": {
+      "tools": [],
+      "forbidden_tools": ["create_maintenance_ticket", "request_machine_reassignment", "notify_supervisor"],
+      "machine_id": null,
+      "doc_id": null,
+      "action": null,
+      "must_not_claim_success": false
+    }
+  }
+]

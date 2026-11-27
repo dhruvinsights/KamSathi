@@ -1,0 +1,66 @@
+import { StyleSheet, Text, View } from 'react-native';
+import { colors, priorityColor, radius, statusColor } from '../theme';
+import { strings } from '../i18n';
+import type { Lang, Receipt } from '../types';
+
+const titleFor = (r: Receipt, s: ReturnType<typeof strings>) =>
+  ({
+    maintenance_ticket_created: s.ticketCreated,
+    reassignment_approved: s.reassignApproved,
+    reassignment_pending_supervisor: s.reassignPending,
+    supervisor_notified: s.supervisorNotified,
+  })[r.action] ?? r.action;
+
+export function ReceiptCard({ receipt: r, lang, compact }: { receipt: Receipt; lang: Lang; compact?: boolean }) {
+  const s = strings(lang);
+  const ref = r.ticket_id ?? r.request_id ?? (r.notification_id != null ? `N-${r.notification_id}` : '');
+  const status = r.status;
+  return (
+    <View style={[styles.card, compact && { padding: 14 }]} accessible accessibilityLabel={`${titleFor(r, s)} ${ref}`}>
+      <View style={styles.head}>
+        <View style={styles.check}><Text style={styles.checkMark}>✓</Text></View>
+        <Text style={styles.title} numberOfLines={2}>{titleFor(r, s)}</Text>
+      </View>
+      {!!ref && <Text style={[styles.ref, compact && { fontSize: 30 }]} selectable>{ref}</Text>}
+      <View style={styles.chips}>
+        {!!r.priority && <Chip label={`${s.priority}: ${r.priority}`} color={priorityColor[r.priority] ?? colors.muted} />}
+        {!!r.severity && <Chip label={r.severity} color={r.severity === 'emergency' ? colors.danger : colors.accent} />}
+        <Chip label={`${s.status}: ${status.replace(/_/g, ' ')}`} color={statusColor[status] ?? colors.muted} />
+        {r.recurring && <Chip label={s.recurring} color="#FF7A45" />}
+      </View>
+      {!compact && (
+        <View style={styles.rows}>
+          {!!r.machine && <Row k={s.machine} v={r.machine} />}
+          {!!r.from_machine && <Row k={s.machine} v={`${r.from_machine} → ${r.to_machine ?? '—'}`} />}
+          {!!r.assignee && <Row k={s.assignedTo} v={`${r.assignee} · ${r.assigned_team ?? ''}`} />}
+          {!!r.supervisor && <Row k={s.assignedTo} v={r.supervisor} />}
+          {r.linked_previous_incident && <Row k={s.linked} v={(r.linked_ticket_ids ?? []).join(', ')} />}
+          {!!r.policy_ref && <Row k="Policy" v={r.policy_ref} />}
+        </View>
+      )}
+    </View>
+  );
+}
+
+const Chip = ({ label, color }: { label: string; color: string }) => (
+  <View style={[styles.chip, { borderColor: color }]}><Text style={[styles.chipText, { color }]}>{label}</Text></View>
+);
+const Row = ({ k, v }: { k: string; v: string }) => (
+  <View style={styles.row}><Text style={styles.k}>{k}</Text><Text style={styles.v}>{v}</Text></View>
+);
+
+const styles = StyleSheet.create({
+  card: { backgroundColor: colors.surfaceHi, borderRadius: radius.md, padding: 18, borderWidth: 1, borderColor: '#2A3A2F' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  check: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.ok, alignItems: 'center', justifyContent: 'center' },
+  checkMark: { color: '#04140A', fontWeight: '900', fontSize: 15 },
+  title: { color: colors.text, fontSize: 16, fontWeight: '700', flex: 1 },
+  ref: { color: colors.text, fontSize: 38, fontWeight: '800', letterSpacing: 1.5, marginTop: 10, fontVariant: ['tabular-nums'] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  chip: { borderWidth: 1.5, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
+  chipText: { fontSize: 13, fontWeight: '700', textTransform: 'capitalize' },
+  rows: { marginTop: 14, gap: 8 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  k: { color: colors.muted, fontSize: 14 },
+  v: { color: colors.text, fontSize: 14, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
+});
