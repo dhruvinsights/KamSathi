@@ -17,7 +17,8 @@
 <img src="https://img.shields.io/badge/Expo-SDK%2058-000020?style=flat-square&logo=expo&logoColor=white" alt="Expo SDK 58" />
 <a href="https://github.com/dhruvinsights/KamSathi/actions/workflows/ci.yml"><img src="https://github.com/dhruvinsights/KamSathi/actions/workflows/ci.yml/badge.svg" alt="KamSathi CI" /></a>
 
-**Hackathon track:** PS-03 Customer & Frontline Voice Agents (secondary: PS-02)
+**Hackathon track:** PS-03 Customer & Frontline Voice Agents (secondary: PS-02)<br/>
+Built by <b>Team Googlu</b> · <a href="#team-googlu">meet the team</a>
 
 </div>
 
@@ -36,8 +37,8 @@ reference number. Later the worker can ask *"मेरी complaint का क�
 
 <table><tr>
 <td width="260" align="center">
-<a href="docs/media/kamsathi-demo.mp4"><img src="docs/media/demo-poster.png" width="240" alt="KamSathi demo video" /></a><br/>
-<b><a href="docs/media/kamsathi-demo.mp4">▶ Watch the 90-second demo</a></b><br/><sub>with KamSathi's real Gemini voice</sub>
+<a href="docs/media/kamsathi-demo.mp4"><img src="docs/media/demo-preview.gif" width="240" alt="KamSathi demo: voice to ticket MT-1042" /></a><br/>
+<b><a href="docs/media/kamsathi-demo.mp4">▶ Play the full demo (MP4, with voice)</a></b><br/><sub>90 seconds · KamSathi's real Gemini voice</sub>
 </td>
 <td>
 
@@ -62,20 +63,69 @@ Built once with Expo / React Native and runs natively on **both iOS and Android*
 |---|---|---|---|---|
 | **Android** | Android 7.0 (API 24) | Android 16 (API 36) | Motorola Edge 40 Neo, **Android 15**, physical device | ✅ Full voice flow, typing, receipts, requests, profile |
 | **iOS** | iOS 16.4 | iOS 26.5 SDK | iPhone 17 Pro Simulator, **iOS 26.5** (Xcode 26.6) | ✅ App runs, all screens tested |
-| **iOS device** | iOS 16.4 | | iPhone 18 Pro, iOS 27.2 | ⏳ Builds and signs; installing on iOS 27 needs Xcode 27 |
 | **Control room** | Any modern browser | | Chrome on macOS | ✅ Live tickets, timeline, approvals, KPIs |
 
 Backend: Ops API on Node.js 22.13+, agent on Python 3.12 with Google ADK 2.14. Both are containerised for Google Cloud Run.
 
-## Hackathon alignment
+## Speaks the worker's language
 
-| Criterion | Weight | How KamSathi meets it |
+Gemini Live understands and replies in the language the worker speaks, and switches mid-conversation when they do. Hindi, English and Hinglish are part of our scripted evaluation set. Tamil and Telugu are supported by the same Gemini Live model and need no app changes.
+
+| Language | Worker says | KamSathi does |
 |---|---|---|
-| Gemini Enterprise capability | 25% | Gemini Live API for real-time multilingual voice, Google ADK live orchestration, typed function calling with blocking actions, grounded SOP retrieval, session context |
-| Product quality & execution | 25% | Working iOS + Android apps, real backend actions, confirmation guardrails, audit trail, 20 automated tests and CI |
-| Use case & business impact | 20% | Frontline workers report faults by voice in their own language; recurring breakdowns are linked automatically; measured time to ticket |
-| Innovation & presentation | 20% | Voice receipts, mid-conversation language switching, incident memory ("it happened yesterday too"), live control room |
-| User-generated content | 10% | Demo video, screenshots and build log in this repo |
+| **Hindi** | "पैकेजिंग लाइन 2 फिर से बंद हो गई है, मेंटेनेंस को बता दो।" | Finds MT-1039, confirms, raises MT-1042 |
+| **English** | "Line 2 tripped again, motor overload. Please raise a ticket." | Same flow, replies in English |
+| **Hinglish** | "Bhai line 2 phir ruk gayi, jaw jam hai, bhej do." | Replies in natural Hinglish |
+| **Tamil** | "பேக்கேஜிங் லைன் 2 மீண்டும் நின்றுவிட்டது. மெயின்டனன்ஸுக்கு தெரிவியுங்கள்." | Replies in Tamil and raises the ticket |
+| **Telugu** | "ప్యాకేజింగ్ లైన్ 2 మళ్ళీ ఆగిపోయింది. మెయింటెనెన్స్‌కు చెప్పండి." | Replies in Telugu and raises the ticket |
+| **Status in any language** | "मेरी complaint का क्या हुआ?" / "What happened to my complaint?" | Reads back the live status of MT-1042 |
+
+## Built to scale
+
+KamSathi separates the *conversation* from the *business systems*, so each part scales on its own:
+
+- **Stateless voice gateway.** Each live call is one WebSocket on the agent service. Instances hold no shared state, so Cloud Run scales them horizontally with traffic and down to zero overnight.
+- **Gemini does the heavy lifting.** Speech recognition, reasoning and speech synthesis run in Gemini Live, so adding workers adds no ML infrastructure to operate. The same code runs on Vertex AI (`GOOGLE_GENAI_USE_VERTEXAI=TRUE`) for enterprise quotas, regions and data controls.
+- **One tool contract, any backend.** The agent only knows eight typed tools. Pointing them at SAP PM, Maximo, ServiceNow, an HRMS or a CMMS is an adapter change in the Ops API, not an agent rewrite.
+- **Multi-site and multi-tenant by design.** Every worker, machine, ticket and policy carries a `site_id`. Policies and SOPs are per site, so a new plant is data, not code.
+- **New languages need no code.** Gemini Live handles 90+ languages; a new region only needs its SOPs added to the knowledge base.
+- **Production data path.** The Ops API keeps storage behind a small repository layer. SQLite runs the prototype; Cloud SQL or Firestore and Vertex AI RAG Engine are the production swap.
+- **Operable at scale.** A server-side audit log for every action, live metrics (sessions, time to ticket, blocked actions), health checks and CI on every push.
+
+## How KamSathi meets the judging criteria
+
+### Gemini Enterprise capability · 25%
+*Depth and correctness of Gemini usage, and the agentic design behind it.*
+- **Gemini Live API** (`gemini-3.8-live`) for real-time, interruptible, multilingual speech in and out, with transcription, session resumption and context compression.
+- **Google ADK** live runner (`Runner.run_live`) orchestrating the conversation, with an instruction provider that injects the authenticated worker's context.
+- **Agentic tool use done correctly:** eight typed tools, worker identity bound from the session (never a model argument), and action tools declared `BLOCKING` so Gemini cannot announce a result before the backend confirms it.
+- **Grounded answers** from retrieved SOPs with document ids; "not found" instead of invented policy.
+- Vertex AI ready: one environment switch moves the same agent onto Google Cloud.
+
+### Product quality & execution · 25%
+*Whether the prototype works, how it's built, and how complete the demo is.*
+- Working **iOS and Android apps** (tested on a physical Android 15 phone and the iOS 26.5 simulator), a live **control room**, and a real backend that creates, links, routes and audits tickets.
+- End-to-end demo of the complete loop, recorded live on a phone: report → recurring-fault link → ticket → reassignment → status follow-up.
+- Safety rails: explicit confirmation, permission checks, honest failure messages, emergency handling. **20 automated tests** and CI on every push.
+
+### Use case & business impact · 20%
+*Whether the problem is real, and whether the solution would actually be adopted.*
+- Frontline workers are the majority of the industrial workforce, and most of them can't stop, type and navigate English portals while operating machines. KamSathi needs one tap and their own language.
+- Repeat breakdowns are linked automatically, so root causes surface instead of being re-reported as new.
+- Built for adoption: no training, works with gloves and noise, fits on the phones workers already carry, and plugs into the systems a plant already runs.
+- Measured, not claimed: the control room tracks voice sessions, actions completed, average time to ticket and unconfirmed actions blocked.
+
+### Innovation & presentation · 20%
+*Originality of the approach and clarity of the demo video.*
+- **Voice receipts:** every action ends with a spoken and visible receipt built only from the backend response.
+- **Incident memory:** "it happened yesterday too" becomes a linked, recurring, high-priority ticket.
+- **Live action timeline:** workers and supervisors see each agent step as it happens.
+- A short, focused [demo video](docs/media/kamsathi-demo.mp4) with the real voice, plus screenshots of every screen below.
+
+### User-generated content · 10%
+*How the team shares its build journey.*
+- The whole build is in the open: [project tracker](https://github.com/users/dhruvinsights/projects/6), [epics and user stories](https://github.com/dhruvinsights/KamSathi/issues), commit history and this README.
+- Demo video, screenshots and the 30-conversation evaluation set are in [`docs/`](docs/) and ready to share.
 
 ## The flagship moment: Speak → Resolve → Remember
 
@@ -240,6 +290,21 @@ Results are in [docs/EVALUATION.md](docs/EVALUATION.md).
 
 Adapters for real CMMS / HRMS / ERP systems behind the same tool contract, Vertex AI RAG Engine for large SOP
 libraries, Agent Platform Sessions and Memory Bank, more Indian languages, QR or photo machine identification.
+
+## Team Googlu
+
+<div align="center">
+
+<img src="docs/media/team-googlu.png" width="220" alt="Team Googlu logo" />
+
+<table>
+<tr>
+<td align="center" width="220"><img src="docs/media/team-dhruv.jpg" width="140" alt="Dhruv Chaturvedi" /><br/><b>Dhruv Chaturvedi</b><br/><sub>Team Lead</sub></td>
+<td align="center" width="220"><img src="docs/media/team-kunal.png" width="140" alt="Kunal Gola" /><br/><b>Kunal Gola</b><br/><sub>Team Member</sub></td>
+</tr>
+</table>
+
+</div>
 
 ## License
 
