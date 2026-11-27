@@ -1,4 +1,4 @@
-export const OPS_URL = (import.meta.env.VITE_OPS_URL ?? `${location.protocol}//${location.hostname}:8081`).replace(/\/$/, '');
+export const OPS_URL = (import.meta.env.VITE_OPS_URL ?? `${location.protocol}//${location.hostname}:8090`).replace(/\/$/, '');
 
 export type Ticket = {
   id: string; worker_id: string; machine_id: string; description: string; priority: string; status: string;

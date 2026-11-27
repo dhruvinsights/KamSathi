@@ -12,7 +12,7 @@ setup: ## Install all dependencies
 	cd apps/mobile && npm ci
 	cd apps/dashboard && npm ci
 
-ops: ## Operations API on :8081
+ops: ## Operations API on :8090
 	cd services/ops-api && npm run dev
 
 agent: ## Agent service on :8080 (needs services/agent/.env)

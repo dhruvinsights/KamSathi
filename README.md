@@ -108,7 +108,7 @@ Requirements: Node 22.13+, Python 3.12, and a Gemini API key from Google AI Stud
 ```bash
 make setup
 cp services/agent/.env.example services/agent/.env   # add GOOGLE_API_KEY
-make dev          # ops-api :8081, agent :8080, control room :5173
+make dev          # ops-api :8090, agent :8080, control room :5173
 make test         # all suites
 ```
 
