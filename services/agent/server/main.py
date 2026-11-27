@@ -1,0 +1,254 @@
+"""KamSathi agent service.
+
+- WS  /ws/live   Bidirectional voice: PCM16 16 kHz in, PCM16 24 kHz out, plus JSON control/events.
+- POST /v1/chat  Text turn against the same agent and tools (evaluation harness, accessibility fallback).
+"""
+from __future__ import annotations
+
+import asyncio
+import base64
+import contextlib
+import json
+import logging
+import time
+import uuid
+from typing import Any
+
+from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from google.adk.agents import LiveRequestQueue
+from google.adk.agents.run_config import RunConfig, StreamingMode
+from google.adk.runners import Runner
+from google.adk.sessions import InMemorySessionService
+from google.genai import types
+from pydantic import BaseModel
+
+from kamsathi_agent import ops_client
+from kamsathi_agent.agent import build_agent
+from kamsathi_agent.config import settings
+from kamsathi_agent.ops_client import OpsError
+from kamsathi_agent.prompt import profile_summary
+from kamsathi_agent.safety import EMERGENCY_STEPS, detect_emergency, detect_language
+from kamsathi_agent.tools import ACTION_TOOLS
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("kamsathi.agent")
+
+app = FastAPI(title="KamSathi Agent", version="0.1.0")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+session_service = InMemorySessionService()
+live_runner = Runner(app_name=settings.app_name, agent=build_agent(settings.live_model), session_service=session_service)
+text_runner = Runner(app_name=f"{settings.app_name}-text", agent=build_agent(settings.text_model), session_service=session_service)
+
+
+def live_run_config() -> RunConfig:
+    return RunConfig(
+        streaming_mode=StreamingMode.BIDI,
+        response_modalities=["AUDIO"],
+        speech_config=types.SpeechConfig(
+            voice_config=types.VoiceConfig(prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=settings.voice)),
+        ),
+        input_audio_transcription=types.AudioTranscriptionConfig(),
+        output_audio_transcription=types.AudioTranscriptionConfig(),
+        realtime_input_config=types.RealtimeInputConfig(
+            automatic_activity_detection=types.AutomaticActivityDetection(
+                # Factory floors are loud: be less eager to treat noise as speech, but end turns promptly.
+                start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_LOW,
+                end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_HIGH,
+                prefix_padding_ms=200,
+                silence_duration_ms=700,
+            ),
+        ),
+        session_resumption=types.SessionResumptionConfig(),
+        context_window_compression=types.ContextWindowCompressionConfig(sliding_window=types.SlidingWindow()),
+    )
+
+
+async def new_session(worker_ctx: dict[str, Any], app_name: str, lang: str | None) -> tuple[str, str]:
+    worker_id = worker_ctx["worker"]["id"]
+    session_id = f"ks-{uuid.uuid4().hex[:12]}"
+    preferred = lang or worker_ctx["worker"].get("preferred_language") or "hi"
+    await session_service.create_session(
+        app_name=app_name,
+        user_id=worker_id,
+        session_id=session_id,
+        state={
+            "worker_id": worker_id,
+            "session_id": session_id,
+            "language": preferred,
+            "preferred_language": preferred,
+            "worker_profile": profile_summary(worker_ctx),
+        },
+    )
+    return worker_id, session_id
+
+
+def _receipt_from(response: dict[str, Any] | None) -> dict[str, Any] | None:
+    if isinstance(response, dict) and response.get("ok") and isinstance(response.get("receipt"), dict):
+        return response["receipt"]
+    return None
+
+
+@app.get("/health")
+async def health() -> dict[str, Any]:
+    return {"ok": True, "service": "kamsathi-agent", "live_model": settings.live_model, "text_model": settings.text_model}
+
+
+@app.websocket("/ws/live")
+async def live(ws: WebSocket, token: str, lang: str | None = None) -> None:
+    await ws.accept()
+    try:
+        worker_ctx = await ops_client.worker_from_token(token)
+    except OpsError as e:
+        await ws.send_json({"type": "error", "code": e.code, "message": e.message})
+        await ws.close(code=4401 if e.status == 401 else 1011)
+        return
+
+    worker_id, session_id = await new_session(worker_ctx, settings.app_name, lang)
+    state = {"language": lang or worker_ctx["worker"].get("preferred_language"), "emergency_sent": False}
+    queue = LiveRequestQueue()
+    send_lock = asyncio.Lock()
+    started = time.monotonic()
+
+    async def send_json(payload: dict[str, Any]) -> None:
+        async with send_lock:
+            await ws.send_text(json.dumps(payload, ensure_ascii=False))
+
+    async def send_audio(data: bytes) -> None:
+        async with send_lock:
+            await ws.send_bytes(data)
+
+    await ops_client.session_event(worker_id, session_id, "session_started", {"language": state["language"]})
+    await send_json({"type": "ready", "session_id": session_id, "worker": worker_ctx["worker"], "model": settings.live_model})
+    # Prompt the agent to greet; the worker has just tapped the mic.
+    queue.send_content(types.Content(role="user", parts=[types.Part(text="(The worker just opened KamSathi on the shop floor.)")]))
+
+    async def on_user_text(text: str) -> None:
+        lang_now = detect_language(text)
+        if lang_now and lang_now != state["language"]:
+            state["language"] = lang_now
+            await ops_client.session_event(worker_id, session_id, "language_switched", {"language": lang_now})
+            await send_json({"type": "language", "language": lang_now})
+        if detect_emergency(text) and not state["emergency_sent"]:
+            state["emergency_sent"] = True
+            steps = EMERGENCY_STEPS["en" if lang_now == "en" else "hi"]
+            await send_json({"type": "emergency", "steps": steps, "call": "2222"})
+            await ops_client.session_event(worker_id, session_id, "emergency_detected", {"text": text[:200]})
+
+    async def upstream() -> None:
+        while True:
+            msg = await ws.receive()
+            if msg["type"] == "websocket.disconnect":
+                return
+            if msg.get("bytes"):
+                queue.send_realtime(types.Blob(data=msg["bytes"], mime_type="audio/pcm;rate=16000"))
+                continue
+            if not msg.get("text"):
+                continue
+            try:
+                data = json.loads(msg["text"])
+            except json.JSONDecodeError:
+                continue
+            kind = data.get("type")
+            if kind == "audio" and data.get("data"):
+                queue.send_realtime(types.Blob(data=base64.b64decode(data["data"]), mime_type="audio/pcm;rate=16000"))
+            elif kind == "text" and data.get("text"):
+                await on_user_text(data["text"])
+                await send_json({"type": "transcript", "role": "user", "text": data["text"], "final": True})
+                queue.send_content(types.Content(role="user", parts=[types.Part(text=data["text"])]))
+            elif kind == "audio_end":
+                queue.send_audio_stream_end()
+            elif kind == "end":
+                return
+
+    async def downstream() -> None:
+        async for event in live_runner.run_live(
+            user_id=worker_id, session_id=session_id, live_request_queue=queue, run_config=live_run_config()
+        ):
+            if event.error_code:
+                log.warning("live error %s: %s", event.error_code, event.error_message)
+                await send_json({"type": "error", "code": event.error_code, "message": event.error_message or "Live session error"})
+            if event.input_transcription and event.input_transcription.text:
+                final = bool(event.input_transcription.finished)
+                await send_json({"type": "transcript", "role": "user", "text": event.input_transcription.text, "final": final})
+                if final:
+                    await on_user_text(event.input_transcription.text)
+            if event.output_transcription and event.output_transcription.text:
+                await send_json({"type": "transcript", "role": "agent", "text": event.output_transcription.text,
+                                 "final": bool(event.output_transcription.finished)})
+            if event.content and event.content.parts:
+                for part in event.content.parts:
+                    if part.inline_data and (part.inline_data.mime_type or "").startswith("audio/") and part.inline_data.data:
+                        await send_audio(part.inline_data.data)
+                    elif part.function_call:
+                        await send_json({"type": "tool_call", "id": part.function_call.id, "name": part.function_call.name,
+                                         "args": part.function_call.args or {}, "action": part.function_call.name in ACTION_TOOLS})
+                    elif part.function_response:
+                        resp = part.function_response.response or {}
+                        receipt = _receipt_from(resp)
+                        await send_json({"type": "tool_result", "id": part.function_response.id, "name": part.function_response.name,
+                                         "ok": bool(resp.get("ok")), "error": resp.get("error"), "receipt": receipt})
+                        if receipt:
+                            await send_json({"type": "receipt", "receipt": receipt})
+            if event.interrupted:
+                await send_json({"type": "interrupted"})
+            if event.turn_complete:
+                await send_json({"type": "turn_complete"})
+
+    up = asyncio.create_task(upstream(), name="upstream")
+    down = asyncio.create_task(downstream(), name="downstream")
+    try:
+        done, _ = await asyncio.wait({up, down}, return_when=asyncio.FIRST_COMPLETED)
+        for t in done:
+            if t.exception() and not isinstance(t.exception(), WebSocketDisconnect):
+                log.exception("live session task failed", exc_info=t.exception())
+                with contextlib.suppress(Exception):
+                    await send_json({"type": "error", "code": "session_failed", "message": "Voice session ended unexpectedly. Please tap the mic to reconnect."})
+    finally:
+        queue.close()
+        for t in (up, down):
+            t.cancel()
+            with contextlib.suppress(BaseException):
+                await t
+        await ops_client.session_event(worker_id, session_id, "session_ended", {"seconds": round(time.monotonic() - started)})
+        with contextlib.suppress(Exception):
+            await ws.close()
+
+
+class ChatRequest(BaseModel):
+    text: str
+    session_id: str | None = None
+    lang: str | None = None
+
+
+@app.post("/v1/chat")
+async def chat(req: ChatRequest, authorization: str = Header(default="")) -> dict[str, Any]:
+    token = authorization.removeprefix("Bearer ").strip()
+    try:
+        worker_ctx = await ops_client.worker_from_token(token)
+    except OpsError as e:
+        raise HTTPException(status_code=e.status, detail=e.message) from e
+    app_name = text_runner.app_name
+    worker_id = worker_ctx["worker"]["id"]
+    session_id = req.session_id
+    if session_id is None or await session_service.get_session(app_name=app_name, user_id=worker_id, session_id=session_id) is None:
+        worker_id, session_id = await new_session(worker_ctx, app_name, req.lang)
+        await ops_client.session_event(worker_id, session_id, "session_started", {"language": req.lang, "mode": "text"})
+
+    reply, tool_events, receipts = [], [], []
+    async for event in text_runner.run_async(
+        user_id=worker_id, session_id=session_id,
+        new_message=types.Content(role="user", parts=[types.Part(text=req.text)]),
+    ):
+        for part in (event.content.parts if event.content and event.content.parts else []):
+            if part.function_call:
+                tool_events.append({"type": "tool_call", "name": part.function_call.name, "args": part.function_call.args or {}})
+            elif part.function_response:
+                resp = part.function_response.response or {}
+                tool_events.append({"type": "tool_result", "name": part.function_response.name, "ok": bool(resp.get("ok")), "error": resp.get("error")})
+                if r := _receipt_from(resp):
+                    receipts.append(r)
+            elif part.text and event.author == "kamsathi" and not part.thought:
+                reply.append(part.text)
+    return {"session_id": session_id, "reply": "".join(reply).strip(), "tools": tool_events, "receipts": receipts}

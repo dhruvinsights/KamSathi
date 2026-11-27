@@ -8,7 +8,8 @@ const SYNONYMS = {
   aag: ['fire'], 'आग': ['fire'], chot: ['injury'], 'चोट': ['injury'], dhuan: ['smoke', 'fire'], 'धुआं': ['smoke', 'fire'],
   gas: ['gas', 'leak'], leak: ['leak'], current: ['electric', 'shock'], jhatka: ['electric', 'shock'], 'झटका': ['electric', 'shock'],
   chhutti: ['leave'], 'छुट्टी': ['leave'], shift: ['shift'], machine: ['machine'], 'मशीन': ['machine'],
-  dusri: ['another', 'reassignment'], 'दूसरी': ['another', 'reassignment'], move: ['reassignment'], shift_change: ['reassignment'],
+  dusri: ['another', 'second'], 'दूसरी': ['another', 'second'], baar: ['again', 'recurring', 'times'], 'बार': ['again', 'recurring', 'times'],
+  phir: ['again', 'recurring'], 'फिर': ['again', 'recurring'], move: ['reassignment', 'moved'], transfer: ['reassignment'], reassign: ['reassignment'],
   repair: ['maintenance'], theek: ['repair', 'maintenance'], 'ठीक': ['repair', 'maintenance'], lock: ['lockout'], tag: ['tagout'],
 };
 
