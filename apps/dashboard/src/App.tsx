@@ -1,0 +1,236 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { call, OPS_URL, type AuditRow, type Machine, type Metrics, type Notification, type Reassignment, type Ticket } from './api';
+
+const TOKEN_KEY = 'kamsathi.dashboard.token';
+const ACTION_LABEL: Record<string, string> = {
+  get_worker_context: 'Loaded worker context',
+  search_workplace_policy: 'Searched SOPs',
+  get_machine_status: 'Checked machine status',
+  find_previous_incidents: 'Searched incident history',
+  create_maintenance_ticket: 'Create maintenance ticket',
+  get_ticket_status: 'Checked ticket status',
+  request_machine_reassignment: 'Reassignment request',
+  notify_supervisor: 'Supervisor escalation',
+  resolve_machine: 'Resolved machine name',
+  update_ticket_status: 'Ticket status updated',
+  decide_reassignment: 'Reassignment decision',
+  session_started: 'Voice session started',
+  session_ended: 'Voice session ended',
+  language_switched: 'Language switched',
+  emergency_detected: 'EMERGENCY detected',
+};
+const NEXT_STATUS: Record<string, string | undefined> = { open: 'in_progress', assigned: 'in_progress', in_progress: 'resolved' };
+
+const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+function readToken(): string | null {
+  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
+}
+
+export function App() {
+  const [token, setToken] = useState<string | null>(readToken);
+  if (!token) return <Login onToken={(t) => { try { localStorage.setItem(TOKEN_KEY, t); } catch { /* private mode */ } setToken(t); }} />;
+  return <Board token={token} onLogout={() => { try { localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ } setToken(null); }} />;
+}
+
+function Login({ onToken }: { onToken: (t: string) => void }) {
+  const [id, setId] = useState('S-201');
+  const [pin, setPin] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const r = await call<{ token: string; worker: { role: string } }>(null, '/v1/auth/login', { method: 'POST', body: JSON.stringify({ worker_id: id, pin }) });
+      if (r.worker.role === 'operator') throw new Error('Supervisor or technician account required');
+      onToken(r.token);
+    } catch (e) { setErr((e as Error).message); }
+  };
+  return (
+    <form className="login" onSubmit={submit}>
+      <div className="brand">Kam<span>Sathi</span></div>
+      <p className="muted">Control Room · supervisor sign-in</p>
+      <label>Worker ID<input value={id} onChange={(e) => setId(e.target.value)} /></label>
+      <label>PIN<input value={pin} onChange={(e) => setPin(e.target.value)} type="password" inputMode="numeric" autoFocus /></label>
+      <button type="submit">Sign in</button>
+      {err && <p className="error">{err}</p>}
+      <p className="muted small">Server: {OPS_URL}</p>
+    </form>
+  );
+}
+
+function Board({ token, onLogout }: { token: string; onLogout: () => void }) {
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [audit, setAudit] = useState<AuditRow[]>([]);
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [reassign, setReassign] = useState<Reassignment[]>([]);
+  const [machines, setMachines] = useState<Machine[]>([]);
+  const [notes, setNotes] = useState<Notification[]>([]);
+  const [live, setLive] = useState(false);
+  const [flash, setFlash] = useState<string | null>(null);
+  const reloadTimer = useRef<number | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [t, a, m, r, mc, n] = await Promise.all([
+        call<Ticket[]>(token, '/v1/tickets'),
+        call<AuditRow[]>(token, '/v1/audit?limit=80'),
+        call<Metrics>(token, '/v1/metrics'),
+        call<Reassignment[]>(token, '/v1/reassignments'),
+        call<Machine[]>(token, '/v1/machines'),
+        call<Notification[]>(token, '/v1/notifications'),
+      ]);
+      setTickets(t); setAudit(a); setMetrics(m); setReassign(r); setMachines(mc); setNotes(n);
+    } catch (e) {
+      if ((e as { status?: number }).status === 401) onLogout();
+    }
+  }, [token, onLogout]);
+
+  useEffect(() => {
+    load();
+    const es = new EventSource(`${OPS_URL}/v1/events?token=${encodeURIComponent(token)}`);
+    const schedule = () => {
+      if (reloadTimer.current) window.clearTimeout(reloadTimer.current);
+      reloadTimer.current = window.setTimeout(load, 250);
+    };
+    es.onopen = () => setLive(true);
+    es.onerror = () => setLive(false);
+    es.addEventListener('ticket', (e) => {
+      const t = JSON.parse((e as MessageEvent).data) as Ticket;
+      setFlash(t.id);
+      window.setTimeout(() => setFlash(null), 4000);
+      schedule();
+    });
+    for (const k of ['audit', 'reassignment', 'notification']) es.addEventListener(k, schedule);
+    const poll = window.setInterval(load, 15000);
+    return () => { es.close(); window.clearInterval(poll); };
+  }, [token, load]);
+
+  const advance = async (t: Ticket) => {
+    const next = NEXT_STATUS[t.status];
+    if (!next) return;
+    await call(token, `/v1/tickets/${t.id}`, { method: 'PATCH', body: JSON.stringify({ status: next, note: next === 'resolved' ? 'Fixed and verified by supervisor' : 'Technician working on it' }) });
+    load();
+  };
+  const decide = async (r: Reassignment, approve: boolean) => {
+    await call(token, `/v1/reassignments/${r.id}/decision`, { method: 'POST', body: JSON.stringify({ approve, reason: approve ? 'Approved from control room' : 'Not possible this shift' }) });
+    load();
+  };
+
+  const machineName = useMemo(() => Object.fromEntries(machines.map((m) => [m.id, m.name])), [machines]);
+  const openTickets = tickets.filter((t) => !['resolved', 'closed'].includes(t.status));
+  const pending = reassign.filter((r) => r.status === 'pending_supervisor');
+  const timeline = audit.filter((a) => !['resolve_machine'].includes(a.action));
+
+  return (
+    <div className="board">
+      <header>
+        <div className="brand">Kam<span>Sathi</span> <em>Control Room</em></div>
+        <div className="header-right">
+          <span className={`live ${live ? 'on' : ''}`}>{live ? '● LIVE' : '○ reconnecting'}</span>
+          <button className="ghost" onClick={onLogout}>Sign out</button>
+        </div>
+      </header>
+
+      <section className="kpis">
+        <Kpi label="Voice sessions" value={metrics?.sessions ?? 0} />
+        <Kpi label="Actions completed by voice" value={metrics?.actions_completed ?? 0} />
+        <Kpi label="Avg. time to ticket" value={metrics?.avg_seconds_to_ticket != null ? `${metrics.avg_seconds_to_ticket}s` : '—'} />
+        <Kpi label="Recurring faults linked" value={metrics?.recurring_tickets ?? 0} />
+        <Kpi label="Unconfirmed actions blocked" value={metrics?.unconfirmed_actions_blocked ?? 0} accent="ok" />
+        <Kpi label="Languages" value={(metrics?.voice_tickets_by_language ?? []).map((l) => `${l.language} ${l.n}`).join(' · ') || '—'} small />
+      </section>
+
+      <main>
+        <section className="col">
+          <h2>Open tickets <span className="count">{openTickets.length}</span></h2>
+          {openTickets.length === 0 && <p className="muted">No open tickets.</p>}
+          {openTickets.map((t) => (
+            <article key={t.id} className={`ticket ${flash === t.id ? 'flash' : ''} p-${t.priority}`}>
+              <div className="row">
+                <strong className="tid">{t.id}</strong>
+                <span className={`pill s-${t.status}`}>{t.status.replace('_', ' ')}</span>
+              </div>
+              <div className="machine">{machineName[t.machine_id] ?? t.machine_id}</div>
+              <p className="desc">{t.description}</p>
+              <div className="tags">
+                <span className={`tag p-${t.priority}`}>{t.priority}</span>
+                {t.recurring && <span className="tag recurring">recurring · {t.linked_ticket_ids.join(', ')}</span>}
+                {t.language && <span className="tag">{t.language}</span>}
+                <span className="tag muted">{t.worker_id} · {time(t.created_at)}</span>
+              </div>
+              {NEXT_STATUS[t.status] && (
+                <button className="small-btn" onClick={() => advance(t)}>Mark {NEXT_STATUS[t.status]!.replace('_', ' ')}</button>
+              )}
+            </article>
+          ))}
+
+          <h2 style={{ marginTop: 28 }}>Machines</h2>
+          <div className="machines">
+            {machines.map((m) => (
+              <div key={m.id} className={`mchip m-${m.status}`} title={m.assigned_worker_id ?? 'unstaffed'}>
+                <span>{m.name}</span><b>{m.status}</b>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="col wide">
+          <h2>Live action timeline</h2>
+          <ol className="timeline">
+            {timeline.map((a) => (
+              <li key={a.id} className={`o-${a.outcome} ${a.action === 'emergency_detected' ? 'emergency' : ''}`}>
+                <span className="t">{time(a.at)}</span>
+                <span className="dot" />
+                <div>
+                  <div className="what">
+                    {ACTION_LABEL[a.action] ?? a.action}
+                    <span className={`outcome o-${a.outcome}`}>{a.outcome.replace('_', ' ')}</span>
+                  </div>
+                  <div className="meta">
+                    {a.worker_id} · {a.actor}{a.language ? ` · ${a.language}` : ''}{a.latency_ms ? ` · ${a.latency_ms} ms` : ''}
+                    {a.result && typeof a.result === 'object' && 'ticket_id' in a.result ? ` · ${String(a.result.ticket_id)}` : ''}
+                    {a.result && typeof a.result === 'object' && 'request_id' in a.result ? ` · ${String(a.result.request_id)}` : ''}
+                  </div>
+                  {a.result && 'action' in a.result && <pre className="receipt">{JSON.stringify(a.result, null, 2)}</pre>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="col">
+          <h2>Approvals <span className="count">{pending.length}</span></h2>
+          {pending.length === 0 && <p className="muted">Nothing waiting.</p>}
+          {pending.map((r) => (
+            <article key={r.id} className="approval">
+              <strong>{r.id}</strong> · {r.worker_id}
+              <p>{machineName[r.from_machine_id]} → {r.to_machine_id ? machineName[r.to_machine_id] : 'any free machine'}</p>
+              <p className="muted small">{r.reason} · {r.decision_reason}</p>
+              <div className="row">
+                <button className="small-btn ok" onClick={() => decide(r, true)}>Approve</button>
+                <button className="small-btn bad" onClick={() => decide(r, false)}>Reject</button>
+              </div>
+            </article>
+          ))}
+
+          <h2 style={{ marginTop: 28 }}>Notifications</h2>
+          {notes.slice(0, 12).map((n) => (
+            <div key={n.id} className={`note sev-${n.severity}`}>
+              <span className="small muted">{time(n.created_at)}</span>
+              <p>{n.message}</p>
+            </div>
+          ))}
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function Kpi({ label, value, small, accent }: { label: string; value: string | number; small?: boolean; accent?: 'ok' }) {
+  return (
+    <div className="kpi">
+      <div className={`v ${small ? 'sm' : ''} ${accent ?? ''}`}>{value}</div>
+      <div className="l">{label}</div>
+    </div>
+  );
+}

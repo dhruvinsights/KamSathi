@@ -1,0 +1,34 @@
+export const OPS_URL = (import.meta.env.VITE_OPS_URL ?? `${location.protocol}//${location.hostname}:8081`).replace(/\/$/, '');
+
+export type Ticket = {
+  id: string; worker_id: string; machine_id: string; description: string; priority: string; status: string;
+  recurring: boolean; linked_ticket_ids: string[]; language: string | null; created_at: string; updated_at: string;
+  assignee_id: string | null;
+};
+export type Reassignment = {
+  id: string; worker_id: string; from_machine_id: string; to_machine_id: string | null; reason: string;
+  status: string; decision_reason: string | null; created_at: string;
+};
+export type AuditRow = {
+  id: number; at: string; session_id: string | null; worker_id: string | null; actor: string; action: string;
+  input: Record<string, unknown> | null; outcome: string; result: Record<string, unknown> | null; latency_ms: number | null; language: string | null;
+};
+export type Metrics = {
+  sessions: number; actions_completed: number; actions_attempted: number; unconfirmed_actions_blocked: number;
+  avg_seconds_to_ticket: number | null; recurring_tickets: number;
+  tickets_by_status: { status: string; n: number }[];
+  voice_tickets_by_language: { language: string; n: number }[];
+  tool_calls_by_outcome: { outcome: string; n: number }[];
+};
+export type Machine = { id: string; name: string; status: string; assigned_worker_id: string | null };
+export type Notification = { id: number; message: string; severity: string; created_at: string; ref_id: string | null };
+
+export async function call<T>(token: string | null, path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${OPS_URL}${path}`, {
+    ...init,
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(init.headers ?? {}) },
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(body.message ?? res.statusText), { status: res.status });
+  return body as T;
+}
