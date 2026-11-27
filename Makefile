@@ -2,6 +2,7 @@
 SHELL := /bin/bash
 export JAVA_HOME ?= /opt/homebrew/opt/openjdk@17
 export ANDROID_HOME ?= $(HOME)/Library/Android/sdk
+export JAVA_TOOL_OPTIONS ?= -Djava.net.useSystemProxies=true
 export PATH := $(JAVA_HOME)/bin:$(ANDROID_HOME)/platform-tools:$(PATH)
 
 .PHONY: setup dev ops agent dashboard mobile android ios test seed lan-ip
