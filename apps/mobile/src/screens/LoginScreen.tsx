@@ -58,7 +58,8 @@ export function LoginScreen({ onSignedIn }: Props) {
         <View style={{ marginTop: 18 }}>
           <Text style={styles.section}>पिन · PIN</Text>
           <TextInput value={pin} onChangeText={setPin} keyboardType="number-pad" secureTextEntry maxLength={6}
-            style={styles.pin} placeholder="••••" placeholderTextColor={colors.muted} onSubmitEditing={submit} autoFocus />
+            style={styles.pin} placeholder="पिन डालें · Enter PIN" placeholderTextColor={colors.muted}
+            onSubmitEditing={() => { if (pin) submit(); }} autoFocus />
           <Pressable style={[styles.btn, (!pin || busy) && { opacity: 0.5 }]} onPress={submit} disabled={!pin || busy}>
             {busy ? <ActivityIndicator color={colors.accentInk} /> : <Text style={styles.btnText}>साइन इन · Sign in</Text>}
           </Pressable>
