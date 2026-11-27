@@ -17,7 +17,6 @@
 <img src="https://img.shields.io/badge/Expo-SDK%2058-000020?style=flat-square&logo=expo&logoColor=white" alt="Expo SDK 58" />
 <a href="https://github.com/dhruvinsights/KamSathi/actions/workflows/ci.yml"><img src="https://github.com/dhruvinsights/KamSathi/actions/workflows/ci.yml/badge.svg" alt="KamSathi CI" /></a>
 
-**Hackathon track:** PS-03 Customer & Frontline Voice Agents (secondary: PS-02)<br/>
 Built by <b>Team Googlu</b> · <a href="#team-googlu">meet the team</a>
 
 </div>
@@ -92,38 +91,33 @@ KamSathi separates the *conversation* from the *business systems*, so each part 
 - **Production data path.** The Ops API keeps storage behind a small repository layer. SQLite runs the prototype; Cloud SQL or Firestore and Vertex AI RAG Engine are the production swap.
 - **Operable at scale.** A server-side audit log for every action, live metrics (sessions, time to ticket, blocked actions), health checks and CI on every push.
 
-## How KamSathi meets the judging criteria
+## Why KamSathi
 
-### Gemini Enterprise capability · 25%
-*Depth and correctness of Gemini usage, and the agentic design behind it.*
+### Deep Gemini integration
 - **Gemini Live API** (`gemini-3.8-live`) for real-time, interruptible, multilingual speech in and out, with transcription, session resumption and context compression.
 - **Google ADK** live runner (`Runner.run_live`) orchestrating the conversation, with an instruction provider that injects the authenticated worker's context.
 - **Agentic tool use done correctly:** eight typed tools, worker identity bound from the session (never a model argument), and action tools declared `BLOCKING` so Gemini cannot announce a result before the backend confirms it.
 - **Grounded answers** from retrieved SOPs with document ids; "not found" instead of invented policy.
 - Vertex AI ready: one environment switch moves the same agent onto Google Cloud.
 
-### Product quality & execution · 25%
-*Whether the prototype works, how it's built, and how complete the demo is.*
+### A complete, working product
 - Working **iOS and Android apps** (tested on a physical Android 15 phone and the iOS 26.5 simulator), a live **control room**, and a real backend that creates, links, routes and audits tickets.
 - End-to-end demo of the complete loop, recorded live on a phone: report → recurring-fault link → ticket → reassignment → status follow-up.
 - Safety rails: explicit confirmation, permission checks, honest failure messages, emergency handling. **20 automated tests** and CI on every push.
 
-### Use case & business impact · 20%
-*Whether the problem is real, and whether the solution would actually be adopted.*
+### A real problem, built for adoption
 - Frontline workers are the majority of the industrial workforce, and most of them can't stop, type and navigate English portals while operating machines. KamSathi needs one tap and their own language.
 - Repeat breakdowns are linked automatically, so root causes surface instead of being re-reported as new.
 - Built for adoption: no training, works with gloves and noise, fits on the phones workers already carry, and plugs into the systems a plant already runs.
 - Measured, not claimed: the control room tracks voice sessions, actions completed, average time to ticket and unconfirmed actions blocked.
 
-### Innovation & presentation · 20%
-*Originality of the approach and clarity of the demo video.*
+### What's new here
 - **Voice receipts:** every action ends with a spoken and visible receipt built only from the backend response.
 - **Incident memory:** "it happened yesterday too" becomes a linked, recurring, high-priority ticket.
 - **Live action timeline:** workers and supervisors see each agent step as it happens.
 - A short, focused [demo video](docs/media/kamsathi-demo.mp4) with the real voice, plus screenshots of every screen below.
 
-### User-generated content · 10%
-*How the team shares its build journey.*
+### Built in the open
 - The whole build is in the open: [project tracker](https://github.com/users/dhruvinsights/projects/6), [epics and user stories](https://github.com/dhruvinsights/KamSathi/issues), commit history and this README.
 - Demo video, screenshots and the 30-conversation evaluation set are in [`docs/`](docs/) and ready to share.
 
