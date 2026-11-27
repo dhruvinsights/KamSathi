@@ -156,10 +156,19 @@ export function useLiveSession(token: string, initialLang: Lang) {
     if (!engine.current) start({ muted: true });
   }, [phase, start]);
 
+  /** Opens a voice session (mic on) and sends `text` as the first turn once the agent is ready. */
+  const startWith = useCallback((text: string) => {
+    const t = text.trim();
+    if (!t) return;
+    if (engine.current) { sendText(t); return; }
+    pendingText.current.push(t);
+    start();
+  }, [sendText, start]);
+
   useEffect(() => () => { engine.current?.stop(); }, []);
 
   return {
     phase, messages, timeline, receipts, language, setLanguage, emergency, dismissEmergency: () => setEmergency(null),
-    error, muted, micLevel, start: () => start(), stop, setMuted, sendText, active: phase !== 'idle' && phase !== 'error',
+    error, muted, micLevel, start: () => start(), startWith, stop, setMuted, sendText, active: phase !== 'idle' && phase !== 'error',
   };
 }

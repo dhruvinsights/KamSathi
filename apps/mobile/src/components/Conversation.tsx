@@ -43,7 +43,7 @@ export function Conversation({ messages, timeline, receipts, lang, placeholder }
           const user = it.m.role === 'user';
           return (
             <View key={`m${it.m.id}`} style={[styles.bubble, user ? styles.user : styles.agent]}>
-              <Text style={[styles.text, user && { color: colors.accentInk }]}>{it.m.text.trim()}</Text>
+              <Text style={[styles.text, user && { color: colors.onPrimary }]}>{it.m.text.trim()}</Text>
             </View>
           );
         }
@@ -69,9 +69,9 @@ const styles = StyleSheet.create({
   list: { flex: 1 },
   empty: { flex: 1, justifyContent: 'center', paddingHorizontal: 32 },
   placeholder: { color: colors.muted, fontSize: 16, textAlign: 'center', lineHeight: 24 },
-  bubble: { maxWidth: '86%', borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10 },
-  user: { alignSelf: 'flex-end', backgroundColor: colors.accent, borderBottomRightRadius: 4 },
-  agent: { alignSelf: 'flex-start', backgroundColor: colors.surfaceHi, borderBottomLeftRadius: 4 },
+  bubble: { maxWidth: '86%', borderRadius: radius.lg, paddingHorizontal: 16, paddingVertical: 11 },
+  user: { alignSelf: 'flex-end', backgroundColor: colors.primary, borderBottomRightRadius: 4 },
+  agent: { alignSelf: 'flex-start', backgroundColor: colors.surface, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: colors.border },
   text: { color: colors.text, fontSize: 17, lineHeight: 25 },
   tool: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'center', paddingVertical: 2 },
   toolText: { fontSize: 13, fontWeight: '600' },

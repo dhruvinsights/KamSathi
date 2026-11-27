@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ChevronLeft } from 'lucide-react-native';
 import { api } from '../api';
 import { strings } from '../i18n';
-import { colors, priorityColor, radius, statusColor } from '../theme';
+import { Button, IconButton, ScreenBg } from '../components/ui';
+import { colors, priorityColor, radius, shadows, space, statusColor, type } from '../theme';
 import type { Lang, Ticket } from '../types';
 
-type Props = { token: string; lang: Lang; refreshKey: number };
+type Props = { token: string; lang: Lang; refreshKey: number; onBack: () => void };
 
 const ago = (iso: string) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -14,7 +16,7 @@ const ago = (iso: string) => {
   return `${Math.round(m / 1440)}d`;
 };
 
-export function RequestsScreen({ token, lang, refreshKey }: Props) {
+export function RequestsScreen({ token, lang, refreshKey, onBack }: Props) {
   const t = strings(lang);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(false);
@@ -32,20 +34,24 @@ export function RequestsScreen({ token, lang, refreshKey }: Props) {
   };
 
   return (
-    <View style={{ flex: 1 }}>
-      <Text style={styles.h1}>{t.requests}</Text>
+    <ScreenBg>
+      <View style={styles.header}>
+        <IconButton icon={ChevronLeft} label={t.back} onPress={onBack} size={44} />
+        <Text style={styles.h1}>{t.requests}</Text>
+        <View style={{ width: 44 }} />
+      </View>
       {err && <Text style={styles.err}>{err}</Text>}
       <FlatList
         data={tickets}
         keyExtractor={(x) => x.id}
-        contentContainerStyle={{ padding: 16, gap: 10, flexGrow: 1 }}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.accent} />}
+        contentContainerStyle={{ padding: space(5), gap: space(3), flexGrow: 1 }}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.primary} colors={[colors.primary]} />}
         ListEmptyComponent={!loading ? <Text style={styles.empty}>{t.noRequests}</Text> : undefined}
         renderItem={({ item }) => (
-          <Pressable style={styles.card} onPress={() => openTicket(item.id)}>
+          <Pressable style={({ pressed }) => [styles.card, shadows.card, pressed && { opacity: 0.9 }]} onPress={() => openTicket(item.id)}>
             <View style={styles.row}>
               <Text style={styles.id}>{item.id}</Text>
-              <View style={[styles.pill, { backgroundColor: (statusColor[item.status] ?? colors.muted) + '22', borderColor: statusColor[item.status] ?? colors.muted }]}>
+              <View style={[styles.pill, { backgroundColor: (statusColor[item.status] ?? colors.muted) + '1A' }]}>
                 <Text style={[styles.pillText, { color: statusColor[item.status] ?? colors.muted }]}>{item.status.replace('_', ' ')}</Text>
               </View>
             </View>
@@ -67,7 +73,7 @@ export function RequestsScreen({ token, lang, refreshKey }: Props) {
                 <Text style={styles.sheetId}>{open.id}</Text>
                 <Text style={styles.desc}>{open.description}</Text>
                 <Text style={styles.meta}>{open.machine_name} · {t.assignedTo}: {open.assignee_name ?? '—'}</Text>
-                {open.linked_ticket_ids.length > 0 && <Text style={[styles.meta, { color: '#FF7A45' }]}>{t.linked}: {open.linked_ticket_ids.join(', ')}</Text>}
+                {open.linked_ticket_ids.length > 0 && <Text style={[styles.meta, { color: colors.warn }]}>{t.linked}: {open.linked_ticket_ids.join(', ')}</Text>}
                 <Text style={[styles.section]}>{t.history}</Text>
                 {open.history?.map((h, i) => (
                   <View key={i} style={styles.hist}>
@@ -80,32 +86,31 @@ export function RequestsScreen({ token, lang, refreshKey }: Props) {
                 ))}
               </ScrollView>
             )}
-            <Pressable style={styles.close} onPress={() => setOpen(null)}><Text style={styles.closeText}>OK</Text></Pressable>
+            <Button label="OK" onPress={() => setOpen(null)} style={{ marginTop: space(2) }} />
           </View>
         </View>
       </Modal>
-    </View>
+    </ScreenBg>
   );
 }
 
 const styles = StyleSheet.create({
-  h1: { color: colors.text, fontSize: 26, fontWeight: '800', paddingHorizontal: 20, paddingTop: 8 },
-  err: { color: colors.danger, paddingHorizontal: 20, marginTop: 6 },
-  empty: { color: colors.muted, textAlign: 'center', marginTop: 80, fontSize: 16, paddingHorizontal: 30, lineHeight: 24 },
-  card: { backgroundColor: colors.surface, borderRadius: radius.md, padding: 16, gap: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space(5), paddingTop: space(2) },
+  h1: { ...type.heading, color: colors.text, fontWeight: '500' },
+  err: { ...type.label, color: colors.danger, paddingHorizontal: space(5), marginTop: space(2) },
+  empty: { ...type.body, color: colors.muted, textAlign: 'center', marginTop: 80, paddingHorizontal: 30 },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space(4), gap: 8 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  id: { color: colors.text, fontWeight: '800', fontSize: 20, fontVariant: ['tabular-nums'] },
-  pill: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
-  pillText: { fontWeight: '700', fontSize: 12, textTransform: 'capitalize' },
-  desc: { color: colors.text, fontSize: 15, lineHeight: 21 },
-  meta: { color: colors.muted, fontSize: 13, textTransform: 'capitalize', marginTop: 2 },
-  sheetWrap: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#000a' },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: 22, maxHeight: '80%', gap: 8 },
-  sheetId: { color: colors.text, fontSize: 32, fontWeight: '900', marginBottom: 6 },
-  section: { color: colors.muted, fontSize: 12, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase', marginTop: 16, marginBottom: 8 },
+  id: { ...type.heading, color: colors.text, fontVariant: ['tabular-nums'] },
+  pill: { borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 },
+  pillText: { ...type.caption, fontWeight: '600', textTransform: 'capitalize' },
+  desc: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.textSoft },
+  meta: { ...type.caption, fontSize: 13, color: colors.muted, textTransform: 'capitalize', marginTop: 2 },
+  sheetWrap: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space(6), maxHeight: '80%', gap: 8 },
+  sheetId: { ...type.display, color: colors.text, marginBottom: 6 },
+  section: { ...type.caption, color: colors.muted, letterSpacing: 1, textTransform: 'uppercase', marginTop: 16, marginBottom: 8 },
   hist: { flexDirection: 'row', gap: 12, marginBottom: 12 },
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 5 },
-  histStatus: { color: colors.text, fontWeight: '700', textTransform: 'capitalize' },
-  close: { backgroundColor: colors.accent, borderRadius: radius.md, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
-  closeText: { color: colors.accentInk, fontWeight: '800', fontSize: 16 },
+  histStatus: { ...type.label, color: colors.text, fontWeight: '600', textTransform: 'capitalize' },
 });

@@ -115,7 +115,17 @@ export function openDb(path) {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
+  migrate(db);
   return db;
+}
+
+/** Additive column migrations for databases created before the column existed. */
+function migrate(db) {
+  const cols = new Set(db.prepare('PRAGMA table_info(workers)').all().map((c) => c.name));
+  // Self-signup: accounts start 'pending' until a supervisor approves them.
+  if (!cols.has('status')) db.exec("ALTER TABLE workers ADD COLUMN status TEXT NOT NULL DEFAULT 'active'");
+  if (!cols.has('phone')) db.exec('ALTER TABLE workers ADD COLUMN phone TEXT');
+  if (!cols.has('created_at')) db.exec('ALTER TABLE workers ADD COLUMN created_at TEXT');
 }
 
 export const json = {

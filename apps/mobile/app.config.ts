@@ -3,14 +3,14 @@ import type { ExpoConfig } from 'expo/config';
 const IS_PROD = process.env.APP_VARIANT === 'production';
 
 const config: ExpoConfig = {
-  name: 'KamSathi',
+  name: 'KamSathi AI',
   slug: 'kamsathi',
   scheme: 'kamsathi',
   version: '0.1.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
-  userInterfaceStyle: 'dark',
-  backgroundColor: '#0B0F14',
+  userInterfaceStyle: 'light',
+  backgroundColor: '#F8FAFD',
   ios: {
     bundleIdentifier: 'com.dhruvinsights.kamsathi',
     appleTeamId: process.env.APPLE_TEAM_ID,
@@ -28,12 +28,12 @@ const config: ExpoConfig = {
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
-      backgroundColor: '#0B0F14',
+      backgroundColor: '#EAF1FD',
     },
     permissions: ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'],
   },
   plugins: [
-    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 160, resizeMode: 'contain', backgroundColor: '#0B0F14' }],
+    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 140, resizeMode: 'contain', backgroundColor: '#F8FAFD' }],
     'expo-secure-store',
     [
       'react-native-audio-api',

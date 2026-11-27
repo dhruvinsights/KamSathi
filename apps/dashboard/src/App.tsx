@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { call, OPS_URL, type AuditRow, type Machine, type Metrics, type Notification, type Reassignment, type Ticket } from './api';
+import { call, OPS_URL, type AuditRow, type Machine, type Metrics, type Notification, type Reassignment, type Signup, type Ticket } from './api';
 
 const TOKEN_KEY = 'kamsathi.dashboard.token';
 const ACTION_LABEL: Record<string, string> = {
@@ -14,6 +14,7 @@ const ACTION_LABEL: Record<string, string> = {
   resolve_machine: 'Resolved machine name',
   update_ticket_status: 'Ticket status updated',
   decide_reassignment: 'Reassignment decision',
+  decide_signup: 'Signup decision',
   session_started: 'Voice session started',
   session_ended: 'Voice session ended',
   language_switched: 'Language switched',
@@ -65,21 +66,23 @@ function Board({ token, onLogout }: { token: string; onLogout: () => void }) {
   const [reassign, setReassign] = useState<Reassignment[]>([]);
   const [machines, setMachines] = useState<Machine[]>([]);
   const [notes, setNotes] = useState<Notification[]>([]);
+  const [signups, setSignups] = useState<Signup[]>([]);
   const [live, setLive] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const reloadTimer = useRef<number | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [t, a, m, r, mc, n] = await Promise.all([
+      const [t, a, m, r, mc, n, su] = await Promise.all([
         call<Ticket[]>(token, '/v1/tickets'),
         call<AuditRow[]>(token, '/v1/audit?limit=80'),
         call<Metrics>(token, '/v1/metrics'),
         call<Reassignment[]>(token, '/v1/reassignments'),
         call<Machine[]>(token, '/v1/machines'),
         call<Notification[]>(token, '/v1/notifications'),
+        call<Signup[]>(token, '/v1/signups').catch(() => [] as Signup[]),
       ]);
-      setTickets(t); setAudit(a); setMetrics(m); setReassign(r); setMachines(mc); setNotes(n);
+      setTickets(t); setAudit(a); setMetrics(m); setReassign(r); setMachines(mc); setNotes(n); setSignups(su);
     } catch (e) {
       if ((e as { status?: number }).status === 401) onLogout();
     }
@@ -113,6 +116,10 @@ function Board({ token, onLogout }: { token: string; onLogout: () => void }) {
   };
   const decide = async (r: Reassignment, approve: boolean) => {
     await call(token, `/v1/reassignments/${r.id}/decision`, { method: 'POST', body: JSON.stringify({ approve, reason: approve ? 'Approved from control room' : 'Not possible this shift' }) });
+    load();
+  };
+  const decideSignup = async (w: Signup, approve: boolean) => {
+    await call(token, `/v1/signups/${w.id}/decision`, { method: 'POST', body: JSON.stringify({ approve }) });
     load();
   };
 
@@ -209,6 +216,20 @@ function Board({ token, onLogout }: { token: string; onLogout: () => void }) {
               <div className="row">
                 <button className="small-btn ok" onClick={() => decide(r, true)}>Approve</button>
                 <button className="small-btn bad" onClick={() => decide(r, false)}>Reject</button>
+              </div>
+            </article>
+          ))}
+
+          <h2 style={{ marginTop: 28 }}>New signups <span className="count">{signups.length}</span></h2>
+          {signups.length === 0 && <p className="muted">No signups waiting.</p>}
+          {signups.map((w) => (
+            <article key={w.id} className="approval">
+              <strong>{w.name}</strong> · {w.id}
+              <p>{w.department} · Shift {w.shift_id} · {w.preferred_language}</p>
+              <p className="muted small">{w.phone}{w.created_at ? ` · ${time(w.created_at)}` : ''}</p>
+              <div className="row">
+                <button className="small-btn ok" onClick={() => decideSignup(w, true)}>Approve</button>
+                <button className="small-btn bad" onClick={() => decideSignup(w, false)}>Reject</button>
               </div>
             </article>
           ))}

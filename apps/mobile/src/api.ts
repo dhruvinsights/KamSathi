@@ -1,5 +1,5 @@
 import { OPS_URL } from './config';
-import type { Ticket, Worker } from './types';
+import type { Lang, Ticket, Worker } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -23,7 +23,20 @@ async function request<T>(path: string, init: RequestInit & { token?: string } =
 
 export type DemoProfile = Pick<Worker, 'id' | 'name' | 'role' | 'department' | 'preferred_language'>;
 
+export type SignupOptions = {
+  sites: { id: string; name: string; city: string }[];
+  shifts: { id: string; name: string; starts_at: string; ends_at: string }[];
+  departments: string[];
+};
+export type SignupInput = {
+  worker_id: string; name: string; phone: string; department: string; site_id: string; shift_id: string;
+  preferred_language: Lang; pin: string;
+};
+
 export const api = {
+  signupOptions: () => request<SignupOptions>('/v1/auth/signup-options'),
+  signup: (input: SignupInput) =>
+    request<{ worker_id: string; status: 'pending' }>('/v1/auth/signup', { method: 'POST', body: JSON.stringify(input) }),
   demoProfiles: () => request<DemoProfile[]>('/v1/auth/demo-profiles'),
   login: (worker_id: string, pin: string) =>
     request<{ token: string; worker: Worker }>('/v1/auth/login', { method: 'POST', body: JSON.stringify({ worker_id, pin }) }),

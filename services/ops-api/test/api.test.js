@@ -112,3 +112,39 @@ test('every action is audited, including blocked ones', async () => {
   assert.ok(outcomes.has('create_maintenance_ticket:needs_confirmation'));
   assert.ok(outcomes.has('get_ticket_status:denied'));
 });
+
+test('signup: pending until a supervisor approves, then the worker can sign in', async () => {
+  const json = { 'content-type': 'application/json' };
+  const opts = await call('GET', '/v1/auth/signup-options');
+  assert.equal(opts.status, 200);
+  assert.ok(opts.body.sites.some((s) => s.id === 'PUN-01'));
+  assert.ok(opts.body.departments.includes('Packaging'));
+
+  const form = { worker_id: 'w-150', name: 'Kavita Rao', phone: '98765 43210', department: 'Packaging', site_id: 'PUN-01', shift_id: 'B', preferred_language: 'hinglish', pin: '4321' };
+  assert.equal((await call('POST', '/v1/auth/signup', { headers: json, body: { ...form, pin: '12' } })).status, 400);
+  const r = await call('POST', '/v1/auth/signup', { headers: json, body: form });
+  assert.equal(r.status, 201);
+  assert.deepEqual(r.body, { worker_id: 'W-150', status: 'pending' });
+  assert.equal((await call('POST', '/v1/auth/signup', { headers: json, body: form })).status, 409);
+
+  const pending = await call('POST', '/v1/auth/login', { headers: json, body: { worker_id: 'W-150', pin: '4321' } });
+  assert.equal(pending.status, 403);
+  assert.equal(pending.body.error, 'pending_approval');
+  assert.ok(!(await call('GET', '/v1/auth/demo-profiles')).body.some((p) => p.id === 'W-150'));
+
+  const sup = (await call('POST', '/v1/auth/login', { headers: json, body: { worker_id: 'S-201', pin: '2010' } })).body.token;
+  const op = (await call('POST', '/v1/auth/login', { headers: json, body: { worker_id: 'W-101', pin: '1010' } })).body.token;
+  assert.equal((await call('GET', '/v1/signups', { headers: { authorization: `Bearer ${op}` } })).status, 403);
+  const list = await call('GET', '/v1/signups', { headers: { authorization: `Bearer ${sup}` } });
+  assert.deepEqual(list.body.map((w) => w.id), ['W-150']);
+  const notes = await call('GET', '/v1/notifications', { headers: { authorization: `Bearer ${sup}` } });
+  assert.ok(notes.body.some((n) => n.ref_id === 'W-150'));
+
+  const d = await call('POST', '/v1/signups/W-150/decision', { headers: { ...json, authorization: `Bearer ${sup}` }, body: { approve: true } });
+  assert.equal(d.status, 200);
+  assert.equal(d.body.status, 'active');
+  const ok = await call('POST', '/v1/auth/login', { headers: json, body: { worker_id: 'W-150', pin: '4321' } });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.worker.supervisor_id, 'S-201');
+  assert.equal(ok.body.worker.preferred_language, 'hinglish');
+});

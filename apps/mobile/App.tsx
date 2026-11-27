@@ -1,26 +1,45 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, BackHandler, Easing, StyleSheet } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as SecureStore from 'expo-secure-store';
+import * as NativeSplash from 'expo-splash-screen';
+import { SplashScreen } from './src/screens/SplashScreen';
+import { OnboardingScreen } from './src/screens/OnboardingScreen';
+import { WelcomeScreen } from './src/screens/WelcomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
-import { TalkScreen } from './src/screens/TalkScreen';
+import { SignupScreen } from './src/screens/SignupScreen';
+import { HomeScreen } from './src/screens/HomeScreen';
+import { VoiceChatScreen } from './src/screens/VoiceChatScreen';
 import { RequestsScreen } from './src/screens/RequestsScreen';
+import { ProfileScreen } from './src/screens/ProfileScreen';
 import { useLiveSession } from './src/hooks/useLiveSession';
 import { api } from './src/api';
-import { strings } from './src/i18n';
-import { colors } from './src/theme';
-import type { Lang, Worker } from './src/types';
+import { colors, gradients } from './src/theme';
+import type { Lang, Ticket, Worker } from './src/types';
+
+NativeSplash.preventAutoHideAsync().catch(() => {});
 
 const TOKEN_KEY = 'kamsathi.token';
 const WORKER_KEY = 'kamsathi.worker';
+const ONBOARDED_KEY = 'kamsathi.onboarded';
+
+type Auth = { token: string; worker: Worker };
+type GuestRoute = 'onboarding' | 'welcome' | 'login' | 'signup';
 
 export default function App() {
-  const [auth, setAuth] = useState<{ token: string; worker: Worker } | null | undefined>(undefined);
+  const [auth, setAuth] = useState<Auth | null | undefined>(undefined);
+  const [guest, setGuest] = useState<GuestRoute>('welcome');
+  const [splash, setSplash] = useState(true);
+  const [loginId, setLoginId] = useState<string>();
 
   useEffect(() => {
+    NativeSplash.hideAsync().catch(() => {});
     (async () => {
-      const [token, worker] = await Promise.all([SecureStore.getItemAsync(TOKEN_KEY), SecureStore.getItemAsync(WORKER_KEY)]);
+      const [token, worker, onboarded] = await Promise.all([
+        SecureStore.getItemAsync(TOKEN_KEY), SecureStore.getItemAsync(WORKER_KEY), SecureStore.getItemAsync(ONBOARDED_KEY),
+      ]);
+      if (!onboarded) setGuest('onboarding');
       setAuth(token && worker ? { token, worker: JSON.parse(worker) } : null);
     })().catch(() => setAuth(null));
   }, []);
@@ -30,66 +49,115 @@ export default function App() {
     await SecureStore.setItemAsync(WORKER_KEY, JSON.stringify(worker));
     setAuth({ token, worker });
   };
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     await SecureStore.deleteItemAsync(WORKER_KEY);
+    setGuest('welcome');
     setAuth(null);
+  }, []);
+  const finishOnboarding = () => {
+    SecureStore.setItemAsync(ONBOARDED_KEY, '1').catch(() => {});
+    setGuest('welcome');
   };
+
+  // Android hardware back inside the guest flow.
+  useEffect(() => {
+    if (auth !== null) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (guest === 'login' || guest === 'signup') { setGuest('welcome'); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [auth, guest]);
+
+  let screen: ReactNode;
+  let key: string;
+  if (splash) {
+    key = 'splash';
+    screen = <SplashScreen ready={auth !== undefined} onDone={() => setSplash(false)} />;
+  } else if (auth) {
+    key = 'main';
+    screen = <Main token={auth.token} worker={auth.worker} onSignOut={signOut} />;
+  } else {
+    key = guest;
+    screen = {
+      onboarding: <OnboardingScreen onDone={finishOnboarding} />,
+      welcome: <WelcomeScreen onSignUp={() => setGuest('signup')} onSignIn={() => setGuest('login')} />,
+      login: <LoginScreen initialId={loginId} onSignedIn={signIn} onSignUp={() => setGuest('signup')} onBack={() => setGuest('welcome')} />,
+      signup: <SignupScreen onBack={() => setGuest('welcome')} onSignIn={(id) => { setLoginId(id); setGuest('login'); }} />,
+    }[guest];
+  }
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
-        {auth === undefined ? (
-          <ActivityIndicator color={colors.accent} style={{ flex: 1 }} />
-        ) : auth === null ? (
-          <LoginScreen onSignedIn={signIn} />
-        ) : (
-          <Main token={auth.token} worker={auth.worker} onSignOut={signOut} />
-        )}
+        <Transition key={key}>{screen}</Transition>
       </SafeAreaView>
     </SafeAreaProvider>
   );
 }
 
-function Main({ token, worker, onSignOut }: { token: string; worker: Worker; onSignOut: () => void }) {
-  const initial: Lang = worker.preferred_language === 'en' ? 'en' : 'hi';
+type Route = 'home' | 'voice' | 'requests' | 'profile';
+
+function Main({ token, worker, onSignOut }: Auth & { onSignOut: () => void }) {
+  const initial: Lang = worker.preferred_language === 'en' ? 'en' : worker.preferred_language === 'hinglish' ? 'hinglish' : 'hi';
   const session = useLiveSession(token, initial);
-  const [tab, setTab] = useState<'talk' | 'requests'>('talk');
-  const [machine, setMachine] = useState<string>();
-  const t = strings(session.language);
+  const [route, setRoute] = useState<Route>('home');
+  const [ctx, setCtx] = useState<{ machine?: string; shift?: string; site?: string }>({});
+  const [recent, setRecent] = useState<Ticket[]>([]);
 
   useEffect(() => {
     api.context(token)
-      .then((c) => setMachine(c.assigned_machines.map((m) => m.name).join(', ')))
+      .then((c) => setCtx({ machine: c.assigned_machines.map((m) => m.name).join(', '), shift: c.shift?.name, site: c.site?.name }))
       .catch((e) => { if (e.status === 401) onSignOut(); });
   }, [token, session.receipts.length, onSignOut]);
 
+  useEffect(() => {
+    if (route !== 'home') return;
+    api.tickets(token).then(setRecent).catch(() => {});
+  }, [token, route, session.receipts.length]);
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (route === 'home') return false;
+      setRoute('home');
+      return true;
+    });
+    return () => sub.remove();
+  }, [route]);
+
+  const home = () => setRoute('home');
+  const signOut = async () => { await session.stop(); onSignOut(); };
+
   return (
-    <View style={{ flex: 1 }}>
-      <View style={{ flex: 1, display: tab === 'talk' ? 'flex' : 'none' }}>
-        <TalkScreen worker={worker} machine={machine} session={session} />
-      </View>
-      {tab === 'requests' && <RequestsScreen token={token} lang={session.language} refreshKey={session.receipts.length} />}
-      <View style={styles.tabs}>
-        {(['talk', 'requests'] as const).map((k) => (
-          <Pressable key={k} onPress={() => setTab(k)} style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
-            <Text style={[styles.tabText, tab === k && { color: colors.accent }]}>
-              {k === 'talk' ? t.talk : t.requests}{k === 'requests' && session.receipts.length ? ` · ${session.receipts.length}` : ''}
-            </Text>
-          </Pressable>
-        ))}
-        <Pressable onPress={async () => { await session.stop(); onSignOut(); }} style={styles.tab}>
-          <Text style={[styles.tabText, { fontSize: 13 }]}>{t.logout}</Text>
-        </Pressable>
-      </View>
-    </View>
+    <Transition key={route}>
+      {route === 'home' && (
+        <HomeScreen worker={worker} machine={ctx.machine} shift={ctx.shift} recent={recent} session={session}
+          onVoice={() => setRoute('voice')} onRequests={() => setRoute('requests')} onProfile={() => setRoute('profile')} />
+      )}
+      {route === 'voice' && <VoiceChatScreen session={session} onBack={home} />}
+      {route === 'requests' && <RequestsScreen token={token} lang={session.language} refreshKey={session.receipts.length} onBack={home} />}
+      {route === 'profile' && (
+        <ProfileScreen worker={worker} lang={session.language} machine={ctx.machine} shift={ctx.shift} site={ctx.site} onBack={home} onSignOut={signOut} />
+      )}
+    </Transition>
+  );
+}
+
+/** Fade + slight rise whenever a screen mounts. */
+function Transition({ children }: { children: ReactNode }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(v, { toValue: 1, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [v]);
+  return (
+    <Animated.View style={{ flex: 1, opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
+      {children}
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  tabs: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 14 },
-  tabText: { color: colors.muted, fontWeight: '800', fontSize: 15 },
+  root: { flex: 1, backgroundColor: gradients.screen[0] ?? colors.bg },
 });

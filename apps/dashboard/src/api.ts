@@ -21,6 +21,7 @@ export type Metrics = {
   tool_calls_by_outcome: { outcome: string; n: number }[];
 };
 export type Machine = { id: string; name: string; status: string; assigned_worker_id: string | null };
+export type Signup = { id: string; name: string; phone: string | null; department: string; shift_id: string; preferred_language: string; created_at: string | null };
 export type Notification = { id: number; message: string; severity: string; created_at: string; ref_id: string | null };
 
 export async function call<T>(token: string | null, path: string, init: RequestInit = {}): Promise<T> {

@@ -30,7 +30,9 @@ export function createApp({ db, config }) {
     if (!token) throw new DomainError(401, 'unauthorized', 'Missing credentials');
     const [workerId, sig] = String(token).split('.');
     if (!workerId || !sig || !safeEq(sig, sign(workerId))) throw new DomainError(401, 'unauthorized', 'Invalid token');
-    return { actor: shape.worker(domain.getWorker(workerId)), via: 'app' };
+    const actor = shape.worker(domain.getWorker(workerId));
+    if (actor.status !== 'active') throw new DomainError(401, 'unauthorized', 'Account is not active');
+    return { actor, via: 'app' };
   }
 
   const requireAuth = (req, _res, next) => {
@@ -81,17 +83,29 @@ export function createApp({ db, config }) {
 
   // Demo login: profiles are seeded and listed so judges can sign in on any phone.
   app.get('/v1/auth/demo-profiles', (_req, res) => {
-    res.json(db.prepare("SELECT id, name, role, department, preferred_language FROM workers ORDER BY role DESC, id").all());
+    res.json(db.prepare("SELECT id, name, role, department, preferred_language FROM workers WHERE status = 'active' ORDER BY role DESC, id").all());
   });
   app.post('/v1/auth/login', (req, res, next) => {
     const { worker_id, pin } = req.body ?? {};
     const w = worker_id && db.prepare('SELECT * FROM workers WHERE id = ?').get(String(worker_id).toUpperCase());
     if (!w || String(pin) !== w.pin) return next(new DomainError(401, 'unauthorized', 'Invalid worker ID or PIN'));
+    if (w.status === 'pending') return next(new DomainError(403, 'pending_approval', 'Your account is waiting for supervisor approval'));
+    if (w.status === 'rejected') return next(new DomainError(403, 'signup_rejected', 'Your signup was not approved. Please contact your supervisor'));
     res.json({ token: issueToken(w.id), worker: shape.worker(w) });
+  });
+
+  // Self-signup: creates a pending operator that a supervisor at the same site must approve.
+  app.get('/v1/auth/signup-options', (_req, res) => res.json(domain.signupOptions()));
+  app.post('/v1/auth/signup', (req, res, next) => {
+    try { res.status(201).json(domain.signup(req.body ?? {})); } catch (e) { next(e); }
   });
 
   const v1 = express.Router();
   v1.use(requireAuth);
+
+  v1.get('/signups', requireRole('supervisor'), (req, res) => res.json(domain.listSignups(req.actor)));
+  v1.post('/signups/:id/decision', requireRole('supervisor'), act('decide_signup', (req) =>
+    domain.decideSignup(req.actor, req.params.id.toUpperCase(), req.body?.approve === true)));
 
   v1.get('/me/context', act('get_worker_context', (req) => domain.workerContext(req.actor.id)));
   v1.get('/machines', requireRole('supervisor', 'technician'), (req, res) =>

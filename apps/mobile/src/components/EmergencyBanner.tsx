@@ -19,7 +19,7 @@ export function EmergencyBanner({ steps, call, title, callLabel, onDismiss }: Pr
 }
 
 const styles = StyleSheet.create({
-  wrap: { backgroundColor: colors.dangerBg, borderColor: colors.danger, borderWidth: 2, borderRadius: radius.md, padding: 16, margin: 16, marginBottom: 0, gap: 6 },
+  wrap: { backgroundColor: colors.dangerBg, borderColor: colors.danger, borderWidth: 1.5, borderRadius: radius.lg, padding: 16, margin: 16, marginBottom: 0, gap: 6 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   title: { color: colors.danger, fontWeight: '900', fontSize: 16, letterSpacing: 0.5 },
   x: { color: colors.text, fontSize: 18 },

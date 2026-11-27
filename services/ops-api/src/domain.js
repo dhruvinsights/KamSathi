@@ -34,7 +34,7 @@ export const shape = {
   worker: (w) => w && ({
     id: w.id, name: w.name, role: w.role, site_id: w.site_id, department: w.department,
     shift_id: w.shift_id, preferred_language: w.preferred_language, skills: json.parse(w.skills, []),
-    supervisor_id: w.supervisor_id,
+    supervisor_id: w.supervisor_id, status: w.status ?? 'active',
   }),
   machine: (m) => m && ({
     id: m.id, name: m.name, line: m.line, department: m.department, skill_group: m.skill_group,
@@ -401,7 +401,60 @@ export function createDomain(db, events) {
       .map((n) => ({ ...n, read: !!n.read }));
   }
 
+  // ---------- self-signup ----------
+  const LANGS = ['hi', 'en', 'hinglish', 'mr'];
+
+  function signupOptions() {
+    return {
+      sites: db.prepare('SELECT id, name, city FROM sites ORDER BY id').all(),
+      shifts: db.prepare('SELECT id, name, starts_at, ends_at FROM shifts ORDER BY id').all(),
+      departments: db.prepare("SELECT DISTINCT department FROM workers WHERE status = 'active' ORDER BY department").all().map((r) => r.department),
+    };
+  }
+
+  function signup(input) {
+    const id = String(input.worker_id ?? '').trim().toUpperCase();
+    const name = String(input.name ?? '').trim().replace(/\s+/g, ' ');
+    const phone = String(input.phone ?? '').replace(/[\s-]/g, '');
+    const department = String(input.department ?? '').trim();
+    const pin = String(input.pin ?? '');
+    const lang = input.preferred_language ?? 'hi';
+    const bad = (m) => { throw new DomainError(400, 'invalid_input', m); };
+    if (!/^[A-Z0-9][A-Z0-9-]{2,15}$/.test(id)) bad('Worker ID should be 3-16 letters, digits or dashes');
+    if (name.length < 2 || name.length > 60) bad('Name should be 2-60 characters');
+    if (!/^\+?\d{10,13}$/.test(phone)) bad('Phone number should be 10-13 digits');
+    if (!/^\d{4,6}$/.test(pin)) bad('PIN should be 4-6 digits');
+    if (!department || department.length > 40) bad('Department is required');
+    if (!LANGS.includes(lang)) bad('Unknown language');
+    if (!q.site.get(String(input.site_id ?? ''))) bad('Unknown site');
+    if (!q.shift.get(String(input.shift_id ?? ''))) bad('Unknown shift');
+    if (q.worker.get(id)) throw new DomainError(409, 'worker_exists', `Worker ID ${id} is already registered`);
+
+    const at = nowIso();
+    db.prepare(`INSERT INTO workers (id,name,role,site_id,department,shift_id,preferred_language,skills,supervisor_id,pin,status,phone,created_at)
+      VALUES (?,?,'operator',?,?,?,?,'[]',NULL,?,'pending',?,?)`)
+      .run(id, name, input.site_id, department, input.shift_id, lang, pin, phone, at);
+    const sups = db.prepare("SELECT id FROM workers WHERE role = 'supervisor' AND site_id = ? AND status = 'active'").all(input.site_id);
+    for (const s of sups) notify({ to: s.id, from: id, severity: 'info', message: `New signup waiting for approval: ${name} (${id}), ${department}`, ref_id: id });
+    return { worker_id: id, status: 'pending' };
+  }
+
+  function listSignups(requester) {
+    return db.prepare("SELECT id, name, phone, department, shift_id, preferred_language, created_at FROM workers WHERE status = 'pending' AND site_id = ? ORDER BY created_at")
+      .all(requester.site_id);
+  }
+
+  function decideSignup(requester, id, approve) {
+    const w = getWorker(id);
+    if (w.site_id !== requester.site_id) throw new DomainError(403, 'forbidden', 'Signup belongs to another site');
+    if (w.status !== 'pending') throw new DomainError(409, 'already_decided', `Signup ${id} is already ${w.status}`);
+    const status = approve ? 'active' : 'rejected';
+    db.prepare('UPDATE workers SET status = ?, supervisor_id = ? WHERE id = ?').run(status, approve ? requester.id : null, id);
+    return { worker_id: id, status, receipt: { action: approve ? 'signup_approved' : 'signup_rejected', worker_id: id, status, supervisor: requester.name } };
+  }
+
   return {
+    signupOptions, signup, listSignups, decideSignup,
     getWorker, resolveMachine, machineStatus, previousIncidents, workerContext, createTicket,
     getTicket, listTickets, updateTicketStatus, requestReassignment, decideReassignment,
     listReassignments, notifySupervisor, listNotifications, computePriority,
