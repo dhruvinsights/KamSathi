@@ -16,3 +16,4 @@ android/
 .DS_Store
 coverage/
 .claude/
+recordings/

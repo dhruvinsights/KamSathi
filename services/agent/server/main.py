@@ -30,6 +30,7 @@ from kamsathi_agent.ops_client import OpsError
 from kamsathi_agent.prompt import profile_summary
 from kamsathi_agent.safety import EMERGENCY_STEPS, detect_emergency, detect_language
 from kamsathi_agent.tools import ACTION_TOOLS
+from server.recorder import recorder_for
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("kamsathi.agent")
@@ -110,12 +111,15 @@ async def live(ws: WebSocket, token: str, lang: str | None = None) -> None:
     queue = LiveRequestQueue()
     send_lock = asyncio.Lock()
     started = time.monotonic()
+    rec = recorder_for(session_id)  # opt-in via KAMSATHI_RECORD_DIR
 
     async def send_json(payload: dict[str, Any]) -> None:
         async with send_lock:
             await ws.send_text(json.dumps(payload, ensure_ascii=False))
 
     async def send_audio(data: bytes) -> None:
+        if rec:
+            rec.agent_audio(data)
         async with send_lock:
             await ws.send_bytes(data)
 
@@ -142,6 +146,8 @@ async def live(ws: WebSocket, token: str, lang: str | None = None) -> None:
             if msg["type"] == "websocket.disconnect":
                 return
             if msg.get("bytes"):
+                if rec:
+                    rec.mic_audio(msg["bytes"])
                 queue.send_realtime(types.Blob(data=msg["bytes"], mime_type="audio/pcm;rate=16000"))
                 continue
             if not msg.get("text"):
@@ -174,6 +180,10 @@ async def live(ws: WebSocket, token: str, lang: str | None = None) -> None:
                 await send_json({"type": "transcript", "role": "user", "text": event.input_transcription.text, "final": final})
                 if final:
                     await on_user_text(event.input_transcription.text)
+                    if rec:
+                        rec.text("worker", event.input_transcription.text)
+            if rec and event.output_transcription and event.output_transcription.finished and event.output_transcription.text:
+                rec.text("agent", event.output_transcription.text)
             if event.output_transcription and event.output_transcription.text:
                 await send_json({"type": "transcript", "role": "agent", "text": event.output_transcription.text,
                                  "final": bool(event.output_transcription.finished)})
@@ -192,6 +202,8 @@ async def live(ws: WebSocket, token: str, lang: str | None = None) -> None:
                         if receipt:
                             await send_json({"type": "receipt", "receipt": receipt})
             if event.interrupted:
+                if rec:
+                    rec.interrupted()
                 await send_json({"type": "interrupted"})
             if event.turn_complete:
                 await send_json({"type": "turn_complete"})
@@ -211,6 +223,9 @@ async def live(ws: WebSocket, token: str, lang: str | None = None) -> None:
             t.cancel()
             with contextlib.suppress(BaseException):
                 await t
+        if rec:
+            path = await asyncio.to_thread(rec.close)
+            log.info("session recording saved: %s", path)
         await ops_client.session_event(worker_id, session_id, "session_ended", {"seconds": round(time.monotonic() - started)})
         with contextlib.suppress(Exception):
             await ws.close()

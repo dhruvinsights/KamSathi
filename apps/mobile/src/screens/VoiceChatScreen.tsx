@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Animated, Easing, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ChevronLeft, Keyboard, Mic, MicOff, Send, X } from 'lucide-react-native';
+import { ChevronLeft, Keyboard, Mic, MicOff, Send, Trash2, X } from 'lucide-react-native';
 import { Orb, type OrbMood } from '../components/Orb';
 import { Conversation } from '../components/Conversation';
 import { EmergencyBanner } from '../components/EmergencyBanner';
@@ -43,14 +43,19 @@ export function VoiceChatScreen({ session: s, onBack }: { session: Session; onBa
     setDraft('');
   };
   const hasChat = s.messages.length > 0 || s.receipts.length > 0 || s.timeline.length > 0;
+  const confirmDelete = () =>
+    Alert.alert(t.deleteChat, t.deleteChatConfirm, [
+      { text: t.cancel, style: 'cancel' },
+      { text: t.delete, style: 'destructive', onPress: () => { s.clearChat(); setDraft(''); } },
+    ]);
 
   return (
     <ScreenBg>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.header}>
           <IconButton icon={ChevronLeft} label={t.back} onPress={onBack} size={44} />
           <Text style={styles.headerTitle}>{t.voiceChat}</Text>
-          <View style={{ width: 44 }} />
+          {hasChat ? <IconButton icon={Trash2} label={t.deleteChat} onPress={confirmDelete} size={44} tone="danger" /> : <View style={{ width: 44 }} />}
         </View>
 
         {s.emergency && (
@@ -75,7 +80,7 @@ export function VoiceChatScreen({ session: s, onBack }: { session: Session; onBa
 
         {typing && (
           <View style={styles.typeBar}>
-            <TextInput value={draft} onChangeText={setDraft} placeholder={t.typeHere} placeholderTextColor={colors.placeholder}
+            <TextInput autoCorrect={false} spellCheck={false} value={draft} onChangeText={setDraft} placeholder={t.typeHere} placeholderTextColor={colors.placeholder}
               style={styles.typeInput} multiline maxLength={500} autoFocus returnKeyType="send" submitBehavior="submit" onSubmitEditing={send}
               accessibilityLabel={t.typeHere} />
             <IconButton icon={Send} label={t.send} onPress={send} size={44} tone="primary" disabled={!draft.trim()} />

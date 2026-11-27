@@ -33,6 +33,12 @@ export function useLiveSession(token: string, initialLang: Lang) {
         const next = { ...last, text: final ? text : last.text + text, final };
         return [...prev.slice(0, -1), next];
       }
+      // A typed message can come back twice (server echo + live transcript); keep one bubble.
+      if (role === 'user' && final) {
+        const lastUser = [...prev].reverse().find((m) => m.role === 'user');
+        const norm = (s: string) => s.trim().toLowerCase();
+        if (lastUser?.final && norm(lastUser.text) === norm(text) && prev.indexOf(lastUser) >= prev.length - 2) return prev;
+      }
       return [...prev, { id: uid(), role, text, final }];
     });
   }, []);
@@ -138,6 +144,17 @@ export function useLiveSession(token: string, initialLang: Lang) {
     setMicLevel(0);
   }, []);
 
+  /** Ends the live session and clears the on-screen conversation. Tickets stay in My Requests. */
+  const clearChat = useCallback(async () => {
+    await stop();
+    pendingText.current = [];
+    setMessages([]);
+    setTimeline([]);
+    setReceipts([]);
+    setEmergency(null);
+    setError(null);
+  }, [stop]);
+
   const setMuted = useCallback((m: boolean) => {
     engine.current?.setMuted(m);
     setMutedState(m);
@@ -169,6 +186,6 @@ export function useLiveSession(token: string, initialLang: Lang) {
 
   return {
     phase, messages, timeline, receipts, language, setLanguage, emergency, dismissEmergency: () => setEmergency(null),
-    error, muted, micLevel, start: () => start(), startWith, stop, setMuted, sendText, active: phase !== 'idle' && phase !== 'error',
+    error, muted, micLevel, start: () => start(), startWith, stop, clearChat, setMuted, sendText, active: phase !== 'idle' && phase !== 'error',
   };
 }

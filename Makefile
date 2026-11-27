@@ -33,7 +33,7 @@ GRADLE_ZIP := $(HOME)/.gradle/local-dists/gradle-$(GRADLE_VERSION)-bin.zip
 gradle-local: ## Fetch Gradle with curl and point the wrapper at it (for networks where Java cannot reach GitHub)
 	@test -f $(GRADLE_ZIP) || (mkdir -p $(dir $(GRADLE_ZIP)) && curl -fSL -o $(GRADLE_ZIP) https://services.gradle.org/distributions/gradle-$(GRADLE_VERSION)-bin.zip)
 	@test -d apps/mobile/android || (cd apps/mobile && npx expo prebuild --platform android --no-install)
-	@sed -i '' "s#^distributionUrl=.*#distributionUrl=file\\\\:///$(GRADLE_ZIP)#" apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
+	@python3 -c "import re,sys; p='apps/mobile/android/gradle/wrapper/gradle-wrapper.properties'; s=open(p).read(); open(p,'w').write(re.sub(r'(?m)^distributionUrl=.*$$', r'distributionUrl=file\\\\:$(GRADLE_ZIP)', s))"
 
 android: gradle-local ## Build and install on a USB-connected Android phone
 	cd apps/mobile && npx expo run:android --device

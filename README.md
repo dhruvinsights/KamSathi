@@ -42,6 +42,56 @@ What happened underneath, all visible in the app and in the control room:
 }
 ```
 
+## Demo
+
+[![KamSathi demo: Hindi/Hinglish voice to a real maintenance ticket](docs/media/demo-poster.png)](docs/media/kamsathi-demo.mp4)
+
+**[▶ Watch the 90-second demo with KamSathi's real voice](docs/media/kamsathi-demo.mp4)**: a Packaging Line 2 breakdown is reported, the earlier MT-1039 is found and linked, MT-1042 is raised as a recurring high-priority fault, the worker is moved to Line 3 under policy (RA-2001), and a follow-up "meri complaint ka kya hua?" gets the live status. In this recording the worker's lines are typed; KamSathi's replies are its live Gemini voice.
+
+## Screenshots
+
+| Onboarding | Welcome | Sign in | Sign up |
+|---|---|---|---|
+| ![](docs/media/01-onboarding.png) | ![](docs/media/05-welcome.png) | ![](docs/media/06-login.png) | ![](docs/media/07-signup.png) |
+
+| Voice receipt | Recurring fault found | Policy reassignment | Status follow-up |
+|---|---|---|---|
+| ![](docs/media/10-receipt.png) | ![](docs/media/03-onboarding-3.png) | ![](docs/media/11-reassign.png) | ![](docs/media/12-status.png) |
+
+| Home | My requests | Ticket history | Profile |
+|---|---|---|---|
+| ![](docs/media/09-home-after.png) | ![](docs/media/13-requests.png) | ![](docs/media/14-ticket-detail.png) | ![](docs/media/15-profile.png) |
+
+**Supervisor control room**: live tickets, action timeline with receipts, approvals and impact metrics.
+
+![Control room](docs/media/16-dashboard.png)
+
+## Features
+
+**Worker app (iOS + Android)**
+- One-tap live voice in Hindi, English and Hinglish; the reply follows the language the worker uses
+- Barge-in: interrupt KamSathi mid-sentence (platform echo cancellation on both OSes)
+- Type instead of speaking, with the same agent, tools and receipts; typing starts a session with the mic paused
+- Voice receipts: ticket or request id, priority, status, assignee and linked incidents, shown only from the backend response
+- Live action timeline: every tool step is visible as it runs ("checked machine status", "searched earlier complaints")
+- Home quick actions, recent tickets, My Requests with full ticket history, profile
+- Emergency banner with steps and the plant emergency number for fire, smoke, injury, gas or shock
+- Delete chat, onboarding, sign in, self-service signup (approved by a supervisor)
+
+**Agent (Google ADK + Gemini Live)**
+- Eight typed tools: worker context, SOP search, machine status, previous incidents, create ticket, ticket status, reassignment, supervisor escalation
+- Slot filling, explicit read-back confirmation, correction handling, grounded policy answers
+- Action tools run in blocking mode, so no result is announced before the backend confirms it
+- Retries with backoff on rate limits; text endpoint for evaluation; opt-in session recording (`KAMSATHI_RECORD_DIR`) for demos and QA
+
+**Operations API**
+- Recurring-fault detection and linking, server-side priority, auto-assignment, supervisor notifications
+- POL-REASSIGN-01 policy engine with auto-approval or supervisor approval
+- Bilingual SOP retrieval, permission checks, full audit log including blocked attempts, live event stream, metrics
+
+**Control room**
+- Live tickets with recurring flags, one-click status updates, reassignment approvals, signup approvals, notifications and KPIs
+
 ## Architecture
 
 ```mermaid

@@ -44,7 +44,7 @@ export function HomeScreen({ worker, machine, shift, recent, session: s, onVoice
 
   return (
     <ScreenBg>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
             <Pressable onPress={onProfile} accessibilityRole="button" accessibilityLabel={t.profile}>
@@ -97,7 +97,7 @@ export function HomeScreen({ worker, machine, shift, recent, session: s, onVoice
           )}
 
           <View style={[styles.composer, shadows.card]}>
-            <TextInput
+            <TextInput autoCorrect={false} spellCheck={false}
               value={draft}
               onChangeText={setDraft}
               placeholder={t.askAnything}
