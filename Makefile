@@ -2,10 +2,9 @@
 SHELL := /bin/bash
 export JAVA_HOME ?= /opt/homebrew/opt/openjdk@17
 export ANDROID_HOME ?= $(HOME)/Library/Android/sdk
-export JAVA_TOOL_OPTIONS ?= -Djava.net.useSystemProxies=true
 export PATH := $(JAVA_HOME)/bin:$(ANDROID_HOME)/platform-tools:$(PATH)
 
-.PHONY: setup dev ops agent dashboard mobile android ios test seed lan-ip
+.PHONY: setup dev ops agent dashboard mobile android ios test seed lan-ip gradle-local
 
 setup: ## Install all dependencies
 	cd services/ops-api && npm ci
@@ -28,7 +27,15 @@ dev: ## Run ops-api, agent and dashboard together
 mobile: ## Metro bundler for the dev build
 	cd apps/mobile && npx expo start --dev-client
 
-android: ## Build and install on a USB-connected Android phone
+GRADLE_VERSION := 9.4.1
+GRADLE_ZIP := $(HOME)/.gradle/local-dists/gradle-$(GRADLE_VERSION)-bin.zip
+
+gradle-local: ## Fetch Gradle with curl and point the wrapper at it (for networks where Java cannot reach GitHub)
+	@test -f $(GRADLE_ZIP) || (mkdir -p $(dir $(GRADLE_ZIP)) && curl -fSL -o $(GRADLE_ZIP) https://services.gradle.org/distributions/gradle-$(GRADLE_VERSION)-bin.zip)
+	@test -d apps/mobile/android || (cd apps/mobile && npx expo prebuild --platform android --no-install)
+	@sed -i '' "s#^distributionUrl=.*#distributionUrl=file\\\\:///$(GRADLE_ZIP)#" apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
+
+android: gradle-local ## Build and install on a USB-connected Android phone
 	cd apps/mobile && npx expo run:android --device
 
 ios: ## Build and install on a USB-connected iPhone
