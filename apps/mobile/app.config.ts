@@ -13,6 +13,7 @@ const config: ExpoConfig = {
   backgroundColor: '#0B0F14',
   ios: {
     bundleIdentifier: 'com.dhruvinsights.kamsathi',
+    appleTeamId: process.env.APPLE_TEAM_ID,
     supportsTablet: false,
     infoPlist: {
       NSMicrophoneUsageDescription: 'KamSathi listens when you tap the mic so you can report issues by voice.',
