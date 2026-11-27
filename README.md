@@ -1,18 +1,81 @@
+<div align="center">
+
+<img src="apps/mobile/assets/icon.png" width="96" alt="KamSathi logo" />
+
 # KamSathi
 
-**The voice-first operating companion for frontline workers.**
+**The voice-first operating companion for frontline workers**
+*आपकी आवाज़, आपका काम · Your voice at work*
+
+<a href="https://deepmind.google/technologies/gemini/"><img src="https://img.shields.io/badge/Powered%20by-Google%20Gemini-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Powered by Google Gemini" /></a>
+
+<img src="https://img.shields.io/badge/Gemini%20Live%20API-gemini--3.8--live-4285F4?style=flat-square&logo=googlegemini&logoColor=white" alt="Gemini Live API" />
+<img src="https://img.shields.io/badge/Google%20ADK-Agent%20Development%20Kit-34A853?style=flat-square&logo=google&logoColor=white" alt="Google ADK" />
+<img src="https://img.shields.io/badge/Google%20Cloud-Cloud%20Run-4285F4?style=flat-square&logo=googlecloud&logoColor=white" alt="Google Cloud Run" />
+<img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 7.0+" />
+<img src="https://img.shields.io/badge/iOS-16.4%2B-000000?style=flat-square&logo=apple&logoColor=white" alt="iOS 16.4+" />
+<img src="https://img.shields.io/badge/Expo-SDK%2058-000020?style=flat-square&logo=expo&logoColor=white" alt="Expo SDK 58" />
+<a href="https://github.com/dhruvinsights/KamSathi/actions/workflows/ci.yml"><img src="https://github.com/dhruvinsights/KamSathi/actions/workflows/ci.yml/badge.svg" alt="KamSathi CI" /></a>
+
+**Hackathon track:** PS-03 Customer & Frontline Voice Agents (secondary: PS-02)
+
+</div>
+
+---
+
 Every worker deserves a voice interface to their workplace, in the language they naturally speak.
 
 KamSathi is a multilingual voice agent for factory, warehouse and plant workers. A worker taps one big button and
 speaks in Hindi, English or Hinglish. KamSathi understands the problem, asks only for what is missing, checks
 company records and policy, **completes the task in the real backend**, and reads back a voice receipt with a
-reference number. Later the worker can ask, *"मेरी complaint का क्या हुआ?"*, and get the live status.
+reference number. Later the worker can ask *"मेरी complaint का क्या हुआ?"* and get the live status.
 
 > This is not a chatbot that happens to speak. It is a voice-operated workplace action system.
 
-![CI](https://github.com/dhruvinsights/KamSathi/actions/workflows/ci.yml/badge.svg)
+## Demo
 
----
+<table><tr>
+<td width="260" align="center">
+<a href="docs/media/kamsathi-demo.mp4"><img src="docs/media/demo-poster.png" width="240" alt="KamSathi demo video" /></a><br/>
+<b><a href="docs/media/kamsathi-demo.mp4">▶ Watch the 90-second demo</a></b><br/><sub>with KamSathi's real Gemini voice</sub>
+</td>
+<td>
+
+**What happens in the video**
+
+1. *"Bhai, Packaging Line 2 phir se band ho gayi hai, aaj doosri baar"*: KamSathi checks the machine and incident history
+2. It finds yesterday's **MT-1039** and asks before acting
+3. *"Haan, bhej do"*: **MT-1042** is created as a recurring, high-priority fault, linked to MT-1039 and assigned to the technician
+4. *"Can I move to another machine?"*: the reassignment policy is checked, and **RA-2001** is approved (Line 2 → Line 3)
+5. *"Meri complaint ka kya hua?"*: the live status comes back
+
+<sub>In this recording the worker's lines are typed; every KamSathi reply is its live spoken voice. Recorded on a physical Android phone.</sub>
+
+</td>
+</tr></table>
+
+## Platforms and testing
+
+Built once with Expo / React Native and runs natively on **both iOS and Android**.
+
+| Platform | Minimum version | Target | Tested on | Result |
+|---|---|---|---|---|
+| **Android** | Android 7.0 (API 24) | Android 16 (API 36) | Motorola Edge 40 Neo, **Android 15**, physical device | ✅ Full voice flow, typing, receipts, requests, profile |
+| **iOS** | iOS 16.4 | iOS 26.5 SDK | iPhone 17 Pro Simulator, **iOS 26.5** (Xcode 26.6) | ✅ App runs, all screens tested |
+| **iOS device** | iOS 16.4 | | iPhone 18 Pro, iOS 27.2 | ⏳ Builds and signs; installing on iOS 27 needs Xcode 27 |
+| **Control room** | Any modern browser | | Chrome on macOS | ✅ Live tickets, timeline, approvals, KPIs |
+
+Backend: Ops API on Node.js 22.13+, agent on Python 3.12 with Google ADK 2.14. Both are containerised for Google Cloud Run.
+
+## Hackathon alignment
+
+| Criterion | Weight | How KamSathi meets it |
+|---|---|---|
+| Gemini Enterprise capability | 25% | Gemini Live API for real-time multilingual voice, Google ADK live orchestration, typed function calling with blocking actions, grounded SOP retrieval, session context |
+| Product quality & execution | 25% | Working iOS + Android apps, real backend actions, confirmation guardrails, audit trail, 20 automated tests and CI |
+| Use case & business impact | 20% | Frontline workers report faults by voice in their own language; recurring breakdowns are linked automatically; measured time to ticket |
+| Innovation & presentation | 20% | Voice receipts, mid-conversation language switching, incident memory ("it happened yesterday too"), live control room |
+| User-generated content | 10% | Demo video, screenshots and build log in this repo |
 
 ## The flagship moment: Speak → Resolve → Remember
 
@@ -41,12 +104,6 @@ What happened underneath, all visible in the app and in the control room:
   "status": "assigned"
 }
 ```
-
-## Demo
-
-[![KamSathi demo: Hindi/Hinglish voice to a real maintenance ticket](docs/media/demo-poster.png)](docs/media/kamsathi-demo.mp4)
-
-**[▶ Watch the 90-second demo with KamSathi's real voice](docs/media/kamsathi-demo.mp4)**: a Packaging Line 2 breakdown is reported, the earlier MT-1039 is found and linked, MT-1042 is raised as a recurring high-priority fault, the worker is moved to Line 3 under policy (RA-2001), and a follow-up "meri complaint ka kya hua?" gets the live status. In this recording the worker's lines are typed; KamSathi's replies are its live Gemini voice.
 
 ## Screenshots
 
