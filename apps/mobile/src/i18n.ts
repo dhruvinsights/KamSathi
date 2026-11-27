@@ -35,6 +35,8 @@ const en = {
   logout: 'Sign out',
   history: 'History',
   actions: 'Actions',
+  typeHere: 'Type instead of speaking…',
+  send: 'Send',
 };
 
 type Strings = typeof en;
@@ -74,6 +76,8 @@ const hi: Strings = {
   logout: 'साइन आउट',
   history: 'इतिहास',
   actions: 'कार्य',
+  typeHere: 'बोलने की जगह यहाँ लिखें…',
+  send: 'भेजें',
 };
 
 export const strings = (lang: Lang): Strings => (lang === 'en' ? en : hi);

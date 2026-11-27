@@ -23,6 +23,7 @@ export function useLiveSession(token: string, initialLang: Lang) {
   const engine = useRef<VoiceEngine | null>(null);
   const speaking = useRef(false);
   const busy = useRef(false);
+  const pendingText = useRef<string[]>([]);
 
   const upsertTranscript = useCallback((role: 'user' | 'agent', text: string, final: boolean) => {
     setMessages((prev) => {
@@ -40,6 +41,8 @@ export function useLiveSession(token: string, initialLang: Lang) {
     switch (e.type) {
       case 'ready':
         setPhase('listening');
+        // Messages typed before the session was ready.
+        for (const t of pendingText.current.splice(0)) engine.current?.sendText(t);
         break;
       case 'transcript':
         upsertTranscript(e.role, e.text, e.final);
@@ -90,7 +93,7 @@ export function useLiveSession(token: string, initialLang: Lang) {
     }
   }, [upsertTranscript]);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (opts: { muted?: boolean } = {}) => {
     if (engine.current) return;
     setError(null);
     setPhase('connecting');
@@ -110,6 +113,8 @@ export function useLiveSession(token: string, initialLang: Lang) {
       },
     });
     engine.current = e;
+    e.setMuted(!!opts.muted);
+    setMutedState(!!opts.muted);
     try {
       await activateKeepAwakeAsync('kamsathi');
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
@@ -118,6 +123,7 @@ export function useLiveSession(token: string, initialLang: Lang) {
       engine.current = null;
       await e.stop();
       deactivateKeepAwake('kamsathi');
+      pendingText.current = [];
       setPhase('error');
       setError(err instanceof Error && err.message === 'mic_permission_denied' ? 'mic' : 'reconnect');
     }
@@ -137,12 +143,23 @@ export function useLiveSession(token: string, initialLang: Lang) {
     setMutedState(m);
   }, []);
 
-  const sendText = useCallback((text: string) => engine.current?.sendText(text), []);
+  /** Typed input: same agent, tools and receipts. Starts a session with the mic paused if none is open. */
+  const sendText = useCallback((text: string) => {
+    const t = text.trim();
+    if (!t) return;
+    if (engine.current && phase !== 'connecting') {
+      engine.current.sendText(t);
+      setPhase('thinking');
+      return;
+    }
+    pendingText.current.push(t);
+    if (!engine.current) start({ muted: true });
+  }, [phase, start]);
 
   useEffect(() => () => { engine.current?.stop(); }, []);
 
   return {
     phase, messages, timeline, receipts, language, setLanguage, emergency, dismissEmergency: () => setEmergency(null),
-    error, muted, micLevel, start, stop, setMuted, sendText, active: phase !== 'idle' && phase !== 'error',
+    error, muted, micLevel, start: () => start(), stop, setMuted, sendText, active: phase !== 'idle' && phase !== 'error',
   };
 }

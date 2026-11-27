@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MicOrb } from '../components/MicOrb';
 import { Conversation } from '../components/Conversation';
 import { EmergencyBanner } from '../components/EmergencyBanner';
@@ -21,13 +22,20 @@ export function TalkScreen({ worker, machine, session: s }: Props) {
           : s.muted ? t.muted
             : { connecting: t.connecting, listening: t.listening, speaking: t.speaking, thinking: t.thinking }[s.phase];
 
+  const [draft, setDraft] = useState('');
+  const send = () => {
+    if (!draft.trim()) return;
+    s.sendText(draft);
+    setDraft('');
+  };
+
   const onOrb = () => {
     if (!s.active) s.start();
     else s.setMuted(!s.muted);
   };
 
   return (
-    <View style={styles.flex}>
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={8}>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <Text style={styles.hello}>{worker.name.split(' ')[0]}</Text>
@@ -49,6 +57,25 @@ export function TalkScreen({ worker, machine, session: s }: Props) {
 
       <Conversation messages={s.messages} timeline={s.timeline} receipts={s.receipts} lang={s.language} placeholder={t.hint} />
 
+      <View style={styles.typeBar}>
+        <TextInput
+          value={draft}
+          onChangeText={setDraft}
+          placeholder={t.typeHere}
+          placeholderTextColor={colors.muted}
+          style={styles.typeInput}
+          returnKeyType="send"
+          onSubmitEditing={send}
+          submitBehavior="submit"
+          multiline
+          maxLength={500}
+          accessibilityLabel={t.typeHere}
+        />
+        <Pressable onPress={send} disabled={!draft.trim()} style={[styles.sendBtn, !draft.trim() && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={t.send}>
+          <Text style={styles.sendText}>{t.send}</Text>
+        </Pressable>
+      </View>
+
       <View style={styles.dock}>
         <MicOrb phase={s.phase} level={s.micLevel} muted={s.muted} onPress={onOrb} label={label} />
         {s.active && (
@@ -62,7 +89,7 @@ export function TalkScreen({ worker, machine, session: s }: Props) {
           </View>
         )}
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -75,6 +102,10 @@ const styles = StyleSheet.create({
   lang: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: radius.pill },
   langOn: { backgroundColor: colors.accent },
   langText: { color: colors.muted, fontSize: 13, fontWeight: '700' },
+  typeBar: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border },
+  typeInput: { flex: 1, minHeight: 46, maxHeight: 110, backgroundColor: colors.surface, color: colors.text, borderRadius: radius.md, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, fontSize: 16 },
+  sendBtn: { backgroundColor: colors.accent, borderRadius: radius.md, paddingHorizontal: 18, height: 46, justifyContent: 'center' },
+  sendText: { color: colors.accentInk, fontWeight: '800', fontSize: 15 },
   dock: { borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.bg, paddingBottom: 8 },
   controls: { flexDirection: 'row', justifyContent: 'center', gap: 12, paddingBottom: 8 },
   ctrl: { borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: 22, paddingVertical: 10 },
