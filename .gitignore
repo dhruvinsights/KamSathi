@@ -10,8 +10,9 @@ __pycache__/
 dist/
 build/
 .expo/
-ios/
-android/
+# Generated native projects (expo prebuild); not docs/media/android screenshots
+apps/mobile/ios/
+apps/mobile/android/
 *.log
 .DS_Store
 coverage/
@@ -19,3 +20,6 @@ coverage/
 recordings/
 .logs/
 kamsathi-secrets.env
+
+# Demo login passwords (shared privately, never committed)
+services/ops-api/.demo-users.json

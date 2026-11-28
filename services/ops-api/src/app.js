@@ -150,10 +150,6 @@ export function createApp({ store, config }) {
   }));
 
   // Demo login: profiles are seeded and listed so judges can sign in on any phone.
-  app.get('/v1/auth/demo-profiles', h(async () => (await store.query('workers', [['status', '==', 'active']]))
-    .sort((a, b) => (a.role === b.role ? (a.id < b.id ? -1 : 1) : a.role < b.role ? 1 : -1))
-    .map(({ id, name, role, department, preferred_language }) => ({ id, name, role, department, preferred_language }))));
-
   app.post('/v1/auth/login', async (req, res, next) => {
     try {
       if (!config.allowPinLogin) throw new DomainError(403, 'pin_login_disabled', 'Sign in with your email and password');

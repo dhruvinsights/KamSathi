@@ -6,19 +6,12 @@ import { auth, authErrorText } from '../firebase';
 import { api } from '../api';
 import { OPS_URL } from '../config';
 import { Logo } from '../components/brand/Logo';
-import { Button, Chip, Field, IconButton, Notice, ScreenBg } from '../components/ui';
+import { Button, Field, IconButton, Notice, ScreenBg } from '../components/ui';
 import { VideoBackdrop } from '../components/VideoBackdrop';
 import { colors, space, type, font } from '../theme';
 import type { Worker } from '../types';
 
 type Props = { onSignedIn: (token: string, worker: Worker) => void; onSignUp: () => void; onBack: () => void; initialId?: string };
-
-/** Demo logins (Firebase Auth). The .demo domain cannot receive mail. */
-const DEMO = [
-  { name: 'Ramesh', email: 'ramesh@kamsathi.demo', password: 'KamSathi@101' },
-  { name: 'Sunita', email: 'sunita@kamsathi.demo', password: 'KamSathi@102' },
-  { name: 'Arjun', email: 'arjun@kamsathi.demo', password: 'KamSathi@103' },
-];
 
 export function LoginScreen({ onSignedIn, onSignUp, onBack, initialId = '' }: Props) {
   const [email, setEmail] = useState(initialId.includes('@') ? initialId : '');
@@ -73,16 +66,6 @@ export function LoginScreen({ onSignedIn, onSignUp, onBack, initialId = '' }: Pr
             <Button label="Sign in" onPress={() => submit()} busy={busy} disabled={!email.trim() || !password} style={{ marginTop: space(2) }} />
           </View>
 
-          <View style={styles.demo}>
-            <Text style={styles.demoLabel}>Demo accounts · tap to sign in</Text>
-            <View style={styles.chips}>
-              {DEMO.map((d) => (
-                <Chip key={d.email} label={d.name} selected={email === d.email}
-                  onPress={() => { setEmail(d.email); setPassword(d.password); submit(d.email, d.password); }} />
-              ))}
-            </View>
-          </View>
-
           <Pressable onPress={onSignUp} style={styles.switch} accessibilityRole="button">
             <Text style={styles.switchText}>New to KamSathi? <Text style={styles.link}>Create account</Text></Text>
           </Pressable>
@@ -97,9 +80,6 @@ const styles = StyleSheet.create({
   head: { alignItems: 'center', marginTop: space(4), marginBottom: space(8) },
   title: { ...type.title, color: colors.text, marginTop: space(4) },
   sub: { ...type.body, color: colors.muted, textAlign: 'center', marginTop: space(2) },
-  demo: { marginTop: space(8), gap: space(3) },
-  demoLabel: { ...type.caption, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   switch: { marginTop: 'auto', paddingTop: space(8), alignItems: 'center' },
   switchText: { ...type.body, color: colors.textSoft },
   link: { color: colors.primary, fontFamily: font.semibold },

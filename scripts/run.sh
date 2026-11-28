@@ -28,7 +28,7 @@ wait_for http://127.0.0.1:8080/health
 (cd apps/dashboard && exec npx vite --host 127.0.0.1 --port 5173 --strictPort) > "$LOGS/dashboard.log" 2>&1 & PIDS+=($!)
 echo "  Operations API  http://127.0.0.1:8090"
 echo "  Voice agent     http://127.0.0.1:8080"
-echo "  Control room    http://127.0.0.1:5173   (meena@kamsathi.demo / KamSathi@201)"
+echo "  Admin portal    http://127.0.0.1:5173   (supervisor login from your team lead)"
 
 if [ "$TARGET" = backend ]; then say "Backend running. Ctrl+C to stop."; wait; fi
 
@@ -66,5 +66,5 @@ case "$TARGET" in
   *) echo "Use: ./scripts/run.sh ios | android | backend"; exit 2 ;;
 esac
 
-say "KamSathi is running. Sign in with ramesh@kamsathi.demo / KamSathi@101. Ctrl+C to stop."
+say "KamSathi is running. Sign in with the login your team lead shared. Ctrl+C to stop."
 wait

@@ -1,7 +1,7 @@
 # 90-second demo script
 
-**Setup:** phone signed in as **Ramesh Yadav (W-101, PIN 1010)**; laptop shows the control room signed in as
-**Meena Kulkarni (S-201, PIN 2010)**. Run `make seed` just before recording so the next ticket is MT-1042.
+**Setup:** phone signed in as **Ramesh Yadav (W-101)**; laptop shows the control room signed in as
+**Meena Kulkarni (S-201)**. Run `make seed` just before recording so the next ticket is MT-1042.
 Record the phone screen with audio, and the laptop screen beside it.
 
 | Time | On screen | Say / show |

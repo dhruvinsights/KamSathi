@@ -51,7 +51,7 @@ export function App() {
 }
 
 function Login({ initialError }: { initialError: string | null }) {
-  const [email, setEmail] = useState('meena@kamsathi.demo');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [err, setErr] = useState<string | null>(initialError);
   const [busy, setBusy] = useState(false);
@@ -73,11 +73,11 @@ function Login({ initialError }: { initialError: string | null }) {
         <p className="muted">Tickets, approvals, team and integrations for your plant.</p>
         <button type="button" className="btn ghost wide" onClick={() => go(signInWithGoogle)} disabled={busy}><GoogleG /> Continue with Google</button>
         <div className="or"><span>or</span></div>
-        <label>Email<input className="input" value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="username" /></label>
-        <label>Password<input className="input" value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete="current-password" autoFocus /></label>
+        <label>Email<input className="input" value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="username" placeholder="you@company.com" autoFocus /></label>
+        <label>Password<input className="input" value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete="current-password" /></label>
         <button type="submit" className="btn wide" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         {err && <p className="error">{err}</p>}
-        <p className="muted small">Demo supervisor: meena@kamsathi.demo · KamSathi@201<br />Google sign-in works after you link Google under Integrations.</p>
+        <p className="muted small">Google sign-in works after you link Google under Integrations.</p>
       </form>
     </div>
   );

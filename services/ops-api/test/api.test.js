@@ -131,7 +131,8 @@ test('signup: pending until a supervisor approves, then the worker can sign in',
   const pending = await call('POST', '/v1/auth/login', { headers: json, body: { worker_id: 'W-150', pin: '4321' } });
   assert.equal(pending.status, 403);
   assert.equal(pending.body.error, 'pending_approval');
-  assert.ok(!(await call('GET', '/v1/auth/demo-profiles')).body.some((p) => p.id === 'W-150'));
+  // Worker lists are never public.
+  assert.ok([401, 404].includes((await call('GET', '/v1/auth/demo-profiles')).status));
 
   const sup = (await call('POST', '/v1/auth/login', { headers: json, body: { worker_id: 'S-201', pin: '2010' } })).body.token;
   const op = (await call('POST', '/v1/auth/login', { headers: json, body: { worker_id: 'W-101', pin: '1010' } })).body.token;

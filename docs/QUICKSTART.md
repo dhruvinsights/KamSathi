@@ -23,9 +23,9 @@ The first build takes 5–10 minutes; later runs are quick. Keep the terminal op
 
 ## 3. Use it
 
-1. Pick your language, then sign in with **ramesh@kamsathi.demo** / **KamSathi@101**.
+1. Pick your language, then sign in with the worker login your team lead shared with you.
 2. KamSathi gives a short voice tour. Then tap the mic and say: *"Packaging Line 2 phir se band ho gayi hai"*.
-3. Supervisor view in the browser: http://127.0.0.1:5173, **meena@kamsathi.demo** / **KamSathi@201**.
+3. Supervisor view in the browser: http://127.0.0.1:5173, with the supervisor login your team lead shared.
 
 In the simulator the microphone is your Mac's microphone.
 

@@ -86,7 +86,7 @@ back, **does the real work in the company's systems**, and answers with a receip
 <tr>
 <td align="center" width="25%"><img src="docs/media/app/01-language.png" width="200" /><br/><b>1. Pick a language</b><br/><sub>29 languages, Indian languages first. A five-step tour then plays in that language, spoken by the phone's own voice: instant, free and offline.</sub></td>
 <td align="center" width="25%"><img src="docs/media/android/welcome.png" width="200" /><br/><b>2. Welcome</b><br/><sub>One clear action. The background animation plays only on the outer screens.</sub></td>
-<td align="center" width="25%"><img src="docs/media/android/login.png" width="200" /><br/><b>3. Sign in</b><br/><sub>Firebase email sign-in; new workers sign up and a supervisor approves them.</sub></td>
+<td align="center" width="25%"><img src="docs/media/android/home.png" width="200" /><br/><b>3. Sign in</b><br/><sub>Firebase email sign-in with the login the company gives you; new workers sign up and a supervisor approves them.</sub></td>
 <td align="center" width="25%"><img src="docs/media/app/04-home.png" width="200" /><br/><b>4. Home</b><br/><sub>Greeting, one orb to tap and talk, things to try saying, and a box to type.</sub></td>
 </tr>
 <tr>
@@ -266,13 +266,7 @@ The model never touches the database. It calls typed tools, and the Operations A
 make test                         # all test suites
 ```
 
-| Demo account | Email | Password |
-|---|---|---|
-| Ramesh Yadav, operator (Hindi) | ramesh@kamsathi.demo | KamSathi@101 |
-| Sunita Patil, operator (Marathi) | sunita@kamsathi.demo | KamSathi@102 |
-| Arjun Nair, operator (English) | arjun@kamsathi.demo | KamSathi@103 |
-| Imran Shaikh, technician | imran@kamsathi.demo | KamSathi@301 |
-| Meena Kulkarni, supervisor (portal) | meena@kamsathi.demo | KamSathi@201 |
+**Accounts:** sign in with the login your team lead shares with you. New workers can sign up in the app; a supervisor approves them in the admin portal.
 
 ---
 

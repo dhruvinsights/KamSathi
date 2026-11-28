@@ -21,8 +21,6 @@ async function request<T>(path: string, init: RequestInit & { token?: string } =
   return body as T;
 }
 
-export type DemoProfile = Pick<Worker, 'id' | 'name' | 'role' | 'department' | 'preferred_language'>;
-
 export type SignupOptions = {
   sites: { id: string; name: string; city: string }[];
   shifts: { id: string; name: string; starts_at: string; ends_at: string }[];
@@ -59,7 +57,6 @@ export const api = {
   signup: (input: SignupInput, token?: string) =>
     request<{ worker_id: string; status: 'pending' }>('/v1/auth/signup', { method: 'POST', body: JSON.stringify(input), token }),
   session: (token: string) => request<{ worker: Worker }>('/v1/auth/session', { token }),
-  demoProfiles: () => request<DemoProfile[]>('/v1/auth/demo-profiles'),
   login: (worker_id: string, pin: string) =>
     request<{ token: string; worker: Worker }>('/v1/auth/login', { method: 'POST', body: JSON.stringify({ worker_id, pin }) }),
   context: (token: string) => request<{ worker: Worker; assigned_machines: { id: string; name: string; status: string }[]; shift: { name: string }; site: { name: string } }>('/v1/me/context', { token }),
