@@ -30,7 +30,7 @@ export type SignupOptions = {
 };
 export type SignupInput = {
   worker_id: string; name: string; phone: string; department: string; site_id: string; shift_id: string;
-  preferred_language: Lang; pin?: string;
+  preferred_language: Lang; pin?: string; avatar?: 'male' | 'female' | null;
 };
 
 export type HrRequest = {
@@ -66,6 +66,8 @@ export const api = {
   tickets: (token: string) => request<Ticket[]>('/v1/tickets', { token }),
   ticket: (token: string, id: string) => request<Ticket>(`/v1/tickets/${id}`, { token }),
   reassignments: (token: string) => request<{ id: string; status: string; from_machine_id: string; to_machine_id: string | null; created_at: string }[]>('/v1/reassignments', { token }),
+  setAvatar: (token: string, avatar: 'male' | 'female' | null) =>
+    request<Worker>('/v1/me/avatar', { method: 'PUT', token, body: JSON.stringify({ avatar }) }),
   myHr: (token: string) => request<MyHr>('/v1/me/hr', { token }),
   hrRequests: (token: string) => request<HrRequest[]>('/v1/hr/requests', { token }),
   complaints: (token: string) => request<Complaint[]>('/v1/complaints', { token }),

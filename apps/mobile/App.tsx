@@ -58,6 +58,13 @@ export default function App() {
         const cached = await SecureStore.getItemAsync(WORKER_KEY);
         const worker: Worker = cached ? JSON.parse(cached) : (await api.session(token)).worker;
         setAuth({ token, worker });
+        // Show the cached profile at once, then refresh it (avatar, language, role may have changed).
+        if (cached) {
+          api.session(token).then(({ worker: fresh }) => {
+            setAuth((a) => (a ? { ...a, worker: fresh } : a));
+            SecureStore.setItemAsync(WORKER_KEY, JSON.stringify(fresh)).catch(() => {});
+          }).catch(() => {});
+        }
       } catch {
         setAuth(null);
       }
@@ -67,6 +74,10 @@ export default function App() {
   const signIn = async (token: string, worker: Worker) => {
     await SecureStore.setItemAsync(WORKER_KEY, JSON.stringify(worker));
     setAuth({ token, worker });
+  };
+  const updateWorker = (w: Worker) => {
+    setAuth((a) => (a ? { ...a, worker: w } : a));
+    SecureStore.setItemAsync(WORKER_KEY, JSON.stringify(w)).catch(() => {});
   };
   const signOut = useCallback(async () => {
     await SecureStore.deleteItemAsync(WORKER_KEY);
@@ -100,7 +111,7 @@ export default function App() {
     screen = <SplashScreen ready={auth !== undefined} onDone={() => setSplash(false)} />;
   } else if (auth) {
     key = 'main';
-    screen = <Main token={auth.token} worker={auth.worker} deviceLang={lang} onLanguage={chooseLanguage} onSignOut={signOut} />;
+    screen = <Main token={auth.token} worker={auth.worker} deviceLang={lang} onLanguage={chooseLanguage} onSignOut={signOut} onWorker={updateWorker} />;
   } else {
     key = guest;
     screen = {
@@ -124,9 +135,9 @@ export default function App() {
 
 type Route = 'home' | 'voice' | 'requests' | 'profile' | 'language' | 'tour' | 'hr' | 'complaints' | 'company' | 'sos';
 
-type MainProps = Auth & { deviceLang: Lang | null; onLanguage: (l: Lang) => void; onSignOut: () => void };
+type MainProps = Auth & { deviceLang: Lang | null; onLanguage: (l: Lang) => void; onSignOut: () => void; onWorker: (w: Worker) => void };
 
-function Main({ token, worker, deviceLang, onLanguage, onSignOut }: MainProps) {
+function Main({ token, worker, deviceLang, onLanguage, onSignOut, onWorker }: MainProps) {
   const initial: Lang = deviceLang ?? worker.preferred_language ?? 'hi';
   const session = useLiveSession(token, initial);
   const [route, setRoute] = useState<Route>('home');

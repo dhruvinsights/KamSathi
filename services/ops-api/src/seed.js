@@ -6,6 +6,8 @@ import { CRM_PROVIDERS } from './crm/index.js';
 
 const hoursAgo = (h, now) => new Date(now.getTime() - h * 3600_000).toISOString();
 
+export const DEMO_AVATARS = { 'S-201': 'female', 'T-301': 'male', 'W-101': 'male', 'W-102': 'female', 'W-103': 'male' };
+
 export const DEMO_EMAILS = {
   'W-101': 'ramesh@kamsathi.demo', 'W-102': 'sunita@kamsathi.demo', 'W-103': 'arjun@kamsathi.demo',
   'T-301': 'imran@kamsathi.demo', 'S-201': 'meena@kamsathi.demo',
@@ -34,7 +36,7 @@ export async function seed(store, now = new Date(), { crmProvider = config.defau
   for (const [id, name, role, department, preferred_language, skills, supervisor_id, pin] of workers) {
     await store.set('workers', id, {
       name, role, site_id: 'PUN-01', department, shift_id: 'A', preferred_language, skills, supervisor_id,
-      status: 'active', pin_hash: hashPin(pin), email: DEMO_EMAILS[id] ?? null, firebase_uid: null, phone: null,
+      status: 'active', pin_hash: hashPin(pin), email: DEMO_EMAILS[id] ?? null, firebase_uid: null, phone: null, avatar: DEMO_AVATARS[id] ?? null,
       created_at: hoursAgo(24 * 90, now),
     });
   }
@@ -111,6 +113,16 @@ First aid and doctor,"The medical room near Gate 1 is open 24x7 with a nurse. Th
 PF withdrawal,"Apply on the EPFO portal with your UAN. HR (Kavita, extension 214) helps with KYC and UAN activation."
 ESI card,"ESI e-Pehchan card is issued in the first month. Use it at any ESIC hospital, the nearest is ESIC Chakan."
 Festival bonus,"Diwali bonus is 8.33% of basic for the year, paid with the October salary."`;
+
+/** Profile avatars for demo workers seeded before avatars existed. Safe to run more than once. */
+export async function seedAvatars(store) {
+  let n = 0;
+  for (const [id, avatar] of Object.entries(DEMO_AVATARS)) {
+    const w = await store.get('workers', id);
+    if (w && w.avatar === undefined) { await store.update('workers', id, { avatar }); n++; }
+  }
+  return n;
+}
 
 /** HR records, company profile and knowledge for the demo plant. Safe to run more than once. */
 export async function seedWorkplace(store, now = new Date()) {

@@ -1,6 +1,7 @@
 import type { Lang } from './types';
 import { DEVANAGARI_FALLBACK, EXTRA, EXTRA_EN, LANGUAGES } from './i18n-langs';
 import { WORK, WORK_EN } from './i18n-work';
+import { WORLD } from './i18n-world';
 
 export { LANGUAGES };
 
@@ -150,7 +151,7 @@ export type AllStrings = Strings & typeof EXTRA_EN & typeof WORK_EN;
 export const strings = (lang: Lang): AllStrings => ({
   ...en, ...EXTRA_EN, ...WORK_EN,
   ...(lang !== 'en' && DEVANAGARI_FALLBACK.includes(lang) ? { ...hi, ...EXTRA.hi, ...WORK.hi } : {}),
-  ...(EXTRA[lang] ?? {}), ...(WORK[lang] ?? {}),
+  ...(EXTRA[lang] ?? {}), ...(WORK[lang] ?? {}), ...(WORLD[lang] ?? {}),
 } as AllStrings);
 
 /** Tool step labels: Hindi for Devanagari readers, English otherwise. */

@@ -201,6 +201,7 @@ export function createApp({ store, config }) {
 
   v1.get('/workers', requireRole('supervisor', 'technician'), h(async (req) =>
     (await store.query('workers', [['site_id', '==', req.actor.site_id]])).map(shape.worker).sort((a, b) => a.id.localeCompare(b.id))));
+  v1.put('/me/avatar', h((req) => domain.setAvatar(req.actor.id, req.body?.avatar ?? null)));
   v1.get('/me/context', act('get_worker_context', (req) => domain.workerContext(req.actor.id)));
   v1.get('/machines', requireRole('supervisor', 'technician'), h(async (req) =>
     (await store.query('machines', [['site_id', '==', req.actor.site_id]])).sort((a, b) => (a.id < b.id ? -1 : 1)).map(shape.machine)));

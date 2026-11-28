@@ -26,6 +26,7 @@ export function SignupScreen({ onBack, onSignIn }: Props) {
   const [dept, setDept] = useState('');
   const [shift, setShift] = useState('');
   const [lang, setLang] = useState<Lang>('hi');
+  const [avatar, setAvatar] = useState<'male' | 'female' | null>(null);
   const [email, setEmail] = useState('');
   const [pin, setPin] = useState('');
   const [pin2, setPin2] = useState('');
@@ -70,7 +71,7 @@ export function SignupScreen({ onBack, onSignIn }: Props) {
       const cred = await createUserWithEmailAndPassword(auth, email.trim(), pin);
       const r = await api.signup({
         worker_id: workerId.trim(), name: name.trim(), phone: phone.replace(/[\s-]/g, ''), department: dept,
-        site_id: site, shift_id: shift, preferred_language: lang,
+        site_id: site, shift_id: shift, preferred_language: lang, avatar,
       }, await cred.user.getIdToken());
       await signOut(auth); // cannot use the app until approved
       setDone(r.worker_id);
@@ -135,6 +136,11 @@ export function SignupScreen({ onBack, onSignIn }: Props) {
                 </Group>
               </>
             )}
+            {/* Sets the profile picture; optional, initials are shown otherwise. */}
+            <Group label="I am">
+              <Chip label="Male" selected={avatar === 'male'} onPress={() => setAvatar(avatar === 'male' ? null : 'male')} />
+              <Chip label="Female" selected={avatar === 'female'} onPress={() => setAvatar(avatar === 'female' ? null : 'female')} />
+            </Group>
             <Group label="Language I speak">
               {LANGS.map((l) => <Chip key={l} label={languageLabel[l]} selected={lang === l} onPress={() => setLang(l)} />)}
             </Group>

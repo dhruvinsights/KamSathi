@@ -33,7 +33,8 @@ echo "  Control room    http://127.0.0.1:5173   (meena@kamsathi.demo / KamSathi@
 if [ "$TARGET" = backend ]; then say "Backend running. Ctrl+C to stop."; wait; fi
 
 say "Starting the app bundler"
-(cd apps/mobile && CI=1 exec npx expo start --dev-client --port 8081) > "$LOGS/metro.log" 2>&1 & PIDS+=($!)
+# Not CI=1: CI mode turns off file watching, so code changes would never reach the app.
+(cd apps/mobile && EXPO_NO_TELEMETRY=1 exec npx expo start --dev-client --port 8081 < /dev/null) > "$LOGS/metro.log" 2>&1 & PIDS+=($!)
 wait_for http://127.0.0.1:8081/status
 
 case "$TARGET" in

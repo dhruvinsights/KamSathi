@@ -1,4 +1,6 @@
-export type Lang = 'hi' | 'en' | 'hinglish' | 'mr' | 'gu' | 'bn' | 'ta' | 'te' | 'kn' | 'ml' | 'pa' | 'or';
+export type Lang = 'hi' | 'en' | 'hinglish' | 'mr' | 'gu' | 'bn' | 'ta' | 'te' | 'kn' | 'ml' | 'pa' | 'or' | 'ur'
+  | 'ar' | 'de' | 'es' | 'fr' | 'id' | 'it' | 'ja' | 'ko' | 'nl' | 'pl' | 'pt' | 'ru' | 'th' | 'tr' | 'vi' | 'zh';
+export type AvatarKind = 'male' | 'female';
 
 export type Worker = {
   id: string;
@@ -8,6 +10,7 @@ export type Worker = {
   preferred_language: Lang;
   site_id?: string;
   shift_id?: string;
+  avatar?: AvatarKind | null;
 };
 
 export type Receipt = {

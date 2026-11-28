@@ -13,4 +13,6 @@ export const art = {
   mascotSuccess: require('../../assets/art/mascot-success.png'),
   mascotEmpty: require('../../assets/art/mascot-empty.png'),
   mascotLanguages: require('../../assets/art/mascot-languages.png'),
+  avatarMale: require('../../assets/art/avatar-male.png'),
+  avatarFemale: require('../../assets/art/avatar-female.png'),
 };

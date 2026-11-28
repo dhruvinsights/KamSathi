@@ -5,6 +5,9 @@
  */
 export const WORK_EN = {
   menu: 'Menu',
+  chooseAvatar: 'Choose your avatar',
+  otherLanguages: 'More languages',
+  indianLanguages: 'Indian languages',
   machineTickets: 'Machine tickets',
   home: 'Home',
   hrLeave: 'Leave & salary',
@@ -78,7 +81,7 @@ export type WorkStrings = typeof WORK_EN;
 
 export const WORK: Partial<Record<string, Partial<WorkStrings>>> = {
   hi: {
-    menu: 'मेन्यू', machineTickets: 'मशीन के टिकट', home: 'होम', hrLeave: 'छुट्टी और सैलरी', complaints: 'शिकायतें', companyInfo: 'कंपनी की जानकारी',
+    menu: 'मेन्यू', chooseAvatar: 'अपना अवतार चुनें', otherLanguages: 'दूसरी भाषाएं', indianLanguages: 'भारतीय भाषाएं', machineTickets: 'मशीन के टिकट', home: 'होम', hrLeave: 'छुट्टी और सैलरी', complaints: 'शिकायतें', companyInfo: 'कंपनी की जानकारी',
     safetySos: 'सेफ्टी और SOS', appTour: 'ऐप टूर',
     homeAsk: 'बोलिए या लिखिए। KamSathi मशीन की खराबी, छुट्टी, शिकायत या कोई भी सवाल संभाल लेगा।',
     sosTitle: 'इमरजेंसी मदद', sosSub: 'आग, धुआं, चोट, गैस लीक या करंट: पहले सुरक्षित जगह जाएं।',

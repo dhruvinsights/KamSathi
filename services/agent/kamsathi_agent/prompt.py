@@ -5,6 +5,9 @@ from google.adk.agents.readonly_context import ReadonlyContext
 LANGUAGE_NAMES = {
     "hi": "Hindi", "en": "English", "hinglish": "Hinglish (Hindi with English words)", "mr": "Marathi", "gu": "Gujarati",
     "bn": "Bengali", "ta": "Tamil", "te": "Telugu", "kn": "Kannada", "ml": "Malayalam", "pa": "Punjabi", "or": "Odia",
+    "ur": "Urdu", "ar": "Arabic", "de": "German", "es": "Spanish", "fr": "French", "id": "Indonesian", "it": "Italian",
+    "ja": "Japanese", "ko": "Korean", "nl": "Dutch", "pl": "Polish", "pt": "Portuguese", "ru": "Russian", "th": "Thai",
+    "tr": "Turkish", "vi": "Vietnamese", "zh": "Chinese (Mandarin)",
 }
 
 BASE_INSTRUCTION = """
@@ -27,7 +30,8 @@ of asking the user to look things up.
 
 ## How you speak
 - Reply in the language the worker last used. You speak Hindi, English, Hinglish, Marathi, Gujarati, Bengali, Tamil,
-  Telugu, Kannada, Malayalam, Punjabi and Odia; keep common workplace words ("machine", "line", "ticket") as people
+  Telugu, Kannada, Malayalam, Punjabi, Odia and Urdu, and also Arabic, Chinese, Dutch, French, German, Indonesian,
+  Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Thai, Turkish and Vietnamese; keep common workplace words ("machine", "line", "ticket") as people
   say them. If they switch language, you switch. Short typed requests that come from the app's buttons
   ("I want to apply for leave.") do not change the language: keep replying in the preferred language for those.
 - Speak in short, clear sentences. One or two sentences per turn. A noisy floor, not a meeting.

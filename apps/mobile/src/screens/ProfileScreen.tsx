@@ -9,7 +9,7 @@ import type { Lang, Worker } from '../types';
 
 type Props = { worker: Worker; lang: Lang; machine?: string; shift?: string; site?: string; onBack: () => void; onSignOut: () => void; onTeach: () => void; onLanguage: () => void };
 
-export function ProfileScreen({ worker, lang, machine, shift, site, onBack, onSignOut, onTeach, onLanguage }: Props) {
+export function ProfileScreen({ worker, lang, machine, shift, site, onBack, onSignOut, onTeach, onLanguage}: Props) {
   const t = strings(lang);
   const rows: [string, string | undefined][] = [
     [t.workerId, worker.id],
@@ -28,7 +28,7 @@ export function ProfileScreen({ worker, lang, machine, shift, site, onBack, onSi
       </View>
       <ScrollView contentContainerStyle={styles.wrap}>
         <View style={styles.top}>
-          <Avatar name={worker.name} size={88} />
+          <Avatar name={worker.name} size={104} kind={worker.avatar} />
           <Text style={styles.name}>{worker.name}</Text>
           <Text style={styles.role}>{worker.role}</Text>
         </View>

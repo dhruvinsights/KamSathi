@@ -4,7 +4,7 @@ import { Menu, Mic, Plus, Send, Siren } from 'lucide-react-native';
 import { GeminiBadge } from '../components/GeminiBadge';
 import { Orb } from '../components/Orb';
 import { strings } from '../i18n';
-import { Gloss, IconButton, ScreenBg, Sunken } from '../components/ui';
+import { Avatar, Gloss, IconButton, ScreenBg, Sunken } from '../components/ui';
 import { colors, radius, shadows, space, statusColor, type, font } from '../theme';
 import type { Session } from './VoiceChatScreen';
 import type { Ticket, Worker } from '../types';
@@ -36,11 +36,14 @@ export function HomeScreen({ worker, recent, session: s, onVoice, onRequests, on
     <ScreenBg>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.header}>
-          <IconButton icon={Menu} label={t.menu} onPress={onMenu} size={46} />
+          <Pressable onPress={onMenu} accessibilityRole="button" accessibilityLabel={t.menu} hitSlop={8} style={({ pressed }) => [styles.me, pressed && { opacity: 0.85 }]}>
+            <Avatar name={worker.name} size={48} kind={worker.avatar} />
+            <View style={styles.menuDot}><Menu size={11} color={colors.text} strokeWidth={2.4} /></View>
+          </Pressable>
           <Pressable onPress={onSos} accessibilityRole="button" accessibilityLabel={t.sosTitle} hitSlop={8}
             style={({ pressed }) => pressed && { transform: [{ scale: 0.96 }] }}>
-            <Gloss tone="orange" radius={radius.pill}>
-              <View style={styles.sos}><Siren size={17} color={colors.onPrimary} strokeWidth={2} /><Text style={styles.sosText}>{t.sos}</Text></View>
+            <Gloss tone="glass" radius={radius.pill}>
+              <View style={styles.sos}><Siren size={17} color={colors.danger} strokeWidth={2} /><Text style={styles.sosText}>{t.sos}</Text></View>
             </Gloss>
           </Pressable>
         </View>
@@ -104,7 +107,10 @@ export function HomeScreen({ worker, recent, session: s, onVoice, onRequests, on
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space(5), paddingTop: space(2) },
   sos: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 16 },
-  sosText: { ...type.label, color: colors.onPrimary, fontFamily: font.semibold, letterSpacing: 0.4 },
+  sosText: { ...type.label, color: colors.danger, fontFamily: font.semibold, letterSpacing: 0.4 },
+  me: { width: 52, height: 52, justifyContent: 'center' },
+  menuDot: { position: 'absolute', right: -2, bottom: -1, width: 20, height: 20, borderRadius: 10, backgroundColor: colors.surface,
+    alignItems: 'center', justifyContent: 'center', ...shadows.glass },
   wrap: { paddingHorizontal: space(5), paddingTop: space(5), paddingBottom: space(4) },
   hello: { ...type.title, color: colors.text, fontFamily: font.regular },
   title: { ...type.title, color: colors.textSoft, fontFamily: font.regular },

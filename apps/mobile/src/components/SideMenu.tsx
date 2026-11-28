@@ -34,7 +34,7 @@ export function SideMenu({ open, onClose, onPick, onSignOut, worker, t, active, 
     { id: 'hr', label: t.hrLeave, icon: CalendarDays },
     { id: 'complaints', label: t.complaints, icon: MessageSquareExclamationPoint },
     { id: 'company', label: t.companyInfo, icon: Building },
-    { id: 'sos', label: t.safetySos, icon: ShieldExclamationPoint, tint: colors.orange },
+    { id: 'sos', label: t.safetySos, icon: ShieldExclamationPoint, tint: colors.danger },
   ];
   const more: { id: MenuItem; label: string; icon: LucideIcon }[] = [
     { id: 'language', label: t.language, icon: Globe },
@@ -63,7 +63,7 @@ export function SideMenu({ open, onClose, onPick, onSignOut, worker, t, active, 
         transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-w - 24, 0] }) }] }]}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
           <View style={styles.me}>
-            <Avatar name={worker.name} size={48} />
+            <Avatar name={worker.name} size={52} kind={worker.avatar} />
             <View style={{ flex: 1 }}>
               <Text style={styles.name} numberOfLines={1}>{worker.name}</Text>
               <Text style={styles.meta} numberOfLines={1}>{worker.id} · {worker.department}</Text>

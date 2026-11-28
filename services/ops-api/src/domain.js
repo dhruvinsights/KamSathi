@@ -9,6 +9,10 @@ export class DomainError extends Error {
   }
 }
 
+export const AVATARS = ['male', 'female'];
+/** Every language KamSathi speaks: Indian languages first, then the other languages Gemini Live supports. */
+export const SUPPORTED_LANGS = ['hi', 'en', 'hinglish', 'mr', 'gu', 'bn', 'ta', 'te', 'kn', 'ml', 'pa', 'or', 'ur',
+  'ar', 'de', 'es', 'fr', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'ru', 'th', 'tr', 'vi', 'zh'];
 const nowIso = () => new Date().toISOString();
 const DEVANAGARI_DIGITS = { '०': '0', '१': '1', '२': '2', '३': '3', '४': '4', '५': '5', '६': '6', '७': '7', '८': '8', '९': '9' };
 const NUMBER_WORDS = {
@@ -34,6 +38,7 @@ export const shape = {
     id: w.id, name: w.name, role: w.role, site_id: w.site_id, department: w.department,
     shift_id: w.shift_id, preferred_language: w.preferred_language, skills: w.skills ?? [],
     supervisor_id: w.supervisor_id ?? null, status: w.status ?? 'active', email: w.email ?? null,
+    avatar: AVATARS.includes(w.avatar) ? w.avatar : null,
   }),
   machine: (m) => m && ({
     id: m.id, name: m.name, line: m.line, department: m.department, skill_group: m.skill_group,
@@ -368,7 +373,7 @@ export function createDomain(store, events) {
   }
 
   // ---------- self-signup ----------
-  const LANGS = ['hi', 'en', 'hinglish', 'mr', 'gu', 'bn', 'ta', 'te', 'kn', 'ml', 'pa', 'or'];
+  const LANGS = SUPPORTED_LANGS;
 
   async function signupOptions() {
     const [sites, shifts, workers] = await Promise.all([store.query('sites'), store.query('shifts'), store.query('workers', [['status', '==', 'active']])]);
@@ -399,7 +404,7 @@ export function createDomain(store, events) {
 
     await store.set('workers', id, {
       name, role: 'operator', site_id: input.site_id, department, shift_id: input.shift_id, preferred_language: lang,
-      skills: [], supervisor_id: null, status: 'pending', phone, created_at: nowIso(),
+      skills: [], supervisor_id: null, status: 'pending', phone, created_at: nowIso(), avatar: AVATARS.includes(input.avatar) ? input.avatar : null,
       // With Firebase sign-in no PIN is stored at all.
       pin_hash: identity ? null : hashPin(pin), email: identity?.email ?? null, firebase_uid: identity?.uid ?? null,
     });
@@ -423,8 +428,15 @@ export function createDomain(store, events) {
     return { worker_id: id, status, receipt: { action: approve ? 'signup_approved' : 'signup_rejected', worker_id: id, status, supervisor: requester.name } };
   }
 
+  async function setAvatar(workerId, avatar) {
+    if (avatar !== null && !AVATARS.includes(avatar)) throw new DomainError(400, 'invalid_input', `avatar must be one of ${AVATARS.join(', ')} or null`);
+    await getWorker(workerId);
+    await store.update('workers', workerId, { avatar });
+    return shape.worker(await getWorker(workerId));
+  }
+
   return {
-    signupOptions, signup, listSignups, decideSignup,
+    setAvatar, signupOptions, signup, listSignups, decideSignup,
     getWorker, resolveMachine, machineStatus, previousIncidents, workerContext, createTicket,
     getTicket, listTickets, updateTicketStatus, applyTicketStatus, requestReassignment, decideReassignment,
     listReassignments, notifySupervisor, listNotifications, computePriority, notify,

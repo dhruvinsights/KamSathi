@@ -1,12 +1,14 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { forwardRef, useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputInstance, type TextInputProps, type ViewStyle,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Eye, EyeOff, type LucideIcon } from 'lucide-react-native';
 import { colors, gloss, glow, gradients, radius, shadows, space, type, font } from '../theme';
+import { art } from '../assets';
+import type { AvatarKind } from '../types';
 
 /** Soft blue wash at the top of every screen, like the Gemini app. */
 /** `underStatusBar`: the screen's background (video, orb) runs edge to edge; only the content is inset. */
@@ -66,7 +68,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, busy, ic
       style={({ pressed }) => [pressed && { transform: [{ scale: 0.98 }] }, off && { opacity: 0.5 }, style]}>
       {variant === 'ghost'
         ? <View style={[styles.btnFill, { height: 48 }]}>{content}</View>
-        : <Gloss tone={variant === 'sos' ? 'orange' : variant === 'secondary' ? 'glass' : 'indigo'} radius={radius.pill}><View style={styles.btnFill}>{content}</View></Gloss>}
+        : <Gloss tone={variant === 'sos' ? 'danger' : variant === 'secondary' ? 'glass' : 'indigo'} radius={radius.pill}><View style={styles.btnFill}>{content}</View></Gloss>}
     </Pressable>
   );
 }
@@ -153,7 +155,16 @@ export function Notice({ tone, text }: { tone: 'error' | 'info' | 'ok'; text: st
 
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((n) => n[0]!.toUpperCase()).join('');
 
-export function Avatar({ name, size = 48 }: { name: string; size?: number }) {
+/** Profile picture: the chosen 3D avatar, or initials when none is set. */
+export function Avatar({ name, size = 48, kind }: { name: string; size?: number; kind?: AvatarKind | null }) {
+  if (kind) {
+    return (
+      <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.surface }, shadows.glass]}>
+        <Image source={kind === 'female' ? art.avatarFemale : art.avatarMale} style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: '#FFFFFF' }}
+          accessibilityIgnoresInvertColors accessibilityLabel={name} />
+      </View>
+    );
+  }
   return (
     <LinearGradient colors={gradients.gemini} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
       style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>

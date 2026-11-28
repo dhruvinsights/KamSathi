@@ -113,3 +113,12 @@ test('company profile updates are indexed for voice questions', async () => {
   assert.match(r.body.results.map((x) => x.text).join(' '), /special thali/);
   assert.equal((await call('GET', '/v1/me/hr', 'W-101')).body.upcoming_holidays[0].name, 'Founders Day');
 });
+
+test('workers pick a profile avatar; anything else is rejected', async () => {
+  assert.equal((await call('GET', '/v1/me/context', 'W-102')).body.worker.avatar, 'female');
+  const r = await call('PUT', '/v1/me/avatar', 'W-102', { avatar: 'male' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.avatar, 'male');
+  assert.equal((await call('PUT', '/v1/me/avatar', 'W-102', { avatar: 'robot' })).status, 400);
+  assert.equal((await call('PUT', '/v1/me/avatar', 'W-102', { avatar: null })).body.avatar, null);
+});

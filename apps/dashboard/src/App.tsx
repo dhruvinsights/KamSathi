@@ -20,7 +20,7 @@ const ACTION_LABEL: Record<string, string> = {
   add_knowledge: 'Knowledge added', remove_knowledge: 'Knowledge removed', update_company_profile: 'Company profile updated',
 };
 const NEXT_STATUS: Record<string, string | undefined> = { open: 'in_progress', assigned: 'in_progress', in_progress: 'resolved' };
-const LANG: Record<string, string> = { hi: 'Hindi', en: 'English', hinglish: 'Hinglish', mr: 'Marathi', ta: 'Tamil', te: 'Telugu', bn: 'Bengali', gu: 'Gujarati', kn: 'Kannada', ml: 'Malayalam', pa: 'Punjabi', or: 'Odia' };
+const LANG: Record<string, string> = { hi: 'Hindi', en: 'English', hinglish: 'Hinglish', mr: 'Marathi', ta: 'Tamil', te: 'Telugu', bn: 'Bengali', gu: 'Gujarati', kn: 'Kannada', ml: 'Malayalam', pa: 'Punjabi', or: 'Odia', ur: 'Urdu', ar: 'Arabic', de: 'German', es: 'Spanish', fr: 'French', id: 'Indonesian', it: 'Italian', ja: 'Japanese', ko: 'Korean', nl: 'Dutch', pl: 'Polish', pt: 'Portuguese', ru: 'Russian', th: 'Thai', tr: 'Turkish', vi: 'Vietnamese', zh: 'Chinese' };
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const ago = (iso: string) => {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -84,7 +84,7 @@ function Login({ initialError }: { initialError: string | null }) {
 }
 
 const Brand = () => (
-  <div className="brand"><span className="mark" aria-hidden>K</span>KamSathi <span className="ai">AI</span></div>
+  <div className="brand"><span className="mark" aria-hidden>K</span>KamSathi</div>
 );
 
 type View = 'overview' | 'tickets' | 'approvals' | 'hr' | 'complaints' | 'team' | 'knowledge' | 'activity' | 'integrations';
