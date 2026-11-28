@@ -26,6 +26,15 @@ export type Worker = {
   id: string; name: string; role: string; department: string; shift_id: string; preferred_language: string;
   skills: string[]; supervisor_id: string | null; status: string; email: string | null;
 };
+export type HrRequest = {
+  id: string; worker_id: string; worker_name: string | null; type: string; type_label: string; leave_type: string | null;
+  from_date: string | null; to_date: string | null; days: number | null; details: string; status: string;
+  decision_note: string | null; language: string | null; created_at: string;
+};
+export type Complaint = {
+  id: string; category: string; category_label: string; details: string; anonymous: boolean; worker_id: string | null;
+  worker_name: string | null; priority: string; status: string; resolution: string | null; language: string | null; created_at: string;
+};
 export type Workspace = { company: { id: string; name: string } | null; chat_connected: boolean; chat_source: 'company' | 'server' | null; chat_space: string | null };
 export type Notification = { id: number; message: string; severity: string; created_at: string; ref_id: string | null };
 

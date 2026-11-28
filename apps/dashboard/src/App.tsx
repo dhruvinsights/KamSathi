@@ -4,6 +4,8 @@ import { auth } from './firebase';
 import { call, OPS_URL, type AuditRow, type Ticket, type Worker } from './api';
 import { usePortalData, type PortalState as PortalData } from './data';
 import { forgetGoogle, signInWithGoogle } from './google';
+import { KnowledgeView } from './knowledge';
+import { ComplaintsView, HrView } from './people';
 import { EmailDialog, exportReport, GoogleG, ScheduleDialog, shiftReportHtml, useGoogle, WorkspacePanel } from './workspace';
 
 const ACTION_LABEL: Record<string, string> = {
@@ -13,6 +15,9 @@ const ACTION_LABEL: Record<string, string> = {
   update_ticket_status: 'Ticket status updated', decide_reassignment: 'Reassignment decision', decide_signup: 'Signup decision',
   session_started: 'Voice session started', session_ended: 'Voice session ended', language_switched: 'Language switched',
   emergency_detected: 'EMERGENCY detected', set_crm_provider: 'CRM changed', set_workspace_chat: 'Google Chat settings changed',
+  get_my_hr_info: 'Checked leave and salary', apply_leave: 'Leave applied', raise_hr_request: 'HR request raised', decide_hr_request: 'HR request decided',
+  file_complaint: 'Complaint filed', update_complaint: 'Complaint updated', get_my_requests: 'Checked own requests',
+  add_knowledge: 'Knowledge added', remove_knowledge: 'Knowledge removed', update_company_profile: 'Company profile updated',
 };
 const NEXT_STATUS: Record<string, string | undefined> = { open: 'in_progress', assigned: 'in_progress', in_progress: 'resolved' };
 const LANG: Record<string, string> = { hi: 'Hindi', en: 'English', hinglish: 'Hinglish', mr: 'Marathi', ta: 'Tamil', te: 'Telugu', bn: 'Bengali', gu: 'Gujarati', kn: 'Kannada', ml: 'Malayalam', pa: 'Punjabi', or: 'Odia' };
@@ -82,11 +87,13 @@ const Brand = () => (
   <div className="brand"><span className="mark" aria-hidden>K</span>KamSathi <span className="ai">AI</span></div>
 );
 
-type View = 'overview' | 'tickets' | 'approvals' | 'team' | 'activity' | 'integrations';
+type View = 'overview' | 'tickets' | 'approvals' | 'hr' | 'complaints' | 'team' | 'knowledge' | 'activity' | 'integrations';
 const NAV: { id: View; label: string; icon: string }[] = [
   { id: 'overview', label: 'Overview', icon: '◎' }, { id: 'tickets', label: 'Tickets', icon: '▤' },
-  { id: 'approvals', label: 'Approvals', icon: '✓' }, { id: 'team', label: 'Team', icon: '☺' },
-  { id: 'activity', label: 'Voice activity', icon: '≋' }, { id: 'integrations', label: 'Integrations', icon: '⚙' },
+  { id: 'approvals', label: 'Approvals', icon: '✓' }, { id: 'hr', label: 'HR requests', icon: '☷' },
+  { id: 'complaints', label: 'Complaints', icon: '!' }, { id: 'team', label: 'Team', icon: '☺' },
+  { id: 'knowledge', label: 'Knowledge base', icon: '❏' }, { id: 'activity', label: 'Voice activity', icon: '≋' },
+  { id: 'integrations', label: 'Integrations', icon: '⚙' },
 ];
 
 function Portal({ token, me, onLogout }: { token: string; me: Me; onLogout: () => void }) {
@@ -105,7 +112,10 @@ function Portal({ token, me, onLogout }: { token: string; me: Me; onLogout: () =
   const workerName = useMemo(() => Object.fromEntries(d.workers.map((w) => [w.id, w.name])), [d.workers]);
   const open = d.tickets.filter(OPEN);
   const pending = d.reassign.filter((r) => r.status === 'pending_supervisor');
-  const badge: Partial<Record<View, number>> = { tickets: open.length, approvals: pending.length + d.signups.length };
+  const badge: Partial<Record<View, number>> = {
+    tickets: open.length, approvals: pending.length + d.signups.length,
+    hr: d.hr.filter((r) => r.status === 'pending').length, complaints: d.complaints.filter((c) => !['resolved', 'closed'].includes(c.status)).length,
+  };
 
   const advance = async (t: Ticket) => {
     const next = NEXT_STATUS[t.status]; if (!next) return;
@@ -151,6 +161,9 @@ function Portal({ token, me, onLogout }: { token: string; me: Me; onLogout: () =
         {view === 'overview' && <Overview d={d} open={open} pendingCount={pending.length + d.signups.length} machineName={machineName} workerName={workerName} go={setView} onSchedule={setSchedule} onAdvance={advance} />}
         {view === 'tickets' && <Tickets tickets={d.tickets} flash={d.flash} machineName={machineName} workerName={workerName} onSchedule={setSchedule} onAdvance={advance} />}
         {view === 'approvals' && <Approvals token={token} d={d} machineName={machineName} workerName={workerName} />}
+        {view === 'hr' && <HrView token={token} rows={d.hr} reload={d.reload} canEdit={me.role === 'supervisor'} />}
+        {view === 'complaints' && <ComplaintsView token={token} rows={d.complaints} reload={d.reload} canEdit={me.role === 'supervisor'} />}
+        {view === 'knowledge' && <KnowledgeView token={token} canEdit={me.role === 'supervisor'} />}
         {view === 'team' && <Team workers={d.workers} tickets={d.tickets} />}
         {view === 'activity' && <Activity audit={d.audit} workerName={workerName} />}
         {view === 'integrations' && <div className="stack"><CrmPanel token={token} canEdit={me.role === 'supervisor'} /><WorkspacePanel token={token} google={google} canEdit={me.role === 'supervisor'} /></div>}
@@ -189,6 +202,8 @@ function Overview({ d, open, pendingCount, machineName, workerName, go, onSchedu
           <div className="card-head"><h3>Needs attention</h3><button className="link" onClick={() => go('tickets')}>All tickets →</button></div>
           {urgent.length === 0 && pendingCount === 0 && <p className="muted">All clear. Nothing urgent right now.</p>}
           {pendingCount > 0 && <button className="attention" onClick={() => go('approvals')}><b>{pendingCount}</b> waiting for your approval</button>}
+          {d.hr.some((r) => r.status === 'pending') && <button className="attention" onClick={() => go('hr')}><b>{d.hr.filter((r) => r.status === 'pending').length}</b> HR requests to decide</button>}
+          {d.complaints.some((c) => c.status === 'submitted') && <button className="attention" onClick={() => go('complaints')}><b>{d.complaints.filter((c) => c.status === 'submitted').length}</b> new complaints</button>}
           {urgent.map((t) => <TicketCard key={t.id} t={t} flash={d.flash === t.id} machineName={machineName} workerName={workerName} onSchedule={onSchedule} onAdvance={onAdvance} />)}
         </section>
         <section className="card">

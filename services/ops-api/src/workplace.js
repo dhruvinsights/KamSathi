@@ -47,6 +47,15 @@ const shapeComplaint = (c, viewer) => {
   };
 };
 
+function profileMarkdown(p) {
+  return [
+    ['About the company', p.about], ['Address', p.address], ['HR contact', p.hr_contact],
+    ['Emergency numbers', p.emergency_numbers], ['Canteen timings', p.canteen], ['Company bus and transport', p.transport],
+    ['Medical room and first aid', p.medical], ['Salary pay day', p.pay_day],
+    ['Company holidays', (p.holidays ?? []).map((h) => `${h.date}: ${h.name}`).join('\n')],
+  ].filter(([, v]) => v).map(([h, v]) => `## ${h}\n${v}`).join('\n\n');
+}
+
 export function createWorkplace({ store, domain, policies, events }) {
   const companyIdOf = async (w) => (await store.get('sites', w.site_id))?.company_id ?? null;
   const supervisorsOf = async (w) => {
@@ -192,9 +201,12 @@ export function createWorkplace({ store, domain, policies, events }) {
   }
 
   // ---------------- company knowledge ----------------
+  /** Uploaded documents plus each company's profile, so "canteen kab khulta hai?" always finds an answer. */
   async function reindex() {
-    const docs = await store.query('knowledge_docs', []);
-    policies.setUploaded(docs.flatMap((d) => chunkDocument(d)));
+    const [docs, companies] = await Promise.all([store.query('knowledge_docs', []), store.query('companies', [])]);
+    const profiles = companies.filter((c) => c.profile).map((c) => ({ id: `PROFILE-${c.id}`, title: 'Company profile', category: 'company',
+      format: 'markdown', language: 'en', company_id: c.id, text: profileMarkdown(c.profile) }));
+    policies.setUploaded([...docs, ...profiles].flatMap((d) => chunkDocument(d)));
     return docs.length;
   }
 
@@ -262,15 +274,6 @@ export function createWorkplace({ store, domain, policies, events }) {
       medical: str(input.medical, 400), pay_day: str(input.pay_day, 120), holidays,
     };
     await store.update('companies', company_id, { profile });
-    // Keep a searchable copy so voice questions ("canteen kab khulta hai?") find it.
-    const lines = [
-      ['About the company', profile.about], ['Address', profile.address], ['HR contact', profile.hr_contact],
-      ['Emergency numbers', profile.emergency_numbers], ['Canteen timings', profile.canteen], ['Company bus and transport', profile.transport],
-      ['Medical room and first aid', profile.medical], ['Salary pay day', profile.pay_day],
-      ['Company holidays', holidays.map((h) => `${h.date}: ${h.name}`).join('\n')],
-    ].filter(([, v]) => v).map(([h, v]) => `## ${h}\n${v}`).join('\n\n');
-    await store.set('knowledge_docs', `PROFILE-${company_id}`, { title: 'Company profile', category: 'company', format: 'markdown', language: 'en',
-      text: lines || '## About\n(not filled yet)', company_id, created_by: actor.id, created_at: nowIso() });
     await reindex();
     return { profile, receipt: { action: 'company_profile_updated' } };
   }
