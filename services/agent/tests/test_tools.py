@@ -7,7 +7,7 @@ pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 async def test_worker_context(ramesh):
     r = await tools.get_worker_context(tool_context=ramesh)
-    assert r["ok"] and r["worker"]["name"] == "Ramesh Yadav"
+    assert r["ok"] and r["worker"]["name"] == "Dhruv Chaturvedi"
 
 
 async def test_machine_status_from_hinglish_name(ramesh):

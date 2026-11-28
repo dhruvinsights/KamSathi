@@ -34,7 +34,7 @@ test('rejects requests without credentials', async () => {
 test('worker context includes assigned machine and shift', async () => {
   const { status, body } = await call('GET', '/v1/me/context', { headers: asAgent('W-101') });
   assert.equal(status, 200);
-  assert.equal(body.worker.name, 'Ramesh Yadav');
+  assert.equal(body.worker.name, 'Dhruv Chaturvedi');
   assert.equal(body.shift.id, 'A');
   assert.deepEqual(body.assigned_machines.map((m) => m.id), ['PKG-L2']);
 });

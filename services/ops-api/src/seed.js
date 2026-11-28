@@ -29,7 +29,7 @@ export async function seed(store, now = new Date(), { crmProvider = config.defau
   const workers = [
     ['S-201', 'Meena Kulkarni', 'supervisor', 'Packaging', 'hi', ['packaging', 'filling'], null, '2010'],
     ['T-301', 'Imran Shaikh', 'technician', 'Maintenance', 'hi', ['mechanical', 'electrical'], 'S-201', '3010'],
-    ['W-101', 'Ramesh Yadav', 'operator', 'Packaging', 'hi', ['packaging'], 'S-201', '1010'],
+    ['W-101', 'Dhruv Chaturvedi', 'operator', 'Packaging', 'hi', ['packaging'], 'S-201', '1010'],
     ['W-102', 'Sunita Patil', 'operator', 'Packaging', 'mr', ['packaging', 'labeling'], 'S-201', '1020'],
     ['W-103', 'Arjun Nair', 'operator', 'Filling', 'en', ['filling'], 'S-201', '1030'],
   ];
@@ -166,7 +166,7 @@ export async function seedWorkplace(store, now = new Date()) {
   await store.set('hr_requests', 'HR-2002', { seq: 2002, worker_id: 'W-103', worker_name: 'Arjun Nair', site_id: 'PUN-01', type: 'attendance',
     details: 'Missed out-punch on Tuesday, left at 14:05 after full shift', status: 'pending', language: 'en', created_at: at(30), updated_at: at(30) });
   await store.set('counters', 'hr_requests', { value: 2002 });
-  await store.set('complaints', 'GRV-3001', { seq: 3001, worker_id: 'W-101', worker_name: 'Ramesh Yadav', site_id: 'PUN-01', category: 'facilities',
+  await store.set('complaints', 'GRV-3001', { seq: 3001, worker_id: 'W-101', worker_name: 'Dhruv Chaturvedi', site_id: 'PUN-01', category: 'facilities',
     details: 'Drinking water cooler near Packaging Line 2 has not been working for 3 days', anonymous: false, priority: 'normal', status: 'under_review', language: 'hi', created_at: at(50), updated_at: at(40) });
   await store.set('complaints', 'GRV-3002', { seq: 3002, worker_id: 'W-102', worker_name: 'Sunita Patil', site_id: 'PUN-01', category: 'transport',
     details: 'Night shift bus is leaving 15 minutes early, women workers are left waiting at the gate', anonymous: true, priority: 'normal', status: 'submitted', language: 'mr', created_at: at(10), updated_at: at(10) });
