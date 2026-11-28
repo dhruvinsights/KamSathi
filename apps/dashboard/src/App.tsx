@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { onIdTokenChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { auth } from './firebase';
 import { call, OPS_URL, type AuditRow, type Machine, type Metrics, type Notification, type Reassignment, type Signup, type Ticket } from './api';
 
-const TOKEN_KEY = 'kamsathi.dashboard.token';
 const ACTION_LABEL: Record<string, string> = {
   get_worker_context: 'Loaded worker context',
   search_workplace_policy: 'Searched SOPs',
@@ -24,37 +25,42 @@ const NEXT_STATUS: Record<string, string | undefined> = { open: 'in_progress', a
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
-function readToken(): string | null {
-  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
-}
-
 export function App() {
-  const [token, setToken] = useState<string | null>(readToken);
-  if (!token) return <Login onToken={(t) => { try { localStorage.setItem(TOKEN_KEY, t); } catch { /* private mode */ } setToken(t); }} />;
-  return <Board token={token} onLogout={() => { try { localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ } setToken(null); }} />;
+  // Firebase keeps the supervisor signed in and refreshes the ID token; each refresh updates the board.
+  const [token, setToken] = useState<string | null | undefined>(undefined);
+  useEffect(() => onIdTokenChanged(auth, async (u) => setToken(u ? await u.getIdToken() : null)), []);
+  if (token === undefined) return <div className="login"><p className="muted">Loading…</p></div>;
+  if (!token) return <Login />;
+  return <Board token={token} onLogout={() => { signOut(auth).catch(() => {}); }} />;
 }
 
-function Login({ onToken }: { onToken: (t: string) => void }) {
-  const [id, setId] = useState('S-201');
-  const [pin, setPin] = useState('');
+function Login() {
+  const [email, setEmail] = useState('meena@kamsathi.demo');
+  const [password, setPassword] = useState('');
   const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setBusy(true); setErr(null);
     try {
-      const r = await call<{ token: string; worker: { role: string } }>(null, '/v1/auth/login', { method: 'POST', body: JSON.stringify({ worker_id: id, pin }) });
-      if (r.worker.role === 'operator') throw new Error('Supervisor or technician account required');
-      onToken(r.token);
-    } catch (e) { setErr((e as Error).message); }
+      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const r = await call<{ worker: { role: string } }>(await cred.user.getIdToken(), '/v1/auth/session');
+      if (r.worker.role === 'operator') { await signOut(auth); throw new Error('Supervisor or technician account required'); }
+    } catch (e) {
+      const code = (e as { code?: string }).code ?? '';
+      setErr(code === 'auth/invalid-credential' ? 'Wrong email or password' : (e as Error).message);
+      if (!code.startsWith('auth/')) await signOut(auth).catch(() => {});
+    } finally { setBusy(false); }
   };
   return (
     <form className="login" onSubmit={submit}>
       <div className="brand">Kam<span>Sathi</span></div>
       <p className="muted">Control Room · supervisor sign-in</p>
-      <label>Worker ID<input value={id} onChange={(e) => setId(e.target.value)} /></label>
-      <label>PIN<input value={pin} onChange={(e) => setPin(e.target.value)} type="password" inputMode="numeric" autoFocus /></label>
-      <button type="submit">Sign in</button>
+      <label>Email<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="username" /></label>
+      <label>Password<input value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete="current-password" autoFocus /></label>
+      <button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       {err && <p className="error">{err}</p>}
-      <p className="muted small">Server: {OPS_URL}</p>
+      <p className="muted small">Demo supervisor: meena@kamsathi.demo · KamSathi@201 · Server: {OPS_URL}</p>
     </form>
   );
 }

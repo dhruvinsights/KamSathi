@@ -62,8 +62,16 @@ export function seed(db, now = new Date()) {
   tev.run('MT-1041', 'open', 'Reported by operator', 'W-103', hoursAgo(5, now));
   tev.run('MT-1041', 'in_progress', 'Spare nozzle requested from stores', 'T-301', hoursAgo(4, now));
 
+  // Demo sign-in emails (Firebase Auth). The .demo domain cannot receive mail, so no reset email can leak.
+  const email = db.prepare('UPDATE workers SET email = ? WHERE id = ?');
+  for (const [id, e] of Object.entries(DEMO_EMAILS)) email.run(e, id);
   return true;
 }
+
+export const DEMO_EMAILS = {
+  'W-101': 'ramesh@kamsathi.demo', 'W-102': 'sunita@kamsathi.demo', 'W-103': 'arjun@kamsathi.demo',
+  'T-301': 'imran@kamsathi.demo', 'S-201': 'meena@kamsathi.demo',
+};
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--reset') && config.dbPath !== ':memory:') {

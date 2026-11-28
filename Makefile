@@ -4,7 +4,7 @@ export JAVA_HOME ?= /opt/homebrew/opt/openjdk@17
 export ANDROID_HOME ?= $(HOME)/Library/Android/sdk
 export PATH := $(JAVA_HOME)/bin:$(ANDROID_HOME)/platform-tools:$(PATH)
 
-.PHONY: setup dev ops agent dashboard mobile android ios test seed lan-ip gradle-local salesforce-dev salesforce-deploy
+.PHONY: setup dev ops agent dashboard mobile android ios test seed lan-ip gradle-local salesforce-dev salesforce-deploy firebase-config
 
 setup: ## Install all dependencies
 	cd services/ops-api && npm ci
@@ -66,3 +66,13 @@ salesforce-dev: ## Refresh the Salesforce session token for local dev in service
 	env=open(p).read() if os.path.exists(p) else ''; \
 	env=re.sub(r'(?m)^SALESFORCE_(INSTANCE_URL|ACCESS_TOKEN)=.*\n?','',env).rstrip('\n'); \
 	open(p,'w').write((env+'\n' if env else '')+f'SALESFORCE_INSTANCE_URL={url}\nSALESFORCE_ACCESS_TOKEN={t}\n'); print('Salesforce dev token refreshed for', url)"
+FIREBASE_PROJECT ?= kamsathi-googlu
+
+firebase-config: ## Write the Firebase web config into apps/mobile/.env and apps/dashboard/.env (git-ignored)
+	@python3 -c "import json,re,os,subprocess as s; p='$(FIREBASE_PROJECT)'; \
+	apps=json.loads(s.check_output(['firebase','apps:list','WEB','--project',p,'--json']))['result']; \
+	c=json.loads(s.check_output(['firebase','apps:sdkconfig','WEB',apps[0]['appId'],'--project',p,'--json']))['result']['sdkConfig']; \
+	up=lambda k:''.join('_'+ch if ch.isupper() else ch for ch in k).upper(); \
+	ks=('apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId'); \
+	[open(f,'w').write(re.sub(rf'(?m)^{pre}[A-Z_]+=.*\n?','',open(f).read() if os.path.exists(f) else '')+''.join(f'{pre}{up(k)}={c[k]}\n' for k in ks)) for f,pre in (('apps/mobile/.env','EXPO_PUBLIC_FIREBASE_'),('apps/dashboard/.env','VITE_FIREBASE_'))]; \
+	print('Firebase config written for', p)"

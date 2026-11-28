@@ -3,6 +3,8 @@ import { Animated, BackHandler, Easing, StyleSheet } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as SecureStore from 'expo-secure-store';
+import { onIdTokenChanged, signOut as firebaseSignOut } from 'firebase/auth';
+import { auth as firebaseAuth } from './src/firebase';
 import * as NativeSplash from 'expo-splash-screen';
 import { SplashScreen } from './src/screens/SplashScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
@@ -20,7 +22,6 @@ import type { Lang, Ticket, Worker } from './src/types';
 
 NativeSplash.preventAutoHideAsync().catch(() => {});
 
-const TOKEN_KEY = 'kamsathi.token';
 const WORKER_KEY = 'kamsathi.worker';
 const ONBOARDED_KEY = 'kamsathi.onboarded';
 
@@ -36,22 +37,30 @@ export default function App() {
   useEffect(() => {
     NativeSplash.hideAsync().catch(() => {});
     (async () => {
-      const [token, worker, onboarded] = await Promise.all([
-        SecureStore.getItemAsync(TOKEN_KEY), SecureStore.getItemAsync(WORKER_KEY), SecureStore.getItemAsync(ONBOARDED_KEY),
-      ]);
+      const onboarded = await SecureStore.getItemAsync(ONBOARDED_KEY);
       if (!onboarded) setGuest('onboarding');
-      setAuth(token && worker ? { token, worker: JSON.parse(worker) } : null);
-    })().catch(() => setAuth(null));
+    })().catch(() => {});
+    // Firebase keeps the session on the device and refreshes the ID token hourly; every refresh lands here.
+    return onIdTokenChanged(firebaseAuth, async (user) => {
+      if (!user) { setAuth(null); return; }
+      try {
+        const token = await user.getIdToken();
+        const cached = await SecureStore.getItemAsync(WORKER_KEY);
+        const worker: Worker = cached ? JSON.parse(cached) : (await api.session(token)).worker;
+        setAuth({ token, worker });
+      } catch {
+        setAuth(null);
+      }
+    });
   }, []);
 
   const signIn = async (token: string, worker: Worker) => {
-    await SecureStore.setItemAsync(TOKEN_KEY, token);
     await SecureStore.setItemAsync(WORKER_KEY, JSON.stringify(worker));
     setAuth({ token, worker });
   };
   const signOut = useCallback(async () => {
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
     await SecureStore.deleteItemAsync(WORKER_KEY);
+    await firebaseSignOut(firebaseAuth).catch(() => {});
     setGuest('welcome');
     setAuth(null);
   }, []);

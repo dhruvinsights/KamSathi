@@ -11,4 +11,7 @@ export const config = {
   serviceKey: process.env.OPS_SERVICE_KEY ?? 'dev-service-key',
   recurringWindowDays: Number(process.env.RECURRING_WINDOW_DAYS ?? 7),
   defaultCrm: process.env.CRM_PROVIDER ?? 'none',
+  firebaseProjectId: process.env.FIREBASE_PROJECT_ID ?? null,
+  // The Worker ID + PIN login is kept for offline demos and tests; turn off in production.
+  allowPinLogin: (process.env.ALLOW_PIN_LOGIN ?? 'true') !== 'false',
 };

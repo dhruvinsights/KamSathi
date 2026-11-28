@@ -30,13 +30,14 @@ export type SignupOptions = {
 };
 export type SignupInput = {
   worker_id: string; name: string; phone: string; department: string; site_id: string; shift_id: string;
-  preferred_language: Lang; pin: string;
+  preferred_language: Lang; pin?: string;
 };
 
 export const api = {
   signupOptions: () => request<SignupOptions>('/v1/auth/signup-options'),
-  signup: (input: SignupInput) =>
-    request<{ worker_id: string; status: 'pending' }>('/v1/auth/signup', { method: 'POST', body: JSON.stringify(input) }),
+  signup: (input: SignupInput, token?: string) =>
+    request<{ worker_id: string; status: 'pending' }>('/v1/auth/signup', { method: 'POST', body: JSON.stringify(input), token }),
+  session: (token: string) => request<{ worker: Worker }>('/v1/auth/session', { token }),
   demoProfiles: () => request<DemoProfile[]>('/v1/auth/demo-profiles'),
   login: (worker_id: string, pin: string) =>
     request<{ token: string; worker: Worker }>('/v1/auth/login', { method: 'POST', body: JSON.stringify({ worker_id, pin }) }),

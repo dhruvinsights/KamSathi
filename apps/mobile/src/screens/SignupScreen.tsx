@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextInputInstance } from 'react-native';
-import { ChevronLeft, Hourglass, IdCard, KeyRound, Phone, UserRound } from 'lucide-react-native';
+import { ChevronLeft, Hourglass, IdCard, KeyRound, Phone, UserRound, Mail } from 'lucide-react-native';
+import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import { auth, authErrorText } from '../firebase';
 import { api, ApiError, type SignupOptions } from '../api';
 import { OPS_URL } from '../config';
 import { languageLabel } from '../i18n';
@@ -23,6 +25,7 @@ export function SignupScreen({ onBack, onSignIn }: Props) {
   const [dept, setDept] = useState('');
   const [shift, setShift] = useState('');
   const [lang, setLang] = useState<Lang>('hi');
+  const [email, setEmail] = useState('');
   const [pin, setPin] = useState('');
   const [pin2, setPin2] = useState('');
   const [touched, setTouched] = useState(false);
@@ -49,8 +52,9 @@ export function SignupScreen({ onBack, onSignIn }: Props) {
     site: !site ? 'Choose your plant' : null,
     dept: !dept ? 'Choose your department' : null,
     shift: !shift ? 'Choose your shift' : null,
-    pin: !/^\d{4,6}$/.test(pin) ? 'PIN must be 4–6 digits' : null,
-    pin2: pin2 !== pin ? 'PINs do not match' : null,
+    email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? 'Enter a valid email address' : null,
+    pin: pin.length < 8 ? 'Password must be at least 8 characters' : null,
+    pin2: pin2 !== pin ? 'Passwords do not match' : null,
   };
   const valid = Object.values(errs).every((e) => !e);
   const show = (k: keyof typeof errs) => (touched ? errs[k] : null);
@@ -61,13 +65,17 @@ export function SignupScreen({ onBack, onSignIn }: Props) {
     setBusy(true);
     setError(null);
     try {
+      // 1. Create the Firebase account, 2. register the KamSathi profile (pending supervisor approval).
+      const cred = await createUserWithEmailAndPassword(auth, email.trim(), pin);
       const r = await api.signup({
         worker_id: workerId.trim(), name: name.trim(), phone: phone.replace(/[\s-]/g, ''), department: dept,
-        site_id: site, shift_id: shift, preferred_language: lang, pin,
-      });
+        site_id: site, shift_id: shift, preferred_language: lang,
+      }, await cred.user.getIdToken());
+      await signOut(auth); // cannot use the app until approved
       setDone(r.worker_id);
     } catch (e) {
-      setError(e instanceof ApiError && e.status ? e.message : `Cannot reach server at ${OPS_URL}`);
+      const code = (e as { code?: string }).code;
+      setError(code?.startsWith('auth/') ? authErrorText(code) : e instanceof ApiError && e.status ? e.message : `Cannot reach server at ${OPS_URL}`);
     } finally {
       setBusy(false);
     }
@@ -81,7 +89,7 @@ export function SignupScreen({ onBack, onSignIn }: Props) {
         </LinearGradient>
         <Text style={styles.doneTitle}>Request sent!</Text>
         <Text style={styles.doneBody}>
-          Your supervisor will approve your account ({done}) shortly. You can sign in after that with your Worker ID and PIN.
+          Your supervisor will approve your account ({done}) shortly. You can sign in after that with your email and password.
         </Text>
         <Text style={styles.doneHi}>सुपरवाइज़र की मंज़ूरी के बाद आप साइन इन कर पाएंगे।</Text>
         <Button label="Go to sign in" onPress={() => onSignIn(done)} style={{ alignSelf: 'stretch', marginTop: space(10) }} />
@@ -129,10 +137,12 @@ export function SignupScreen({ onBack, onSignIn }: Props) {
               {LANGS.map((l) => <Chip key={l} label={languageLabel[l]} selected={lang === l} onPress={() => setLang(l)} />)}
             </Group>
 
-            <Field label="Create PIN" icon={KeyRound} value={pin} onChangeText={(v) => setPin(v.replace(/\D/g, ''))} placeholder="4–6 digits"
-              keyboardType="number-pad" maxLength={6} secureToggle returnKeyType="next" onSubmitEditing={() => pin2Ref.current?.focus()} error={show('pin')} />
-            <Field ref={pin2Ref} label="Confirm PIN" icon={KeyRound} value={pin2} onChangeText={(v) => setPin2(v.replace(/\D/g, ''))} placeholder="Type it again"
-              keyboardType="number-pad" maxLength={6} secureToggle returnKeyType="go" onSubmitEditing={submit} error={show('pin2')} />
+            <Field label="Email" icon={Mail} value={email} onChangeText={setEmail} placeholder="you@company.com"
+              keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" returnKeyType="next" error={show('email')} />
+            <Field label="Create password" icon={KeyRound} value={pin} onChangeText={setPin} placeholder="At least 8 characters"
+              autoCapitalize="none" autoCorrect={false} secureToggle returnKeyType="next" onSubmitEditing={() => pin2Ref.current?.focus()} error={show('pin')} />
+            <Field ref={pin2Ref} label="Confirm password" icon={KeyRound} value={pin2} onChangeText={setPin2} placeholder="Type it again"
+              autoCapitalize="none" autoCorrect={false} secureToggle returnKeyType="go" onSubmitEditing={submit} error={show('pin2')} />
 
             {error && <Notice tone="error" text={error} />}
             <Button label="Create account" onPress={submit} busy={busy} disabled={!opts} style={{ marginTop: space(2) }} />

@@ -126,6 +126,11 @@ function migrate(db) {
   if (!cols.has('status')) db.exec("ALTER TABLE workers ADD COLUMN status TEXT NOT NULL DEFAULT 'active'");
   if (!cols.has('phone')) db.exec('ALTER TABLE workers ADD COLUMN phone TEXT');
   if (!cols.has('created_at')) db.exec('ALTER TABLE workers ADD COLUMN created_at TEXT');
+  // Firebase Authentication identity (email + uid). PINs remain only for the offline demo login.
+  if (!cols.has('email')) db.exec('ALTER TABLE workers ADD COLUMN email TEXT');
+  if (!cols.has('firebase_uid')) db.exec('ALTER TABLE workers ADD COLUMN firebase_uid TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_workers_email ON workers(email)');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_workers_uid ON workers(firebase_uid)');
 }
 
 export const json = {

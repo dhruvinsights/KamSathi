@@ -49,6 +49,15 @@ const config: ExpoConfig = {
   extra: {
     opsUrl: process.env.EXPO_PUBLIC_OPS_URL,
     agentUrl: process.env.EXPO_PUBLIC_AGENT_URL,
+    // Firebase web config: public identifiers (protect with Firebase security rules and API key restrictions).
+    firebase: {
+      apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
+      authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
+      projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
+      storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
+      messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+      appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
+    },
   },
 };
 

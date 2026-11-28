@@ -12,10 +12,12 @@
     "start": "node --no-warnings --env-file-if-exists=.env src/server.js",
     "dev": "node --no-warnings --env-file-if-exists=.env --watch src/server.js",
     "seed": "node --no-warnings src/seed.js --reset",
-    "test": "node --no-warnings --test test/*.test.js"
+    "test": "node --no-warnings --test test/*.test.js",
+    "firebase:demo-users": "node --no-warnings --env-file-if-exists=.env scripts/firebase-demo-users.mjs"
   },
   "dependencies": {
     "cors": "2.8.5",
-    "express": "5.1.0"
+    "express": "5.1.0",
+    "firebase-admin": "14.5.1"
   }
 }

@@ -4,6 +4,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { createDomain, DomainError, shape } from './domain.js';
 import { createCrm, sqliteLinkStore, CRM_PROVIDERS } from './crm/index.js';
+import { firebaseAuth, looksLikeJwt } from './auth/firebase.js';
 import { createPolicyIndex } from './policies.js';
 import { json } from './db.js';
 
@@ -28,7 +29,28 @@ export function createApp({ db, config }) {
   const issueToken = (workerId) => `${workerId}.${sign(workerId)}`;
   const safeEq = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-  function authenticate(req) {
+  const firebase = config.firebase ?? firebaseAuth(config.firebaseProjectId);
+  const byUid = db.prepare('SELECT * FROM workers WHERE firebase_uid = ?');
+  const byEmail = db.prepare('SELECT * FROM workers WHERE lower(email) = ?');
+
+  /** Maps a verified Firebase identity to its worker, linking the uid on first sign-in. */
+  function workerForIdentity(id) {
+    let w = byUid.get(id.uid);
+    if (!w && id.email) {
+      w = byEmail.get(id.email);
+      if (w && !w.firebase_uid) db.prepare('UPDATE workers SET firebase_uid = ? WHERE id = ?').run(id.uid, w.id);
+    }
+    return w ?? null;
+  }
+
+  function statusError(w) {
+    if (!w) return new DomainError(404, 'not_registered', 'No KamSathi profile for this account yet. Please complete signup');
+    if (w.status === 'pending') return new DomainError(403, 'pending_approval', 'Your account is waiting for supervisor approval');
+    if (w.status === 'rejected') return new DomainError(403, 'signup_rejected', 'Your signup was not approved. Please contact your supervisor');
+    return null;
+  }
+
+  async function authenticate(req) {
     const serviceKey = req.get('x-service-key');
     if (serviceKey) {
       if (!safeEq(serviceKey, config.serviceKey)) throw new DomainError(401, 'unauthorized', 'Invalid service key');
@@ -39,6 +61,16 @@ export function createApp({ db, config }) {
     const header = req.get('authorization') ?? '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : req.query.token;
     if (!token) throw new DomainError(401, 'unauthorized', 'Missing credentials');
+    if (looksLikeJwt(token)) {
+      if (!firebase) throw new DomainError(401, 'unauthorized', 'Firebase sign-in is not configured on this server');
+      let id;
+      try { id = await firebase.verify(String(token)); } catch { throw new DomainError(401, 'unauthorized', 'Session expired. Please sign in again'); }
+      const w = workerForIdentity(id);
+      const err = statusError(w);
+      if (err) throw err;
+      return { actor: shape.worker(w), via: 'app', identity: id };
+    }
+    if (!config.allowPinLogin) throw new DomainError(401, 'unauthorized', 'Invalid token');
     const [workerId, sig] = String(token).split('.');
     if (!workerId || !sig || !safeEq(sig, sign(workerId))) throw new DomainError(401, 'unauthorized', 'Invalid token');
     const actor = shape.worker(domain.getWorker(workerId));
@@ -46,9 +78,9 @@ export function createApp({ db, config }) {
     return { actor, via: 'app' };
   }
 
-  const requireAuth = (req, _res, next) => {
+  const requireAuth = async (req, _res, next) => {
     try {
-      Object.assign(req, authenticate(req));
+      Object.assign(req, await authenticate(req));
       req.sessionId = req.get('x-session-id') ?? null;
       req.language = req.get('x-language') ?? null;
       next();
@@ -90,7 +122,7 @@ export function createApp({ db, config }) {
   app.use(cors());
   app.use(express.json({ limit: '100kb' }));
 
-  app.get('/health', (_req, res) => res.json({ ok: true, service: 'kamsathi-ops-api', policies: policies.size }));
+  app.get('/health', (_req, res) => res.json({ ok: true, service: 'kamsathi-ops-api', policies: policies.size, auth: { firebase: !!firebase, pin_login: config.allowPinLogin } }));
 
   // Demo login: profiles are seeded and listed so judges can sign in on any phone.
   app.get('/v1/auth/demo-profiles', (_req, res) => {
@@ -107,8 +139,35 @@ export function createApp({ db, config }) {
 
   // Self-signup: creates a pending operator that a supervisor at the same site must approve.
   app.get('/v1/auth/signup-options', (_req, res) => res.json(domain.signupOptions()));
-  app.post('/v1/auth/signup', (req, res, next) => {
-    try { res.status(201).json(domain.signup(req.body ?? {})); } catch (e) { next(e); }
+  app.post('/v1/auth/signup', async (req, res, next) => {
+    try {
+      const header = req.get('authorization') ?? '';
+      const bearer = header.startsWith('Bearer ') ? header.slice(7) : null;
+      let identity = null;
+      if (bearer && looksLikeJwt(bearer)) {
+        if (!firebase) throw new DomainError(401, 'unauthorized', 'Firebase sign-in is not configured on this server');
+        try { identity = await firebase.verify(bearer); } catch { throw new DomainError(401, 'unauthorized', 'Session expired. Please sign in again'); }
+        if (workerForIdentity(identity)) throw new DomainError(409, 'already_registered', 'This account already has a KamSathi profile');
+      } else if (!config.allowPinLogin) {
+        throw new DomainError(401, 'unauthorized', 'Sign in with your email first');
+      }
+      res.status(201).json(domain.signup(req.body ?? {}, identity));
+    } catch (e) { next(e); }
+  });
+
+  // Firebase session check: who am I, and am I allowed in yet?
+  app.get('/v1/auth/session', async (req, res, next) => {
+    try {
+      const header = req.get('authorization') ?? '';
+      const bearer = header.startsWith('Bearer ') ? header.slice(7) : '';
+      if (!firebase || !looksLikeJwt(bearer)) throw new DomainError(401, 'unauthorized', 'Missing Firebase session');
+      let id;
+      try { id = await firebase.verify(bearer); } catch { throw new DomainError(401, 'unauthorized', 'Session expired. Please sign in again'); }
+      const w = workerForIdentity(id);
+      const err = statusError(w);
+      if (err) throw err;
+      res.json({ worker: shape.worker(w) });
+    } catch (e) { next(e); }
   });
 
   const v1 = express.Router();

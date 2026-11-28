@@ -35,6 +35,7 @@ export const shape = {
     id: w.id, name: w.name, role: w.role, site_id: w.site_id, department: w.department,
     shift_id: w.shift_id, preferred_language: w.preferred_language, skills: json.parse(w.skills, []),
     supervisor_id: w.supervisor_id, status: w.status ?? 'active',
+      email: w.email ?? null,
   }),
   machine: (m) => m && ({
     id: m.id, name: m.name, line: m.line, department: m.department, skill_group: m.skill_group,
@@ -412,7 +413,7 @@ export function createDomain(db, events) {
     };
   }
 
-  function signup(input) {
+  function signup(input, identity = null) {
     const id = String(input.worker_id ?? '').trim().toUpperCase();
     const name = String(input.name ?? '').trim().replace(/\s+/g, ' ');
     const phone = String(input.phone ?? '').replace(/[\s-]/g, '');
@@ -423,7 +424,7 @@ export function createDomain(db, events) {
     if (!/^[A-Z0-9][A-Z0-9-]{2,15}$/.test(id)) bad('Worker ID should be 3-16 letters, digits or dashes');
     if (name.length < 2 || name.length > 60) bad('Name should be 2-60 characters');
     if (!/^\+?\d{10,13}$/.test(phone)) bad('Phone number should be 10-13 digits');
-    if (!/^\d{4,6}$/.test(pin)) bad('PIN should be 4-6 digits');
+    if (!identity && !/^\d{4,6}$/.test(pin)) bad('PIN should be 4-6 digits');
     if (!department || department.length > 40) bad('Department is required');
     if (!LANGS.includes(lang)) bad('Unknown language');
     if (!q.site.get(String(input.site_id ?? ''))) bad('Unknown site');
@@ -431,9 +432,11 @@ export function createDomain(db, events) {
     if (q.worker.get(id)) throw new DomainError(409, 'worker_exists', `Worker ID ${id} is already registered`);
 
     const at = nowIso();
-    db.prepare(`INSERT INTO workers (id,name,role,site_id,department,shift_id,preferred_language,skills,supervisor_id,pin,status,phone,created_at)
-      VALUES (?,?,'operator',?,?,?,?,'[]',NULL,?,'pending',?,?)`)
-      .run(id, name, input.site_id, department, input.shift_id, lang, pin, phone, at);
+    // With Firebase sign-in no PIN is stored; the column keeps an unusable placeholder.
+    db.prepare(`INSERT INTO workers (id,name,role,site_id,department,shift_id,preferred_language,skills,supervisor_id,pin,status,phone,created_at,email,firebase_uid)
+      VALUES (?,?,'operator',?,?,?,?,'[]',NULL,?,'pending',?,?,?,?)`)
+      .run(id, name, input.site_id, department, input.shift_id, lang, identity ? '!firebase' : pin, phone, at,
+        identity?.email ?? null, identity?.uid ?? null);
     const sups = db.prepare("SELECT id FROM workers WHERE role = 'supervisor' AND site_id = ? AND status = 'active'").all(input.site_id);
     for (const s of sups) notify({ to: s.id, from: id, severity: 'info', message: `New signup waiting for approval: ${name} (${id}), ${department}`, ref_id: id });
     return { worker_id: id, status: 'pending' };
