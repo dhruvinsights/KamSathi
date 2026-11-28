@@ -20,7 +20,7 @@ export function servicenowConfig(env = process.env, prefix = 'SERVICENOW') {
   const cfg = {
     instanceUrl, username: get('USERNAME'), password: get('PASSWORD'),
     clientId: get('CLIENT_ID'), clientSecret: get('CLIENT_SECRET'),
-    timeoutMs: Number(get('TIMEOUT_MS') ?? 4000),
+    timeoutMs: Number(get('TIMEOUT_MS') ?? 4000), closeCode: get('CLOSE_CODE'),
   };
   cfg.configured = !!instanceUrl && ((!!cfg.username && !!cfg.password) || (!!cfg.clientId && !!cfg.clientSecret));
   return cfg;
@@ -57,7 +57,7 @@ export function createServiceNowProvider(cfg, fetchImpl = globalThis.fetch) {
     if (r.status === 401 && !retried && cfg.clientId) { await authHeader(true); return call(method, path, body, true); }
     const text = await r.text();
     const json = text ? JSON.parse(text) : {};
-    if (!r.ok) throw new Error(`servicenow_${r.status}: ${json?.error?.message ?? text.slice(0, 200)}`);
+    if (!r.ok) throw new Error(`servicenow_${r.status}: ${[json?.error?.message, json?.error?.detail].filter(Boolean).join(' · ') || text.slice(0, 200)}`);
     return json.result;
   }
 
@@ -83,10 +83,22 @@ export function createServiceNowProvider(cfg, fetchImpl = globalThis.fetch) {
       state: TO_STATE[ticket.status] ?? '1',
     };
     if (fields.state === '6' || fields.state === '7') {
-      fields.close_code = 'Solution provided';
+      fields.close_code = closeCodes[0];
       fields.close_notes = 'Resolved in KamSathi';
     }
     return fields;
+  }
+
+  // Resolution codes differ between ServiceNow releases; try the configured one, then known names.
+  const closeCodes = [...new Set([cfg.closeCode, 'Resolved – Permanent Fix Applied', 'Solution provided', 'Solved (Permanently)'].filter(Boolean))];
+  async function write(method, path, fields) {
+    for (let i = 0; ; i++) {
+      try { return await call(method, path, fields); } catch (e) {
+        const resolving = fields.close_code && /mandatory|close_code|Resolution code|Data Policy/i.test(String(e.message));
+        if (!resolving || i >= closeCodes.length - 1) throw e;
+        fields = { ...fields, close_code: closeCodes[i + 1] };
+      }
+    }
   }
 
   return {
@@ -102,8 +114,8 @@ export function createServiceNowProvider(cfg, fetchImpl = globalThis.fetch) {
         sysId = found?.[0]?.sys_id;
       }
       const rec = sysId
-        ? await call('PATCH', `/table/incident/${sysId}?sysparm_fields=${FIELDS}`, incidentFields(ticket))
-        : await call('POST', `/table/incident?sysparm_fields=${FIELDS}`, incidentFields(ticket));
+        ? await write('PATCH', `/table/incident/${sysId}?sysparm_fields=${FIELDS}`, incidentFields(ticket))
+        : await write('POST', `/table/incident?sysparm_fields=${FIELDS}`, incidentFields(ticket));
       return { external_id: rec.sys_id, external_number: rec.number, external_status: STATE_LABEL[rec.state] ?? rec.state };
     },
 

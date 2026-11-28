@@ -59,6 +59,9 @@ salesforce-deploy: ## Deploy KamSathi Case fields, Voice origin and permission s
 	cd salesforce && sf project deploy start --target-org $(SF_ORG) --source-dir force-app --wait 10
 	sf org assign permset --name KamSathi_Integration --target-org $(SF_ORG) || true
 
+servicenow-sample-data: ## Load sample companies and Incidents into the ServiceNow instance in services/ops-api/.env
+	node --env-file=services/ops-api/.env servicenow/sample-data.mjs
+
 salesforce-dev: ## Refresh the Salesforce session token for local dev in services/ops-api/.env (other settings kept)
 	@python3 -c "import json,re,os,subprocess as s; o='$(SF_ORG)'; p='services/ops-api/.env'; \
 	url=json.loads(s.check_output(['sf','org','display','--target-org',o,'--json']))['result']['instanceUrl']; \

@@ -22,11 +22,26 @@ test('servicenow: updates the existing Incident and sends close fields when reso
   const f = fake(() => [200, { result: { sys_id: 'abc', number: 'INC0010001', state: '6' } }]);
   const r = await createServiceNowProvider(cfg, f).upsert({ ...ticket, status: 'resolved' }, { external_id: 'abc' });
   assert.equal(f.calls[0].method, 'PATCH');
-  assert.equal(JSON.parse(f.calls[0].body).close_code, 'Solution provided');
+  assert.equal(JSON.parse(f.calls[0].body).close_code, 'Resolved – Permanent Fix Applied');
   assert.equal(r.external_status, 'Resolved');
 });
 
 test('servicenow: Resolved state maps back to resolved', async () => {
   const f = fake(() => [200, { result: { sys_id: 'abc', number: 'INC0010001', state: '6' } }]);
   assert.equal((await createServiceNowProvider(cfg, f).fetchStatus({ external_id: 'abc' })).local_status, 'resolved');
+});
+
+test('servicenow: retries with an older resolution code when the instance rejects the newer one', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push(JSON.parse(init.body ?? '{}'));
+    if (calls.length === 1) return { ok: false, status: 403, text: async () => JSON.stringify({ error: { message: 'Operation Failed', detail: 'Data Policy Exception: The following fields are mandatory: Resolution code' } }) };
+    return { ok: true, status: 201, text: async () => JSON.stringify({ result: { sys_id: 's1', number: 'INC1', state: '6' } }) };
+  };
+  const { createServiceNowProvider } = await import('../src/crm/servicenow.js');
+  const p = createServiceNowProvider({ instanceUrl: 'https://x.service-now.com', username: 'u', password: 'p', timeoutMs: 1000 }, fetchImpl);
+  const r = await p.upsert({ id: 'MT-9', machine_name: 'Line 2', description: 'jam', status: 'resolved', priority: 'high', worker_id: 'W-1' }, { external_id: 's1' });
+  assert.equal(r.external_number, 'INC1');
+  assert.equal(calls[0].close_code, 'Resolved – Permanent Fix Applied');
+  assert.equal(calls[1].close_code, 'Solution provided');
 });
