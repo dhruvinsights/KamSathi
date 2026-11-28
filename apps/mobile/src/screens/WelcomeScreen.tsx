@@ -4,7 +4,7 @@ import { Logo } from '../components/brand/Logo';
 import { Wordmark } from '../components/brand/Wordmark';
 import { VideoBackdrop } from '../components/VideoBackdrop';
 import { Button, ScreenBg } from '../components/ui';
-import { colors, space, type } from '../theme';
+import { colors, space, type, font } from '../theme';
 
 /** Mockup screen 1: big orb, name, one-line promise, primary CTA. */
 export function WelcomeScreen({ onSignUp, onSignIn }: { onSignUp: () => void; onSignIn: () => void }) {
@@ -33,6 +33,7 @@ const styles = StyleSheet.create({
   content: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: space(6), paddingBottom: space(4) },
   logo: { marginBottom: space(3) },
   tag: { ...type.body, color: colors.textSoft, textAlign: 'center', marginTop: space(4) },
-  tagHi: { ...type.label, color: colors.primary, marginTop: space(2) },
+  // Regular weight: Android mis-measures Devanagari in the medium weight and clips the last word.
+  tagHi: { ...type.label, fontFamily: font.regular, color: colors.primary, marginTop: space(2), textAlign: 'center' },
   cta: { alignSelf: 'stretch', marginTop: space(8) },
 });

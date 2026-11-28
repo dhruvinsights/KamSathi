@@ -29,7 +29,7 @@ export function TutorialScreen({ token, worker, lang, onDone }: { token: string;
     <ScreenBg>
       <View style={styles.top}>
         <GeminiBadge />
-        <Text style={styles.skip} onPress={finish} accessibilityRole="button">{t.skip}</Text>
+        <Text style={styles.skip} onPress={finish} accessibilityRole="button" numberOfLines={1}>{t.skip}</Text>
       </View>
 
       <View style={styles.center}>
@@ -74,6 +74,6 @@ const styles = StyleSheet.create({
   quote: { ...type.title, fontSize: 24, lineHeight: 34, color: colors.text, textAlign: 'center' },
   you: { ...type.body, color: colors.muted, textAlign: 'center', marginTop: space(4), fontStyle: 'italic' },
   bottom: { alignItems: 'center', paddingBottom: space(6) },
-  status: { ...type.label, color: colors.primary, marginTop: -space(2), marginBottom: space(4) },
+  status: { ...type.label, color: colors.primary, marginTop: -space(2), marginBottom: space(4), alignSelf: 'stretch', textAlign: 'center', paddingHorizontal: space(5) },
   cta: { alignSelf: 'stretch', marginHorizontal: space(5) },
 });

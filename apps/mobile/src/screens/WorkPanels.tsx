@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { MessageSquareText, Mic, Phone, Siren } from 'lucide-react-native';
 import { api, type CompanyProfile, type Complaint, type MyHr } from '../api';
+import { art } from '../assets';
 import { strings } from '../i18n';
 import { Button, Notice } from '../components/ui';
 import { Empty, Group, Line, Panel, Stats, StatusRow } from '../components/Panel';
@@ -35,7 +36,7 @@ export function HrPanel({ token, lang, onBack, onAsk }: Common) {
   const ded = p ? Object.values(p.deductions).reduce((a, b) => a + b, 0) : 0;
   const a = hr?.attendance_this_month;
   return (
-    <Panel title={t.hrLeave} onBack={onBack} backLabel={t.back} refreshing={refreshing} onRefresh={refresh}
+    <Panel title={t.hrLeave} onBack={onBack} backLabel={t.back} refreshing={refreshing} onRefresh={refresh} art={art.mascotWave}
       footer={<>
         <Button label={t.applyLeave} icon={Mic} onPress={() => onAsk(t.askLeave)} />
         <Button label={t.otherHr} variant="secondary" onPress={() => onAsk(t.askHr)} />
@@ -52,7 +53,7 @@ export function HrPanel({ token, lang, onBack, onAsk }: Common) {
         </Group>
       )}
       {p && (
-        <Group title={`${t.payslip} · ${monthName(p.month)}`} right={<Text style={styles.link} onPress={() => onAsk(t.askSalary)}>{t.sayIt}</Text>}>
+        <Group title={`${t.payslip} · ${monthName(p.month)}`} right={<Text style={styles.link} onPress={() => onAsk(t.askSalary)} numberOfLines={1}>{t.sayIt}</Text>}>
           <Stats items={[{ label: t.gross, value: rupees(p.gross) }, { label: t.deductions, value: rupees(ded) }, { label: t.net, value: rupees(p.net), tone: colors.ok }]} />
           <Line label={`${t.paidOn} ${date(p.paid_on)}`} sub={Object.entries(p.deductions).filter(([, v]) => v > 0).map(([k, v]) => `${k.toUpperCase()} ${rupees(v)}`).join(' · ')} last />
         </Group>
@@ -87,7 +88,7 @@ export function ComplaintsPanel({ token, lang, onBack, onAsk }: Common) {
   const load = useCallback(() => api.complaints(token), [token]);
   const { data, error, refreshing, refresh } = useLoad<Complaint[]>(load);
   return (
-    <Panel title={t.complaints} onBack={onBack} backLabel={t.back} refreshing={refreshing} onRefresh={refresh}
+    <Panel title={t.complaints} onBack={onBack} backLabel={t.back} refreshing={refreshing} onRefresh={refresh} art={data?.length ? art.mascotMic : art.mascotEmpty} video
       footer={<>
         <Button label={t.raiseComplaint} icon={Mic} onPress={() => onAsk(t.askComplaint)} />
         <Button label={t.raiseAnon} variant="secondary" onPress={() => onAsk(t.askComplaintAnon)} />
@@ -138,7 +139,7 @@ export function SosPanel({ token, lang, onBack, onAsk }: Common) {
     try { await api.sos(token, 'SOS from the KamSathi app: worker needs help now'); setState('sent'); } catch { setState('error'); }
   };
   return (
-    <Panel title={t.sosTitle} onBack={onBack} backLabel={t.back}
+    <Panel title={t.sosTitle} onBack={onBack} backLabel={t.back} video
       footer={<>
         <Button label={state === 'sent' ? t.sosAlerted : t.sosAlert} variant="sos" icon={Siren} busy={state === 'sending'} disabled={state === 'sent'} onPress={alert} />
         <Button label={`${t.sosCall} · 2222`} variant="secondary" icon={Phone} onPress={() => Linking.openURL('tel:2222').catch(() => {})} />
@@ -149,6 +150,11 @@ export function SosPanel({ token, lang, onBack, onAsk }: Common) {
         <Line label={`1. ${t.sosStep1}`} />
         <Line label={`2. ${t.sosStep2}`} last />
       </Group>
+      <View style={styles.bigNumber} accessible accessibilityLabel={`${t.sosCall} 2222`}>
+        <Text style={styles.bigDigits}>2222</Text>
+        <Text style={styles.bigLabel}>{t.sosCall}</Text>
+        <Text style={styles.bigSub}>108 · 101</Text>
+      </View>
       {state === 'sent' && <View style={{ marginTop: space(4) }}><Notice tone="ok" text={t.sosAlerted} /></View>}
       {state === 'error' && <View style={{ marginTop: space(4) }}><Notice tone="error" text={t.offline} /></View>}
     </Panel>
@@ -158,4 +164,8 @@ export function SosPanel({ token, lang, onBack, onAsk }: Common) {
 const styles = StyleSheet.create({
   lead: { ...type.body, color: colors.textSoft, marginTop: space(4) },
   link: { ...type.label, color: colors.primary, fontFamily: font.medium },
+  bigNumber: { alignItems: 'center', marginTop: space(10) },
+  bigDigits: { fontFamily: font.semibold, fontSize: 64, lineHeight: 74, letterSpacing: 4, color: colors.danger },
+  bigLabel: { ...type.body, color: colors.textSoft, marginTop: space(1), textAlign: 'center', alignSelf: 'stretch' },
+  bigSub: { ...type.label, color: colors.muted, marginTop: space(1) },
 });

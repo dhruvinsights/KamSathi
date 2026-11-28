@@ -69,7 +69,11 @@ export const gradients = {
 export const radius = { xs: 8, sm: 12, md: 16, lg: 24, xl: 32, pill: 999 };
 export const space = (n: number) => n * 4;
 
-/** DM Sans, loaded in App.tsx. Custom fonts ignore fontWeight on Android, so each weight is its own family. */
+/**
+ * DM Sans, loaded in App.tsx. Custom fonts ignore fontWeight on Android, so each weight is its own family.
+ * Android note: a short label in a container that sizes to its text can be measured a little too narrow
+ * for Indian scripts, dropping the last word. Such labels set numberOfLines={1}.
+ */
 export const font = {
   regular: 'DMSans_400Regular',
   medium: 'DMSans_500Medium',

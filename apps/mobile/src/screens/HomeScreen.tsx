@@ -43,7 +43,7 @@ export function HomeScreen({ worker, recent, session: s, onVoice, onRequests, on
           <Pressable onPress={onSos} accessibilityRole="button" accessibilityLabel={t.sosTitle} hitSlop={8}
             style={({ pressed }) => pressed && { transform: [{ scale: 0.96 }] }}>
             <Gloss tone="glass" radius={radius.pill}>
-              <View style={styles.sos}><Siren size={17} color={colors.danger} strokeWidth={2} /><Text style={styles.sosText}>{t.sos}</Text></View>
+              <View style={styles.sos}><Siren size={17} color={colors.danger} strokeWidth={2} /><Text style={styles.sosText} numberOfLines={1}>{t.sos}</Text></View>
             </Gloss>
           </Pressable>
         </View>
@@ -55,12 +55,12 @@ export function HomeScreen({ worker, recent, session: s, onVoice, onRequests, on
           <Pressable onPress={talk} accessibilityRole="button" accessibilityLabel={t.tapAndSpeak} style={styles.hero}>
             <Orb size={orb} mood={s.active ? (s.phase === 'speaking' ? 'speaking' : 'listening') : 'idle'} level={s.micLevel} />
             <View style={styles.heroLabel}>
-              <Text style={styles.tap}>{t.tapAndSpeak}</Text>
+              <Text style={styles.tap} numberOfLines={1}>{t.tapAndSpeak}</Text>
               <GeminiBadge />
             </View>
           </Pressable>
 
-          <Text style={styles.section}>{t.trySaying}</Text>
+          <Text style={styles.section} numberOfLines={1}>{t.trySaying}</Text>
           <View style={styles.chips}>
             {examples.map((e) => (
               <Pressable key={e} onPress={() => ask(e)} accessibilityRole="button"
@@ -73,14 +73,14 @@ export function HomeScreen({ worker, recent, session: s, onVoice, onRequests, on
           {recent.length > 0 && (
             <>
               <View style={styles.sectionRow}>
-                <Text style={styles.section}>{t.recent}</Text>
-                <Pressable onPress={onRequests} hitSlop={12} accessibilityRole="button"><Text style={styles.seeAll}>{t.seeAll}</Text></Pressable>
+                <Text style={styles.section} numberOfLines={1}>{t.recent}</Text>
+                <Pressable onPress={onRequests} hitSlop={12} accessibilityRole="button"><Text style={styles.seeAll} numberOfLines={1}>{t.seeAll}</Text></Pressable>
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recentRow}>
                 {recent.slice(0, 6).map((r) => (
                   <Pressable key={r.id} onPress={onRequests} style={styles.chip}>
                     <View style={[styles.dot, { backgroundColor: statusColor[r.status] ?? colors.muted }]} />
-                    <Text style={styles.chipText}>{r.id} · {r.machine_name ?? r.machine_id}</Text>
+                    <Text style={styles.chipText} numberOfLines={1}>{r.id} · {r.machine_name ?? r.machine_id}</Text>
                   </Pressable>
                 ))}
               </ScrollView>

@@ -37,9 +37,9 @@ export function RequestsScreen({ token, lang, refreshKey, onBack }: Props) {
   return (
     <ScreenBg>
       <View style={styles.header}>
-        <IconButton icon={ChevronLeft} label={t.back} onPress={onBack} size={44} />
-        <Text style={styles.h1}>{t.requests}</Text>
-        <View style={{ width: 44 }} />
+        <IconButton icon={ChevronLeft} label={t.back} onPress={onBack} size={46} />
+        <Text style={styles.h1} numberOfLines={1}>{t.machineTickets}</Text>
+        <View style={{ width: 46 }} />
       </View>
       {err && <Text style={styles.err}>{err}</Text>}
       <FlatList
@@ -47,6 +47,12 @@ export function RequestsScreen({ token, lang, refreshKey, onBack }: Props) {
         keyExtractor={(x) => x.id}
         contentContainerStyle={{ padding: space(5), gap: space(3), flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.primary} colors={[colors.primary]} />}
+        ListFooterComponent={tickets.length > 0 ? (
+          <View style={styles.footArt} pointerEvents="none">
+            <Image source={art.mascotSuccess} style={styles.footImg} accessibilityElementsHidden />
+          </View>
+        ) : undefined}
+        ListFooterComponentStyle={{ flexGrow: 1 }}
         ListEmptyComponent={!loading ? (
           <View style={{ alignItems: 'center' }}>
             <Image source={art.mascotEmpty} style={{ width: 180, height: 180, marginTop: 40 }} accessibilityElementsHidden />
@@ -102,7 +108,9 @@ export function RequestsScreen({ token, lang, refreshKey, onBack }: Props) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space(5), paddingTop: space(2) },
-  h1: { ...type.heading, color: colors.text, fontFamily: font.medium },
+  h1: { ...type.heading, fontSize: 18, color: colors.text, fontFamily: font.medium, flex: 1, textAlign: 'center' },
+  footArt: { flexGrow: 1, minHeight: 220, alignItems: 'center', justifyContent: 'center' },
+  footImg: { width: 170, height: 170, opacity: 0.3 },
   err: { ...type.label, color: colors.danger, paddingHorizontal: space(5), marginTop: space(2) },
   empty: { ...type.body, color: colors.muted, textAlign: 'center', marginTop: 80, paddingHorizontal: 30 },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space(4), gap: 8 },

@@ -48,7 +48,7 @@ export function SideMenu({ open, onClose, onPick, onSignOut, worker, t, active, 
       <Pressable onPress={() => onPick(id)} accessibilityRole="button" accessibilityState={{ selected: on }}
         style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && { opacity: 0.7 }]}>
         <Icon size={21} color={tint ?? (on ? colors.primary : colors.textSoft)} strokeWidth={1.7} />
-        <Text style={[styles.rowText, on && { color: colors.primary }, tint && { color: tint }]}>{label}</Text>
+        <Text style={[styles.rowText, on && { color: colors.primary }, tint && { color: tint }]} numberOfLines={1}>{label}</Text>
         {!!badges[id] && <View style={styles.badge}><Text style={styles.badgeText}>{badges[id]}</Text></View>}
       </Pressable>
     );
@@ -75,7 +75,7 @@ export function SideMenu({ open, onClose, onPick, onSignOut, worker, t, active, 
           <View style={{ flex: 1 }} />
           <Pressable onPress={onSignOut} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
             <LogOut size={21} color={colors.muted} strokeWidth={1.7} />
-            <Text style={[styles.rowText, { color: colors.muted }]}>{t.logout}</Text>
+            <Text style={[styles.rowText, { color: colors.muted }]} numberOfLines={1}>{t.logout}</Text>
           </Pressable>
         </ScrollView>
       </Animated.View>

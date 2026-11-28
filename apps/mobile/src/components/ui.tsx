@@ -60,7 +60,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, busy, ic
   const content = busy ? <ActivityIndicator color={fg} /> : (
     <View style={styles.btnInner}>
       {Icon && <Icon size={20} color={fg} strokeWidth={1.9} />}
-      <Text style={[styles.btnText, { color: fg }]}>{label}</Text>
+      <Text style={[styles.btnText, { color: fg }]} numberOfLines={1}>{label}</Text>
     </View>
   );
   return (
@@ -80,8 +80,8 @@ export function IconButton({ icon: Icon, onPress, label, size = 48, tone = 'plai
   const fg = tone === 'primary' ? colors.onPrimary : tone === 'danger' ? colors.danger : colors.text;
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} hitSlop={8}
-      style={({ pressed }) => [pressed && { transform: [{ scale: 0.94 }] }, disabled && { opacity: 0.4 }]}>
-      <Gloss tone={tone === 'primary' ? 'indigo' : 'glass'} radius={size / 2}>
+      style={({ pressed }) => [{ width: size, height: size }, pressed && { transform: [{ scale: 0.94 }] }, disabled && { opacity: 0.4 }]}>
+      <Gloss tone={tone === 'primary' ? 'indigo' : 'glass'} radius={size / 2} style={{ width: size, height: size }}>
         <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
           <Icon size={size * 0.4} color={fg} strokeWidth={1.7} />
         </View>
