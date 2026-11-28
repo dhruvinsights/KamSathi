@@ -30,6 +30,7 @@ from kamsathi_agent.ops_client import OpsError
 from kamsathi_agent.prompt import profile_summary
 from kamsathi_agent.safety import EMERGENCY_STEPS, detect_emergency, detect_language
 from kamsathi_agent.tools import ACTION_TOOLS
+from kamsathi_agent.keys import is_retryable, pool as key_pool
 from server.recorder import recorder_for
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -39,8 +40,10 @@ app = FastAPI(title="KamSathi Agent", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 session_service = InMemorySessionService()
-live_runner = Runner(app_name=settings.app_name, agent=build_agent(settings.live_model), session_service=session_service)
-text_runner = Runner(app_name=f"{settings.app_name}-text", agent=build_agent(settings.text_model), session_service=session_service)
+# One runner per Gemini API key, so a session can fail over to the next key on quota or overload.
+live_runners = [Runner(app_name=settings.app_name, agent=build_agent(settings.live_model, k), session_service=session_service) for k in key_pool.keys]
+text_runners = [Runner(app_name=f"{settings.app_name}-text", agent=build_agent(settings.text_model, k), session_service=session_service) for k in key_pool.keys]
+text_runner = text_runners[0]
 
 
 def live_run_config() -> RunConfig:
@@ -93,7 +96,8 @@ def _receipt_from(response: dict[str, Any] | None) -> dict[str, Any] | None:
 
 @app.get("/health")
 async def health() -> dict[str, Any]:
-    return {"ok": True, "service": "kamsathi-agent", "live_model": settings.live_model, "text_model": settings.text_model}
+    return {"ok": True, "service": "kamsathi-agent", "live_model": settings.live_model, "text_model": settings.text_model,
+            "api_keys": key_pool.status()}
 
 
 @app.websocket("/ws/live")
@@ -108,7 +112,7 @@ async def live(ws: WebSocket, token: str, lang: str | None = None) -> None:
 
     worker_id, session_id = await new_session(worker_ctx, settings.app_name, lang)
     state = {"language": lang or worker_ctx["worker"].get("preferred_language"), "emergency_sent": False}
-    queue = LiveRequestQueue()
+    holder = {"queue": LiveRequestQueue()}
     send_lock = asyncio.Lock()
     started = time.monotonic()
     rec = recorder_for(session_id)  # opt-in via KAMSATHI_RECORD_DIR
@@ -125,8 +129,9 @@ async def live(ws: WebSocket, token: str, lang: str | None = None) -> None:
 
     await ops_client.session_event(worker_id, session_id, "session_started", {"language": state["language"]})
     await send_json({"type": "ready", "session_id": session_id, "worker": worker_ctx["worker"], "model": settings.live_model})
+    greeting = types.Content(role="user", parts=[types.Part(text="(The worker just opened KamSathi on the shop floor.)")])
     # Prompt the agent to greet; the worker has just tapped the mic.
-    queue.send_content(types.Content(role="user", parts=[types.Part(text="(The worker just opened KamSathi on the shop floor.)")]))
+    holder["queue"].send_content(greeting)
 
     async def on_user_text(text: str) -> None:
         lang_now = detect_language(text)
@@ -148,7 +153,7 @@ async def live(ws: WebSocket, token: str, lang: str | None = None) -> None:
             if msg.get("bytes"):
                 if rec:
                     rec.mic_audio(msg["bytes"])
-                queue.send_realtime(types.Blob(data=msg["bytes"], mime_type="audio/pcm;rate=16000"))
+                holder["queue"].send_realtime(types.Blob(data=msg["bytes"], mime_type="audio/pcm;rate=16000"))
                 continue
             if not msg.get("text"):
                 continue
@@ -158,55 +163,78 @@ async def live(ws: WebSocket, token: str, lang: str | None = None) -> None:
                 continue
             kind = data.get("type")
             if kind == "audio" and data.get("data"):
-                queue.send_realtime(types.Blob(data=base64.b64decode(data["data"]), mime_type="audio/pcm;rate=16000"))
+                holder["queue"].send_realtime(types.Blob(data=base64.b64decode(data["data"]), mime_type="audio/pcm;rate=16000"))
             elif kind == "text" and data.get("text"):
                 await on_user_text(data["text"])
                 await send_json({"type": "transcript", "role": "user", "text": data["text"], "final": True})
-                queue.send_content(types.Content(role="user", parts=[types.Part(text=data["text"])]))
+                holder["queue"].send_content(types.Content(role="user", parts=[types.Part(text=data["text"])]))
             elif kind == "audio_end":
-                queue.send_audio_stream_end()
+                holder["queue"].send_audio_stream_end()
             elif kind == "end":
                 return
 
     async def downstream() -> None:
-        async for event in live_runner.run_live(
-            user_id=worker_id, session_id=session_id, live_request_queue=queue, run_config=live_run_config()
-        ):
-            if event.error_code:
-                log.warning("live error %s: %s", event.error_code, event.error_message)
-                await send_json({"type": "error", "code": event.error_code, "message": event.error_message or "Live session error"})
-            if event.input_transcription and event.input_transcription.text:
-                final = bool(event.input_transcription.finished)
-                await send_json({"type": "transcript", "role": "user", "text": event.input_transcription.text, "final": final})
-                if final:
-                    await on_user_text(event.input_transcription.text)
-                    if rec:
-                        rec.text("worker", event.input_transcription.text)
-            if rec and event.output_transcription and event.output_transcription.finished and event.output_transcription.text:
-                rec.text("agent", event.output_transcription.text)
-            if event.output_transcription and event.output_transcription.text:
-                await send_json({"type": "transcript", "role": "agent", "text": event.output_transcription.text,
-                                 "final": bool(event.output_transcription.finished)})
-            if event.content and event.content.parts:
-                for part in event.content.parts:
-                    if part.inline_data and (part.inline_data.mime_type or "").startswith("audio/") and part.inline_data.data:
-                        await send_audio(part.inline_data.data)
-                    elif part.function_call:
-                        await send_json({"type": "tool_call", "id": part.function_call.id, "name": part.function_call.name,
-                                         "args": part.function_call.args or {}, "action": part.function_call.name in ACTION_TOOLS})
-                    elif part.function_response:
-                        resp = part.function_response.response or {}
-                        receipt = _receipt_from(resp)
-                        await send_json({"type": "tool_result", "id": part.function_response.id, "name": part.function_response.name,
-                                         "ok": bool(resp.get("ok")), "error": resp.get("error"), "receipt": receipt})
-                        if receipt:
-                            await send_json({"type": "receipt", "receipt": receipt})
-            if event.interrupted:
+        # Try keys in pool order; switch to the next key if this one fails before the session gets going.
+        order = key_pool.order()
+        for attempt, key_index in enumerate(order):
+            got_events = False
+            try:
+                async for event in live_runners[key_index].run_live(
+                    user_id=worker_id, session_id=session_id, live_request_queue=holder["queue"], run_config=live_run_config()
+                ):
+                    got_events = True
+                    if event.error_code and is_retryable(f"{event.error_code} {event.error_message}") and not got_audio["any"]:
+                        raise RuntimeError(f"{event.error_code}: {event.error_message}")
+                    await handle(event)
+                return
+            except Exception as e:  # noqa: BLE001
+                if not is_retryable(e) or attempt == len(order) - 1 or got_audio["any"]:
+                    raise
+                key_pool.cool_down(key_index)
+                log.warning("Gemini key %d unavailable (%s); failing over", key_index + 1, str(e)[:120])
+                holder["queue"].close()
+                holder["queue"] = LiveRequestQueue()
+                holder["queue"].send_content(greeting)
+
+    got_audio = {"any": False}
+
+    async def handle(event) -> None:
+        if event.error_code:
+            log.warning("live error %s: %s", event.error_code, event.error_message)
+            await send_json({"type": "error", "code": event.error_code, "message": event.error_message or "Live session error"})
+        if event.input_transcription and event.input_transcription.text:
+            final = bool(event.input_transcription.finished)
+            await send_json({"type": "transcript", "role": "user", "text": event.input_transcription.text, "final": final})
+            if final:
+                await on_user_text(event.input_transcription.text)
                 if rec:
-                    rec.interrupted()
-                await send_json({"type": "interrupted"})
-            if event.turn_complete:
-                await send_json({"type": "turn_complete"})
+                    rec.text("worker", event.input_transcription.text)
+        if rec and event.output_transcription and event.output_transcription.finished and event.output_transcription.text:
+            rec.text("agent", event.output_transcription.text)
+        if event.output_transcription and event.output_transcription.text:
+            await send_json({"type": "transcript", "role": "agent", "text": event.output_transcription.text,
+                             "final": bool(event.output_transcription.finished)})
+        if event.content and event.content.parts:
+            for part in event.content.parts:
+                if part.inline_data and (part.inline_data.mime_type or "").startswith("audio/") and part.inline_data.data:
+                    got_audio["any"] = True
+                    await send_audio(part.inline_data.data)
+                elif part.function_call:
+                    await send_json({"type": "tool_call", "id": part.function_call.id, "name": part.function_call.name,
+                                     "args": part.function_call.args or {}, "action": part.function_call.name in ACTION_TOOLS})
+                elif part.function_response:
+                    resp = part.function_response.response or {}
+                    receipt = _receipt_from(resp)
+                    await send_json({"type": "tool_result", "id": part.function_response.id, "name": part.function_response.name,
+                                     "ok": bool(resp.get("ok")), "error": resp.get("error"), "receipt": receipt})
+                    if receipt:
+                        await send_json({"type": "receipt", "receipt": receipt})
+        if event.interrupted:
+            if rec:
+                rec.interrupted()
+            await send_json({"type": "interrupted"})
+        if event.turn_complete:
+            await send_json({"type": "turn_complete"})
 
     up = asyncio.create_task(upstream(), name="upstream")
     down = asyncio.create_task(downstream(), name="downstream")
@@ -218,7 +246,7 @@ async def live(ws: WebSocket, token: str, lang: str | None = None) -> None:
                 with contextlib.suppress(Exception):
                     await send_json({"type": "error", "code": "session_failed", "message": "Voice session ended unexpectedly. Please tap the mic to reconnect."})
     finally:
-        queue.close()
+        holder["queue"].close()
         for t in (up, down):
             t.cancel()
             with contextlib.suppress(BaseException):
