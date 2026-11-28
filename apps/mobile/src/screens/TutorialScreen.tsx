@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { art } from '../assets';
-import { Sparkles } from 'lucide-react-native';
+import { GeminiBadge } from '../components/GeminiBadge';
 import { strings } from '../i18n';
 import { useLiveSession } from '../hooks/useLiveSession';
 import { Button, ScreenBg } from '../components/ui';
@@ -30,7 +30,7 @@ export function TutorialScreen({ token, worker, lang, onDone }: { token: string;
     <ScreenBg>
       <VideoBackdrop fade={0.5} />
       <View style={styles.top}>
-        <View style={styles.badge}><Sparkles size={14} color={colors.primary} /><Text style={styles.badgeText}>{t.poweredBy}</Text></View>
+        <GeminiBadge />
         <Text style={styles.skip} onPress={finish} accessibilityRole="button">{t.skip}</Text>
       </View>
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Globe, Mic, Send, Sparkles } from 'lucide-react-native';
+import { Globe, Mic, Send } from 'lucide-react-native';
+import { GeminiBadge } from '../components/GeminiBadge';
 import { languageLabel, strings } from '../i18n';
 import { Avatar, IconButton, ScreenBg } from '../components/ui';
 import { VideoBackdrop } from '../components/VideoBackdrop';
@@ -47,10 +48,7 @@ export function HomeScreen({ worker, machine, shift, recent, session: s, onVoice
                 <Globe size={16} color={colors.primary} strokeWidth={2} />
                 <Text style={styles.pillText}>{languageLabel[s.language]}</Text>
               </Pressable>
-              <View style={[styles.pill, styles.gemini, shadows.card]}>
-                <Sparkles size={16} color={colors.g2} strokeWidth={2} />
-                <Text style={[styles.pillText, { color: colors.g2 }]}>{t.poweredBy}</Text>
-              </View>
+              <GeminiBadge />
             </View>
           </View>
 
@@ -107,7 +105,7 @@ export function HomeScreen({ worker, machine, shift, recent, session: s, onVoice
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: space(5), paddingTop: space(2), paddingBottom: space(4) },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerRight: { flexDirection: 'row', gap: space(2) },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, paddingHorizontal: 12, height: 40, borderRadius: radius.pill },
   gemini: { backgroundColor: '#F4EEFB' },
   pillText: { ...type.label, color: colors.primary, fontWeight: '600' },

@@ -47,5 +47,5 @@ export function Orb({ size, mood = 'idle', level = 0 }: Props) {
 }
 
 const styles = StyleSheet.create({
-  glow: { position: 'absolute', shadowColor: '#6F8DF7', shadowOpacity: 0.6, shadowRadius: 40, shadowOffset: { width: 0, height: 0 }, transform: [{ scale: 0.8 }] },
+  glow: { position: 'absolute', shadowColor: '#8B73D0', shadowOpacity: 0.6, shadowRadius: 40, shadowOffset: { width: 0, height: 0 }, transform: [{ scale: 0.8 }] },
 });

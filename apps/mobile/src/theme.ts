@@ -1,34 +1,32 @@
 import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
 /**
- * Light theme in the spirit of Google's Gemini app: near-white canvas, white cards,
- * Google blue for actions and a blue → violet → rose gradient for anything "AI".
- * Every screen reads from here; no literal colors in screens.
+ * Flat, professional light theme: warm grey canvas, white glass surfaces, burnt orange for actions
+ * and purple for anything "AI". No colour gradients. Every screen reads from here.
  */
 export const colors = {
-  bg: '#F8FAFD',
-  bgTint: '#EAF1FD',
+  bg: '#F6F4F1',
+  bgTint: '#EFEBE6',
   surface: '#FFFFFF',
-  surfaceAlt: '#F0F4F9',
-  surfaceHi: '#F0F4F9',
-  border: '#E3E8EF',
-  borderStrong: '#C4CBD6',
-  text: '#1F1F1F',
-  textSoft: '#444746',
-  muted: '#747775',
-  placeholder: '#9AA0A6',
+  surfaceAlt: '#EFEBE6',
+  surfaceHi: '#EFEBE6',
+  border: '#E6E1DB',
+  borderStrong: '#C9C2BA',
+  text: '#26221F',
+  textSoft: '#4A433D',
+  muted: '#756D65',
+  placeholder: '#A39B93',
 
-  primary: '#0B57D0',
-  primaryPressed: '#0842A0',
-  primarySoft: '#D3E3FD',
+  primary: '#C94A14',
+  primaryPressed: '#A63C0E',
+  primarySoft: '#FADFD0',
   onPrimary: '#FFFFFF',
 
-  // Gemini-style gradient stops.
-  g1: '#4285F4',
-  g2: '#9B72CB',
-  g3: '#D96570',
+  // Accent stops (old names kept so existing components keep working).
+  g1: '#C94A14', // orange
+  g2: '#6B4FBB', // purple
+  g3: '#54399C', // deep purple
 
-  // Google brand accents (used sparingly).
   gBlue: '#4285F4',
   gRed: '#EA4335',
   gYellow: '#FBBC04',
@@ -42,17 +40,19 @@ export const colors = {
   dangerBg: '#FCE8E6',
 
   // Legacy aliases still read by older components.
-  accent: '#0B57D0',
+  accent: '#C94A14',
   accentInk: '#FFFFFF',
-  agent: '#9B72CB',
-  overlay: 'rgba(31,31,31,0.32)',
+  agent: '#6B4FBB',
+  overlay: 'rgba(38,34,31,0.32)',
 };
 
+// Every stop is the same colour, so <LinearGradient> call sites render flat.
+const flat = (c: string) => [c, c] as const;
 export const gradients = {
-  gemini: [colors.g1, colors.g2, colors.g3] as const,
-  geminiSoft: ['#DCE7FD', '#ECE3F7', '#F9E3E6'] as const,
-  screen: ['#EAF1FD', '#F8FAFD', '#F8FAFD'] as const,
-  primary: ['#1A73E8', '#0B57D0'] as const,
+  gemini: flat(colors.g2),
+  geminiSoft: flat('#E9E3F7'),
+  screen: [colors.bg, colors.bg, colors.bg] as const,
+  primary: flat(colors.primary),
 };
 
 export const radius = { xs: 8, sm: 12, md: 16, lg: 24, xl: 32, pill: 999 };
@@ -71,7 +71,7 @@ export const type = {
 
 const shadow = (y: number, blur: number, opacity: number, elevation: number): ViewStyle =>
   Platform.select({
-    ios: { shadowColor: '#3C4A6B', shadowOpacity: opacity, shadowRadius: blur, shadowOffset: { width: 0, height: y } },
+    ios: { shadowColor: '#4A3F36', shadowOpacity: opacity, shadowRadius: blur, shadowOffset: { width: 0, height: y } },
     default: { elevation },
   }) as ViewStyle;
 

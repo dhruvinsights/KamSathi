@@ -10,7 +10,7 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   icon: './assets/art/app-icon.png',
   userInterfaceStyle: 'light',
-  backgroundColor: '#F8FAFD',
+  backgroundColor: '#F6F4F1',
   ios: {
     bundleIdentifier: 'com.dhruvinsights.kamsathi',
     appleTeamId: process.env.APPLE_TEAM_ID,
@@ -33,7 +33,7 @@ const config: ExpoConfig = {
     permissions: ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'],
   },
   plugins: [
-    ['expo-splash-screen', { image: './assets/art/mascot.png', imageWidth: 180, resizeMode: 'contain', backgroundColor: '#F8FAFD' }],
+    ['expo-splash-screen', { image: './assets/art/mascot.png', imageWidth: 180, resizeMode: 'contain', backgroundColor: '#F6F4F1' }],
     'expo-secure-store',
     [
       'react-native-audio-api',
