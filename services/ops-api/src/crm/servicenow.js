@@ -5,6 +5,8 @@
  * no customisation of the instance is needed. Auth: OAuth client credentials or basic auth
  * (personal developer instances).
  */
+import { servicenowOperations } from './operations.js';
+
 const URGENCY = { critical: '1', high: '1', medium: '2', low: '3' };
 const IMPACT = { critical: '1', high: '2', medium: '2', low: '3' };
 // Incident state: 1 New, 2 In Progress, 3 On Hold, 6 Resolved, 7 Closed, 8 Canceled
@@ -88,6 +90,7 @@ export function createServiceNowProvider(cfg, fetchImpl = globalThis.fetch) {
   }
 
   return {
+    ops: servicenowOperations(call),
     name: 'servicenow',
     label: 'ServiceNow Incident',
     configured: cfg.configured,

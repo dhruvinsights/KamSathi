@@ -229,6 +229,127 @@ async def notify_supervisor(
         return _fail(e)
 
 
+
+# ---------- CRM (Salesforce or ServiceNow, whichever the company chose) ----------
+
+def _crm_fail(e: OpsError) -> dict[str, Any]:
+    if e.code == "crm_not_connected":
+        return {"ok": False, "error": e.code, "instruction": "Tell the worker that no CRM is connected for their company yet."}
+    return _fail(e)
+
+
+async def crm_search(query: str, tool_context: ToolContext, record_types: str = "") -> dict[str, Any]:
+    """Searches the company's CRM for customers, contacts, deals, cases or machines by name or keyword.
+
+    Args:
+      query: A name or keyword, e.g. "Sahyadri", "Neha", "seal strength".
+      record_types: Optional comma list to narrow: Account, Contact, Opportunity, Case, Asset.
+
+    Speak the top one or two results only (name, status, amount if any). Contacts include phone and email.
+    """
+    try:
+        params = {"q": query}
+        if record_types.strip():
+            params["types"] = record_types.replace(" ", "")
+        return {"ok": True, **await ops_client.call("GET", "/v1/crm/search", params=params, **_ctx(tool_context))}
+    except OpsError as e:
+        return _crm_fail(e)
+
+
+async def crm_account_overview(account_name: str, tool_context: ToolContext) -> dict[str, Any]:
+    """Everything about one customer or company: key contacts, deals and open cases.
+
+    Args:
+      account_name: Customer or company name as the user said it, e.g. "Deccan Dairy".
+    """
+    try:
+        return {"ok": True, **await ops_client.call("GET", "/v1/crm/overview", params={"account": account_name}, **_ctx(tool_context))}
+    except OpsError as e:
+        return _crm_fail(e)
+
+
+async def crm_list(kind: str, tool_context: ToolContext) -> dict[str, Any]:
+    """Lists CRM records.
+
+    Args:
+      kind: "pipeline" (open deals), "won" (won deals), "open_cases", "machines" or "tasks" (open follow-ups).
+
+    Summarise: count, then the two or three most important items.
+    """
+    try:
+        return {"ok": True, **await ops_client.call("GET", "/v1/crm/list", params={"kind": kind}, **_ctx(tool_context))}
+    except OpsError as e:
+        return _crm_fail(e)
+
+
+async def crm_create_record(record_type: str, subject: str, description: str, worker_confirmed: bool,
+                            tool_context: ToolContext, priority: str = "", due_date: str = "") -> dict[str, Any]:
+    """Creates a CRM record: a customer Case (complaint or request) or a Task (follow-up / reminder).
+
+    Read back the subject first and get a clear yes; call with worker_confirmed=true only after that.
+
+    Args:
+      record_type: "Case" or "Task" (Salesforce) or "incident" (ServiceNow).
+      subject: Short title in English.
+      description: Details in the user's words.
+      worker_confirmed: True only after an explicit yes.
+      priority: For a Case: High, Medium or Low.
+      due_date: For a Task: YYYY-MM-DD.
+    """
+    if record_type == "incident":
+        fields: dict[str, Any] = {"short_description": subject, "description": description}
+    else:
+        fields = {"Subject": subject, "Description": description}
+        if record_type == "Case" and priority:
+            fields["Priority"] = priority.capitalize()
+        if record_type == "Task" and due_date:
+            fields["ActivityDate"] = due_date
+    try:
+        data = await ops_client.call("POST", "/v1/crm/records", body={"type": record_type, "fields": fields, "worker_confirmed": worker_confirmed}, **_ctx(tool_context))
+        return {"ok": True, "receipt": data["receipt"]}
+    except OpsError as e:
+        return _crm_fail(e)
+
+
+async def crm_update_record(record_type: str, record_id: str, field: str, value: str, worker_confirmed: bool,
+                            tool_context: ToolContext) -> dict[str, Any]:
+    """Changes one field on a CRM record, e.g. moves a deal stage or closes a case. Supervisors only.
+
+    Get the record_id from crm_search or crm_list first. Read back "<record> <field> -> <value>" and get a yes.
+
+    Args:
+      record_type: "Opportunity", "Case", "Task" or "incident".
+      record_id: The id returned by search or list.
+      field: Opportunity: StageName (Qualify, Meet & Present, Propose, Negotiate, Closed Won, Closed Lost), NextStep, CloseDate.
+        Case: Status (New, Working, Escalated, Closed), Priority. ServiceNow incident: state, urgency.
+      value: The new value.
+      worker_confirmed: True only after an explicit yes.
+    """
+    try:
+        data = await ops_client.call("PATCH", f"/v1/crm/records/{record_type}/{record_id}",
+                                     body={"fields": {field: value}, "worker_confirmed": worker_confirmed}, **_ctx(tool_context))
+        return {"ok": True, "receipt": data["receipt"]}
+    except OpsError as e:
+        return _crm_fail(e)
+
+
+async def crm_add_note(record_type: str, record_id: str, text: str, worker_confirmed: bool, tool_context: ToolContext) -> dict[str, Any]:
+    """Saves a spoken note on a CRM record (customer, contact, deal, case or machine).
+
+    Args:
+      record_type: Account, Contact, Opportunity, Case, Asset or incident.
+      record_id: From crm_search / crm_list.
+      text: The note, in the user's words.
+      worker_confirmed: True after the user agreed to save it.
+    """
+    try:
+        data = await ops_client.call("POST", "/v1/crm/notes", body={"target": {"type": record_type, "id": record_id}, "text": text,
+                                                                    "worker_confirmed": worker_confirmed}, **_ctx(tool_context))
+        return {"ok": True, "receipt": data["receipt"]}
+    except OpsError as e:
+        return _crm_fail(e)
+
+
 def _blocking(fn) -> FunctionTool:
     # Actions must finish before the model speaks again, so it can never claim an unconfirmed result.
     tool = FunctionTool(fn)
@@ -236,7 +357,8 @@ def _blocking(fn) -> FunctionTool:
     return tool
 
 
-ACTION_TOOLS = {"create_maintenance_ticket", "request_machine_reassignment", "notify_supervisor"}
+ACTION_TOOLS = {"create_maintenance_ticket", "request_machine_reassignment", "notify_supervisor",
+                "crm_create_record", "crm_update_record", "crm_add_note"}
 
 ALL_TOOLS = [
     _blocking(get_worker_context),
@@ -247,4 +369,10 @@ ALL_TOOLS = [
     _blocking(get_ticket_status),
     _blocking(request_machine_reassignment),
     _blocking(notify_supervisor),
+    _blocking(crm_search),
+    _blocking(crm_account_overview),
+    _blocking(crm_list),
+    _blocking(crm_create_record),
+    _blocking(crm_update_record),
+    _blocking(crm_add_note),
 ]

@@ -148,3 +148,14 @@ test('signup: pending until a supervisor approves, then the worker can sign in',
   assert.equal(ok.body.worker.supervisor_id, 'S-201');
   assert.equal(ok.body.worker.preferred_language, 'hinglish');
 });
+
+test('voice CRM: no CRM connected gives a clear answer; operators cannot see deals; writes need a yes', async () => {
+  const sup = { 'x-service-key': 'test-key', 'x-worker-id': 'S-201', 'x-session-id': 'sess-test' };
+  const s = await call('GET', '/v1/crm/search?q=Sahyadri', { headers: sup });
+  assert.equal(s.status, 409);
+  assert.equal(s.body.error, 'crm_not_connected');
+  assert.equal((await call('GET', '/v1/crm/overview?account=Deccan', { headers: asAgent('W-101') })).status, 403);
+  assert.equal((await call('GET', '/v1/crm/list?kind=pipeline', { headers: asAgent('W-101') })).status, 403);
+  const w = await call('POST', '/v1/crm/records', { headers: { ...sup, 'content-type': 'application/json' }, body: { type: 'Case', fields: { Subject: 'x' } } });
+  assert.equal(w.body.error, 'confirmation_required');
+});

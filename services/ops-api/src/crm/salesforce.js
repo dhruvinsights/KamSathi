@@ -4,6 +4,8 @@
  * Upsert by the external id Case.KamSathi_Ticket_Id__c (idempotent). Auth: OAuth 2.0 client
  * credentials (External Client App) or a session token for local development.
  */
+import { salesforceOperations } from './operations.js';
+
 const API = 'v62.0';
 const PRIORITY = { critical: 'High', high: 'High', medium: 'Medium', low: 'Low' };
 const TO_CASE_STATUS = { open: 'New', assigned: 'New', in_progress: 'Working', resolved: 'Closed', closed: 'Closed' };
@@ -53,6 +55,7 @@ export function createSalesforceProvider(cfg, fetchImpl = globalThis.fetch) {
   }
 
   return {
+    ops: salesforceOperations(call),
     name: 'salesforce',
     label: 'Salesforce Case',
     configured: cfg.configured,

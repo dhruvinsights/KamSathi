@@ -104,5 +104,16 @@ export function createCrm({ store, env = process.env, fetchImpl = globalThis.fet
     }
   }
 
-  return { syncTicket, pullStatus, health, describe, providers: Object.keys(providers) };
+  /** Runs a CRM operation (search, overview, list, create, update, note) for the company's provider. */
+  async function operate(company, op, ...args) {
+    const p = company && provider(company.id, company.crm_provider);
+    if (!p?.configured || !p.ops?.[op]) {
+      const e = new Error(company?.crm_provider === 'none' || !company ? 'No CRM is connected for this company' : `${p?.label ?? 'CRM'} is not set up on this server`);
+      e.code = 'crm_not_connected';
+      throw e;
+    }
+    return { provider: p.name, label: p.label, result: await p.ops[op](...args) };
+  }
+
+  return { syncTicket, pullStatus, health, describe, operate, providers: Object.keys(providers) };
 }

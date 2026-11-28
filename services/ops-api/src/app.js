@@ -4,6 +4,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { createDomain, DomainError, shape } from './domain.js';
 import { createCrm, storeLinkStore } from './crm/index.js';
+import { WRITABLE } from './crm/operations.js';
 import { firebaseAuth, looksLikeJwt } from './auth/firebase.js';
 import { hashPin, verifyPin } from './auth/pin.js';
 import { createPolicyIndex } from './policies.js';
@@ -226,6 +227,69 @@ export function createApp({ store, config }) {
     await store.update('companies', company.id, { crm_provider: provider });
     return { receipt: { action: 'crm_provider_changed', provider }, ...(await crm.health({ ...company, crm_provider: provider })) };
   }));
+
+  // ---------- voice CRM: search, overview, lists, create, update, notes ----------
+  const OPERATOR_TYPES = ['Case', 'Asset', 'incident'];
+  const crmCall = async (req, op, ...args) => {
+    try {
+      return await crm.operate(await companyOf(req.actor.id), op, ...args);
+    } catch (e) {
+      if (e.code === 'crm_not_connected') throw new DomainError(409, 'crm_not_connected', e.message);
+      throw new DomainError(502, 'crm_error', `The CRM did not accept the request: ${String(e.message ?? e).slice(0, 160)}`);
+    }
+  };
+  const needConfirm = (req) => {
+    if (req.body?.worker_confirmed !== true) throw new DomainError(409, 'confirmation_required', 'Read the change back and get an explicit yes before writing to the CRM.');
+  };
+  const checkWritable = (provider, type, fields) => {
+    const allowed = WRITABLE[provider]?.[type];
+    if (!allowed) throw new DomainError(403, 'forbidden', `${type} records cannot be changed by voice`);
+    const bad = Object.keys(fields ?? {}).filter((f) => !allowed.includes(f));
+    if (bad.length) throw new DomainError(403, 'forbidden', `Fields not allowed by voice: ${bad.join(', ')}`);
+  };
+
+  v1.get('/crm/search', act('crm_search', async (req) => {
+    const q = String(req.query.q ?? '').trim();
+    if (q.length < 2) throw new DomainError(400, 'invalid_input', 'Say what to look for');
+    let types = req.query.types ? String(req.query.types).split(',') : undefined;
+    if (req.actor.role === 'operator') types = (types ?? OPERATOR_TYPES).filter((t) => OPERATOR_TYPES.includes(t));
+    const r = await crmCall(req, 'search', q, types);
+    return { crm: r.label, results: r.result };
+  }));
+  v1.get('/crm/overview', requireRole('supervisor', 'technician'), act('crm_account_overview', async (req) => {
+    const r = await crmCall(req, 'overview', String(req.query.account ?? ''));
+    if (!r.result) throw new DomainError(404, 'not_found', `No customer or company called "${req.query.account}"`);
+    return { crm: r.label, ...r.result };
+  }));
+  v1.get('/crm/list', act('crm_list', async (req) => {
+    const kind = String(req.query.kind ?? '');
+    if (req.actor.role === 'operator' && !['open_cases', 'machines'].includes(kind)) throw new DomainError(403, 'forbidden', 'This list is for supervisors');
+    const r = await crmCall(req, 'list', kind);
+    return { crm: r.label, kind, results: r.result };
+  }));
+  v1.post('/crm/records', act('crm_create_record', async (req) => {
+    needConfirm(req);
+    const { type, fields } = req.body ?? {};
+    const company = await companyOf(req.actor.id);
+    checkWritable(company?.crm_provider, type, fields);
+    const r = await crmCall(req, 'create', type, { ...fields, ...(type === 'Case' ? { Origin: 'Voice' } : {}) });
+    return { receipt: { action: 'crm_record_created', crm: r.label, type, id: r.result.id, number: r.result.number ?? null, worker_confirmed: true, status: 'created' } };
+  }, { status: 201 }));
+  v1.patch('/crm/records/:type/:id', requireRole('supervisor', 'technician'), act('crm_update_record', async (req) => {
+    needConfirm(req);
+    const company = await companyOf(req.actor.id);
+    checkWritable(company?.crm_provider, req.params.type, req.body?.fields);
+    const r = await crmCall(req, 'update', req.params.type, req.params.id, req.body.fields);
+    return { receipt: { action: 'crm_record_updated', crm: r.label, type: req.params.type, id: req.params.id, changes: req.body.fields, worker_confirmed: true, status: 'updated' } };
+  }));
+  v1.post('/crm/notes', act('crm_add_note', async (req) => {
+    needConfirm(req);
+    const { target, text } = req.body ?? {};
+    if (!target?.id || !String(text ?? '').trim()) throw new DomainError(400, 'invalid_input', 'A record and the note text are required');
+    if (req.actor.role === 'operator' && !OPERATOR_TYPES.includes(target.type)) throw new DomainError(403, 'forbidden', 'Workers can add notes to cases and machines only');
+    const r = await crmCall(req, 'note', target, `${String(text).slice(0, 2000)}\n(by ${req.actor.name} via KamSathi voice)`);
+    return { receipt: { action: 'crm_note_added', crm: r.label, on: target.type, id: r.result.id, worker_confirmed: true, status: 'saved' } };
+  }, { status: 201 }));
 
   v1.post('/reassignments', act('request_machine_reassignment', (req) => domain.requestReassignment(req.actor.id, {
     ...req.body,
