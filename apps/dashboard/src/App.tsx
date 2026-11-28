@@ -202,8 +202,8 @@ function Overview({ d, open, pendingCount, machineName, workerName, go, onSchedu
           <div className="card-head"><h3>Needs attention</h3><button className="link" onClick={() => go('tickets')}>All tickets →</button></div>
           {urgent.length === 0 && pendingCount === 0 && <p className="muted">All clear. Nothing urgent right now.</p>}
           {pendingCount > 0 && <button className="attention" onClick={() => go('approvals')}><b>{pendingCount}</b> waiting for your approval</button>}
-          {d.hr.some((r) => r.status === 'pending') && <button className="attention" onClick={() => go('hr')}><b>{d.hr.filter((r) => r.status === 'pending').length}</b> HR requests to decide</button>}
-          {d.complaints.some((c) => c.status === 'submitted') && <button className="attention" onClick={() => go('complaints')}><b>{d.complaints.filter((c) => c.status === 'submitted').length}</b> new complaints</button>}
+          {d.hr.some((r) => r.status === 'pending') && <button className="attention" onClick={() => go('hr')}><b>{d.hr.filter((r) => r.status === 'pending').length}</b> HR request{d.hr.filter((r) => r.status === 'pending').length === 1 ? '' : 's'} to decide</button>}
+          {d.complaints.some((c) => c.status === 'submitted') && <button className="attention" onClick={() => go('complaints')}><b>{d.complaints.filter((c) => c.status === 'submitted').length}</b> new complaint{d.complaints.filter((c) => c.status === 'submitted').length === 1 ? '' : 's'}</button>}
           {urgent.map((t) => <TicketCard key={t.id} t={t} flash={d.flash === t.id} machineName={machineName} workerName={workerName} onSchedule={onSchedule} onAdvance={onAdvance} />)}
         </section>
         <section className="card">
