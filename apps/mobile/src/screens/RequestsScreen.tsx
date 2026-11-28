@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, Image } from 'react-native';
+import { art } from '../assets';
 import { ChevronLeft } from 'lucide-react-native';
 import { api } from '../api';
 import { strings } from '../i18n';
@@ -46,7 +47,12 @@ export function RequestsScreen({ token, lang, refreshKey, onBack }: Props) {
         keyExtractor={(x) => x.id}
         contentContainerStyle={{ padding: space(5), gap: space(3), flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.primary} colors={[colors.primary]} />}
-        ListEmptyComponent={!loading ? <Text style={styles.empty}>{t.noRequests}</Text> : undefined}
+        ListEmptyComponent={!loading ? (
+          <View style={{ alignItems: 'center' }}>
+            <Image source={art.mascotEmpty} style={{ width: 180, height: 180, marginTop: 40 }} accessibilityElementsHidden />
+            <Text style={[styles.empty, { marginTop: 8 }]}>{t.noRequests}</Text>
+          </View>
+        ) : undefined}
         renderItem={({ item }) => (
           <Pressable style={({ pressed }) => [styles.card, shadows.card, pressed && { opacity: 0.9 }]} onPress={() => openTicket(item.id)}>
             <View style={styles.row}>

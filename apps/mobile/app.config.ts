@@ -8,7 +8,7 @@ const config: ExpoConfig = {
   scheme: 'kamsathi',
   version: '0.1.0',
   orientation: 'portrait',
-  icon: './assets/icon.png',
+  icon: './assets/art/app-icon.png',
   userInterfaceStyle: 'light',
   backgroundColor: '#F8FAFD',
   ios: {
@@ -25,15 +25,15 @@ const config: ExpoConfig = {
   android: {
     package: 'com.dhruvinsights.kamsathi',
     adaptiveIcon: {
-      foregroundImage: './assets/android-icon-foreground.png',
+      foregroundImage: './assets/art/adaptive-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
-      backgroundColor: '#EAF1FD',
+      backgroundColor: '#8E7CA3',
     },
     permissions: ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'],
   },
   plugins: [
-    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 140, resizeMode: 'contain', backgroundColor: '#F8FAFD' }],
+    ['expo-splash-screen', { image: './assets/art/mascot.png', imageWidth: 180, resizeMode: 'contain', backgroundColor: '#F8FAFD' }],
     'expo-secure-store',
     [
       'react-native-audio-api',

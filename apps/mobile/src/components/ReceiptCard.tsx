@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { art } from '../assets';
 import { colors, priorityColor, radius, statusColor } from '../theme';
 import { strings } from '../i18n';
 import type { Lang, Receipt } from '../types';
@@ -18,7 +19,7 @@ export function ReceiptCard({ receipt: r, lang, compact }: { receipt: Receipt; l
   return (
     <View style={[styles.card, compact && { padding: 14 }]} accessible accessibilityLabel={`${titleFor(r, s)} ${ref}`}>
       <View style={styles.head}>
-        <View style={styles.check}><Text style={styles.checkMark}>✓</Text></View>
+        <Image source={art.mascotSuccess} style={styles.mascot} accessibilityElementsHidden />
         <Text style={styles.title} numberOfLines={2}>{titleFor(r, s)}</Text>
       </View>
       {!!ref && <Text style={[styles.ref, compact && { fontSize: 30 }]} selectable>{ref}</Text>}
@@ -55,6 +56,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   check: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.ok, alignItems: 'center', justifyContent: 'center' },
   checkMark: { color: colors.onPrimary, fontWeight: '900', fontSize: 15 },
+  mascot: { width: 44, height: 44, marginLeft: -6 },
   title: { color: colors.text, fontSize: 16, fontWeight: '600', flex: 1 },
   ref: { color: colors.primary, fontSize: 38, fontWeight: '700', letterSpacing: 1.5, marginTop: 10, fontVariant: ['tabular-nums'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },

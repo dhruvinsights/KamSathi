@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { art } from '../assets';
 import { Check } from 'lucide-react-native';
 import { LANGUAGES, strings } from '../i18n';
 import { Button, ScreenBg } from '../components/ui';
@@ -15,6 +16,7 @@ export function LanguageScreen({ initial = 'hi', onDone }: { initial?: Lang; onD
     <ScreenBg>
       <VideoBackdrop height="45%" fade={0.75} />
       <ScrollView contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false}>
+        <Image source={art.mascotLanguages} style={{ width: 150, height: 150, alignSelf: 'center', marginBottom: 8 }} accessibilityElementsHidden />
         <Text style={styles.title}>{t.chooseLanguage}</Text>
         {lang !== 'en' && <Text style={styles.titleEn}>Choose your language</Text>}
         <Text style={styles.sub}>{t.chooseLanguageSub}</Text>
@@ -41,7 +43,7 @@ export function LanguageScreen({ initial = 'hi', onDone }: { initial?: Lang; onD
 }
 
 const styles = StyleSheet.create({
-  wrap: { padding: space(5), paddingTop: space(16), paddingBottom: space(8) },
+  wrap: { padding: space(5), paddingTop: space(8), paddingBottom: space(8) },
   title: { ...type.display, color: colors.text },
   titleEn: { ...type.heading, color: colors.textSoft, marginTop: space(1) },
   sub: { ...type.body, color: colors.muted, marginTop: space(3), marginBottom: space(6) },

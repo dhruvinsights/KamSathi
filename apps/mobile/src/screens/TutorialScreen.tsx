@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { art } from '../assets';
 import { Sparkles } from 'lucide-react-native';
 import { strings } from '../i18n';
 import { useLiveSession } from '../hooks/useLiveSession';
@@ -36,11 +37,13 @@ export function TutorialScreen({ token, worker, lang, onDone }: { token: string;
       <View style={styles.center}>
         {!tour.active && tour.messages.length === 0 ? (
           <>
+            <Image source={art.mascotWave} style={styles.art} accessibilityElementsHidden />
             <Text style={styles.title}>{t.tourTitle}</Text>
             <Text style={styles.sub}>{t.tourSub}</Text>
           </>
         ) : (
           <>
+            <Image source={art.mascotMic} style={[styles.art, { width: 130, height: 130 }]} accessibilityElementsHidden />
             <Text style={styles.quote} accessibilityLiveRegion="polite">{lastAgent?.text?.trim() || '…'}</Text>
             {!!lastUser && <Text style={styles.you}>“{lastUser.text.trim()}”</Text>}
           </>
@@ -67,6 +70,7 @@ const styles = StyleSheet.create({
   badgeText: { ...type.caption, color: colors.primary, fontWeight: '600' },
   skip: { ...type.bodyStrong, color: colors.textSoft, padding: space(2) },
   center: { flex: 1, justifyContent: 'center', paddingHorizontal: space(7) },
+  art: { width: 180, height: 180, alignSelf: 'center', marginBottom: space(4) },
   title: { ...type.display, color: colors.text, textAlign: 'center' },
   sub: { ...type.body, color: colors.textSoft, textAlign: 'center', marginTop: space(3) },
   quote: { ...type.title, fontSize: 24, lineHeight: 34, color: colors.text, textAlign: 'center' },
