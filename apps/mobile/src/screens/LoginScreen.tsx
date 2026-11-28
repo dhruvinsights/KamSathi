@@ -52,7 +52,7 @@ export function LoginScreen({ onSignedIn, onSignUp, onBack, initialId = '' }: Pr
   };
 
   return (
-    <ScreenBg>
+    <ScreenBg underStatusBar>
       <VideoBackdrop />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">

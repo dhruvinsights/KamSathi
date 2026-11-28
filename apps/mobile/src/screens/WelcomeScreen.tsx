@@ -11,7 +11,7 @@ export function WelcomeScreen({ onSignUp, onSignIn }: { onSignUp: () => void; on
   const { width } = useWindowDimensions();
   const orb = width * 1.05;
   return (
-    <ScreenBg>
+    <ScreenBg underStatusBar>
       <VideoBackdrop />
       <View style={[styles.orb, { width: orb * 1.35, height: orb * 1.35, left: -orb * 0.42, top: -orb * 0.5 }]}>
         <Orb size={orb} mood="idle" />

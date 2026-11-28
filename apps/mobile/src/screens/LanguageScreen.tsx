@@ -13,7 +13,7 @@ export function LanguageScreen({ initial = 'hi', onDone }: { initial?: Lang; onD
   const [lang, setLang] = useState<Lang>(initial);
   const t = strings(lang);
   return (
-    <ScreenBg>
+    <ScreenBg underStatusBar>
       <VideoBackdrop height="45%" fade={0.75} />
       <ScrollView contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false}>
         <Image source={art.mascotLanguages} style={{ width: 150, height: 150, alignSelf: 'center', marginBottom: 8 }} accessibilityElementsHidden />

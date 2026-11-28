@@ -84,7 +84,7 @@ export function SignupScreen({ onBack, onSignIn }: Props) {
 
   if (done) {
     return (
-      <ScreenBg style={styles.doneWrap}>
+      <ScreenBg underStatusBar style={styles.doneWrap}>
         <LinearGradient colors={gradients.geminiSoft} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.doneIcon}>
           <Hourglass size={40} color={colors.primary} strokeWidth={1.6} />
         </LinearGradient>
@@ -99,7 +99,7 @@ export function SignupScreen({ onBack, onSignIn }: Props) {
   }
 
   return (
-    <ScreenBg>
+    <ScreenBg underStatusBar>
       <VideoBackdrop />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">

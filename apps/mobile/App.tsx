@@ -111,7 +111,8 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      {/* Signed-out screens draw under the status bar and inset their own content (ScreenBg underStatusBar). */}
+      <SafeAreaView style={styles.root} edges={!splash && !auth ? ['bottom'] : ['top', 'bottom']}>
         <Transition key={key}>{screen}</Transition>
       </SafeAreaView>
     </SafeAreaProvider>

@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { forwardRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View,
@@ -8,9 +9,11 @@ import { Eye, EyeOff, type LucideIcon } from 'lucide-react-native';
 import { colors, gradients, radius, shadows, space, type, font } from '../theme';
 
 /** Soft blue wash at the top of every screen, like the Gemini app. */
-export function ScreenBg({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+/** `underStatusBar`: the screen's background (video, orb) runs edge to edge; only the content is inset. */
+export function ScreenBg({ children, style, underStatusBar }: { children: ReactNode; style?: StyleProp<ViewStyle>; underStatusBar?: boolean }) {
+  const { top } = useSafeAreaInsets();
   return (
-    <View style={[{ flex: 1, backgroundColor: colors.bg }, style]}>
+    <View style={[{ flex: 1, backgroundColor: colors.bg }, underStatusBar && { paddingTop: top }, style]}>
       <LinearGradient colors={gradients.screen} locations={[0, 0.35, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
       {children}
     </View>
