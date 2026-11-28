@@ -1,15 +1,15 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Constants from 'expo-constants';
-import { ChevronLeft, LogOut } from 'lucide-react-native';
+import { ChevronLeft, Globe, GraduationCap, LogOut } from 'lucide-react-native';
 import { languageLabel, strings } from '../i18n';
 import { Avatar, Button, Card, IconButton, ScreenBg } from '../components/ui';
 import { Wordmark } from '../components/brand/Wordmark';
 import { colors, space, type } from '../theme';
 import type { Lang, Worker } from '../types';
 
-type Props = { worker: Worker; lang: Lang; machine?: string; shift?: string; site?: string; onBack: () => void; onSignOut: () => void };
+type Props = { worker: Worker; lang: Lang; machine?: string; shift?: string; site?: string; onBack: () => void; onSignOut: () => void; onTeach: () => void; onLanguage: () => void };
 
-export function ProfileScreen({ worker, lang, machine, shift, site, onBack, onSignOut }: Props) {
+export function ProfileScreen({ worker, lang, machine, shift, site, onBack, onSignOut, onTeach, onLanguage }: Props) {
   const t = strings(lang);
   const rows: [string, string | undefined][] = [
     [t.workerId, worker.id],
@@ -40,7 +40,9 @@ export function ProfileScreen({ worker, lang, machine, shift, site, onBack, onSi
             </View>
           ))}
         </Card>
-        <Button label={t.logout} icon={LogOut} variant="secondary" onPress={onSignOut} style={{ marginTop: space(6) }} />
+        <Button label={t.teachAgain} icon={GraduationCap} onPress={onTeach} style={{ marginTop: space(6) }} />
+        <Button label={t.language} icon={Globe} variant="secondary" onPress={onLanguage} style={{ marginTop: space(3) }} />
+        <Button label={t.logout} icon={LogOut} variant="secondary" onPress={onSignOut} style={{ marginTop: space(3) }} />
         <View style={styles.footer}>
           <Wordmark size="sm" />
           <Text style={styles.version}>v{Constants.expoConfig?.version ?? '—'}</Text>

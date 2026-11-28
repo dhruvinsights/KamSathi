@@ -7,7 +7,8 @@ import { onIdTokenChanged, signOut as firebaseSignOut } from 'firebase/auth';
 import { auth as firebaseAuth } from './src/firebase';
 import * as NativeSplash from 'expo-splash-screen';
 import { SplashScreen } from './src/screens/SplashScreen';
-import { OnboardingScreen } from './src/screens/OnboardingScreen';
+import { LanguageScreen } from './src/screens/LanguageScreen';
+import { TutorialScreen } from './src/screens/TutorialScreen';
 import { WelcomeScreen } from './src/screens/WelcomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { SignupScreen } from './src/screens/SignupScreen';
@@ -24,21 +25,25 @@ NativeSplash.preventAutoHideAsync().catch(() => {});
 
 const WORKER_KEY = 'kamsathi.worker';
 const ONBOARDED_KEY = 'kamsathi.onboarded';
+const LANG_KEY = 'kamsathi.lang';
+const TOURED_KEY = 'kamsathi.toured';
 
 type Auth = { token: string; worker: Worker };
-type GuestRoute = 'onboarding' | 'welcome' | 'login' | 'signup';
+type GuestRoute = 'language' | 'welcome' | 'login' | 'signup';
 
 export default function App() {
   const [auth, setAuth] = useState<Auth | null | undefined>(undefined);
   const [guest, setGuest] = useState<GuestRoute>('welcome');
   const [splash, setSplash] = useState(true);
   const [loginId, setLoginId] = useState<string>();
+  const [lang, setLang] = useState<Lang | null>(null);
 
   useEffect(() => {
     NativeSplash.hideAsync().catch(() => {});
     (async () => {
-      const onboarded = await SecureStore.getItemAsync(ONBOARDED_KEY);
-      if (!onboarded) setGuest('onboarding');
+      const [onboarded, saved] = await Promise.all([SecureStore.getItemAsync(ONBOARDED_KEY), SecureStore.getItemAsync(LANG_KEY)]);
+      if (saved) setLang(saved as Lang);
+      if (!onboarded) setGuest('language');
     })().catch(() => {});
     // Firebase keeps the session on the device and refreshes the ID token hourly; every refresh lands here.
     return onIdTokenChanged(firebaseAuth, async (user) => {
@@ -64,7 +69,9 @@ export default function App() {
     setGuest('welcome');
     setAuth(null);
   }, []);
-  const finishOnboarding = () => {
+  const chooseLanguage = (l: Lang) => {
+    setLang(l);
+    SecureStore.setItemAsync(LANG_KEY, l).catch(() => {});
     SecureStore.setItemAsync(ONBOARDED_KEY, '1').catch(() => {});
     setGuest('welcome');
   };
@@ -86,11 +93,11 @@ export default function App() {
     screen = <SplashScreen ready={auth !== undefined} onDone={() => setSplash(false)} />;
   } else if (auth) {
     key = 'main';
-    screen = <Main token={auth.token} worker={auth.worker} onSignOut={signOut} />;
+    screen = <Main token={auth.token} worker={auth.worker} deviceLang={lang} onLanguage={chooseLanguage} onSignOut={signOut} />;
   } else {
     key = guest;
     screen = {
-      onboarding: <OnboardingScreen onDone={finishOnboarding} />,
+      language: <LanguageScreen initial={lang ?? 'hi'} onDone={chooseLanguage} />,
       welcome: <WelcomeScreen onSignUp={() => setGuest('signup')} onSignIn={() => setGuest('login')} />,
       login: <LoginScreen initialId={loginId} onSignedIn={signIn} onSignUp={() => setGuest('signup')} onBack={() => setGuest('welcome')} />,
       signup: <SignupScreen onBack={() => setGuest('welcome')} onSignIn={(id) => { setLoginId(id); setGuest('login'); }} />,
@@ -107,12 +114,21 @@ export default function App() {
   );
 }
 
-type Route = 'home' | 'voice' | 'requests' | 'profile';
+type Route = 'home' | 'voice' | 'requests' | 'profile' | 'language' | 'tour';
 
-function Main({ token, worker, onSignOut }: Auth & { onSignOut: () => void }) {
-  const initial: Lang = worker.preferred_language === 'en' ? 'en' : worker.preferred_language === 'hinglish' ? 'hinglish' : 'hi';
+type MainProps = Auth & { deviceLang: Lang | null; onLanguage: (l: Lang) => void; onSignOut: () => void };
+
+function Main({ token, worker, deviceLang, onLanguage, onSignOut }: MainProps) {
+  const initial: Lang = deviceLang ?? worker.preferred_language ?? 'hi';
   const session = useLiveSession(token, initial);
   const [route, setRoute] = useState<Route>('home');
+
+  // First sign-in on this device: KamSathi gives the voice tour before anything else.
+  useEffect(() => {
+    SecureStore.getItemAsync(TOURED_KEY).then((v) => { if (!v) setRoute('tour'); }).catch(() => {});
+  }, []);
+  const finishTour = () => { SecureStore.setItemAsync(TOURED_KEY, '1').catch(() => {}); setRoute('home'); };
+  const pickLanguage = (l: Lang) => { session.setLanguage(l); onLanguage(l); setRoute('home'); };
   const [ctx, setCtx] = useState<{ machine?: string; shift?: string; site?: string }>({});
   const [recent, setRecent] = useState<Ticket[]>([]);
 
@@ -143,13 +159,17 @@ function Main({ token, worker, onSignOut }: Auth & { onSignOut: () => void }) {
     <Transition key={route}>
       {route === 'home' && (
         <HomeScreen worker={worker} machine={ctx.machine} shift={ctx.shift} recent={recent} session={session}
-          onVoice={() => setRoute('voice')} onRequests={() => setRoute('requests')} onProfile={() => setRoute('profile')} />
+          onVoice={() => setRoute('voice')} onRequests={() => setRoute('requests')} onProfile={() => setRoute('profile')}
+          onLanguage={() => { if (!session.active) setRoute('language'); }} />
       )}
       {route === 'voice' && <VoiceChatScreen session={session} onBack={home} />}
       {route === 'requests' && <RequestsScreen token={token} lang={session.language} refreshKey={session.receipts.length} onBack={home} />}
       {route === 'profile' && (
-        <ProfileScreen worker={worker} lang={session.language} machine={ctx.machine} shift={ctx.shift} site={ctx.site} onBack={home} onSignOut={signOut} />
+        <ProfileScreen worker={worker} lang={session.language} machine={ctx.machine} shift={ctx.shift} site={ctx.site} onBack={home} onSignOut={signOut}
+          onTeach={() => setRoute('tour')} onLanguage={() => setRoute('language')} />
       )}
+      {route === 'language' && <LanguageScreen initial={session.language} onDone={pickLanguage} />}
+      {route === 'tour' && <TutorialScreen token={token} worker={worker} lang={session.language} onDone={finishTour} />}
     </Transition>
   );
 }

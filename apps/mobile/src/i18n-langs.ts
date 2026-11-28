@@ -1,0 +1,160 @@
+import type { Lang } from './types';
+
+/** Languages KamSathi supports end to end (UI text, voice agent, voice tour). */
+export const LANGUAGES: { code: Lang; native: string; english: string }[] = [
+  { code: 'hi', native: 'हिंदी', english: 'Hindi' },
+  { code: 'en', native: 'English', english: 'English' },
+  { code: 'hinglish', native: 'Hinglish', english: 'Hindi + English' },
+  { code: 'mr', native: 'मराठी', english: 'Marathi' },
+  { code: 'gu', native: 'ગુજરાતી', english: 'Gujarati' },
+  { code: 'bn', native: 'বাংলা', english: 'Bengali' },
+  { code: 'ta', native: 'தமிழ்', english: 'Tamil' },
+  { code: 'te', native: 'తెలుగు', english: 'Telugu' },
+  { code: 'kn', native: 'ಕನ್ನಡ', english: 'Kannada' },
+  { code: 'ml', native: 'മലയാളം', english: 'Malayalam' },
+  { code: 'pa', native: 'ਪੰਜਾਬੀ', english: 'Punjabi' },
+  { code: 'or', native: 'ଓଡ଼ିଆ', english: 'Odia' },
+];
+
+/** New strings for the voice-first flow (English is the complete base). */
+export const EXTRA_EN = {
+  chooseLanguage: 'Choose your language',
+  chooseLanguageSub: 'KamSathi will talk to you in this language. You can change it any time.',
+  continue: 'Continue',
+  trySaying: 'Try saying',
+  tapAndSpeak: 'Tap and speak',
+  tourTitle: 'Let KamSathi show you around',
+  tourSub: 'A one-minute voice tour in your language. Just listen and talk back.',
+  tourStart: 'Start voice tour',
+  skip: 'Skip',
+  done: 'Done',
+  teachAgain: 'Teach me again',
+  ex1: 'My machine has stopped',
+  ex2: 'What happened to my complaint?',
+  ex3: 'What is the safety rule for a gas leak?',
+  exSup1: 'How is our pipeline looking?',
+  exSup2: 'Give me an overview of Sahyadri Foods',
+  exSup3: 'Which cases are still open?',
+  poweredBy: 'Powered by Gemini',
+};
+
+type Extra = typeof EXTRA_EN;
+type Core = 'tapToTalk' | 'listening' | 'speaking' | 'thinking' | 'connecting' | 'hello' | 'homeTitle' | 'askAnything'
+  | 'recent' | 'seeAll' | 'voiceChat' | 'typeHere' | 'endSession' | 'greeting';
+export type LangTable = Partial<Extra> & Partial<Record<Core, string>>;
+
+export const EXTRA: Partial<Record<Lang, LangTable>> = {
+  hi: {
+    chooseLanguage: 'अपनी भाषा चुनें', chooseLanguageSub: 'KamSathi आपसे इसी भाषा में बात करेगा। आप इसे कभी भी बदल सकते हैं।',
+    continue: 'आगे बढ़ें', trySaying: 'ऐसे बोलकर देखें', tapAndSpeak: 'दबाएं और बोलें',
+    tourTitle: 'KamSathi आपको बोलकर सिखाएगा', tourSub: '1 मिनट का वॉइस टूर, आपकी भाषा में। बस सुनिए और जवाब दीजिए।',
+    tourStart: 'वॉइस टूर शुरू करें', skip: 'छोड़ें', done: 'हो गया', teachAgain: 'फिर से सिखाएं',
+    ex1: 'मेरी मशीन बंद हो गई है', ex2: 'मेरी शिकायत का क्या हुआ?', ex3: 'गैस लीक का सेफ्टी नियम क्या है?',
+    exSup1: 'हमारी पाइपलाइन कैसी है?', exSup2: 'सह्याद्री फूड्स का पूरा हाल बताओ', exSup3: 'कौन से केस अभी खुले हैं?',
+  },
+  hinglish: {
+    tapToTalk: 'Bolne ke liye dabaiye', listening: 'Sun raha hoon… aaram se boliye', speaking: 'KamSathi bol raha hai, beech mein bol sakte hain',
+    thinking: 'Kaam kar raha hoon…', connecting: 'Jud raha hai…', hello: 'Namaste', homeTitle: 'Apni problem boliye,\nkaam main karwa doonga.',
+    askAnything: 'Kuch bhi poochiye…', recent: 'Haal ki requests', seeAll: 'Sab', voiceChat: 'Voice chat',
+    typeHere: 'Bolne ki jagah yahan likhiye…', endSession: 'Band karein',
+    greeting: 'Namaste! Machine ki problem bataiye, complaint ka status poochiye, ya safety ka sawaal kijiye.',
+    chooseLanguage: 'Apni bhasha chuniye', chooseLanguageSub: 'KamSathi aapse isi bhasha mein baat karega.', continue: 'Aage badhein',
+    trySaying: 'Aise bolkar dekhiye', tapAndSpeak: 'Dabaiye aur boliye', tourTitle: 'KamSathi aapko bolkar sikhayega',
+    tourSub: '1 minute ka voice tour, aapki bhasha mein.', tourStart: 'Voice tour shuru karein', skip: 'Skip', done: 'Ho gaya',
+    teachAgain: 'Phir se sikhao', ex1: 'Meri machine band ho gayi hai', ex2: 'Meri complaint ka kya hua?', ex3: 'Gas leak ka safety rule kya hai?',
+    exSup1: 'Pipeline kaisi chal rahi hai?', exSup2: 'Sahyadri Foods ka overview do', exSup3: 'Kaunse cases abhi open hain?',
+  },
+  mr: {
+    tapToTalk: 'बोलण्यासाठी दाबा', listening: 'ऐकत आहे… निवांत बोला', speaking: 'KamSathi बोलत आहे, मध्येच बोलू शकता', thinking: 'काम करत आहे…',
+    connecting: 'जोडत आहे…', hello: 'नमस्कार', homeTitle: 'तुमची अडचण सांगा,\nकाम मी करून देतो.', askAnything: 'काहीही विचारा…',
+    recent: 'अलीकडील विनंत्या', seeAll: 'सर्व', voiceChat: 'व्हॉइस चॅट', typeHere: 'बोलण्याऐवजी इथे लिहा…', endSession: 'बंद करा',
+    greeting: 'नमस्कार! मशीनची अडचण सांगा, तक्रारीची स्थिती विचारा किंवा सुरक्षेचा प्रश्न विचारा.',
+    chooseLanguage: 'तुमची भाषा निवडा', continue: 'पुढे', trySaying: 'असं बोलून पाहा', tapAndSpeak: 'दाबा आणि बोला',
+    tourTitle: 'KamSathi तुम्हाला बोलून शिकवेल', tourSub: 'तुमच्या भाषेत 1 मिनिटाची व्हॉइस टूर.', tourStart: 'व्हॉइस टूर सुरू करा',
+    skip: 'वगळा', done: 'झालं', teachAgain: 'पुन्हा शिकवा',
+    ex1: 'माझी मशीन बंद पडली आहे', ex2: 'माझ्या तक्रारीचं काय झालं?', ex3: 'गॅस गळतीचा सुरक्षा नियम काय आहे?',
+  },
+  gu: {
+    tapToTalk: 'બોલવા માટે દબાવો', listening: 'સાંભળું છું… આરામથી બોલો', speaking: 'KamSathi બોલી રહ્યું છે, વચ્ચે બોલી શકો છો', thinking: 'કામ કરી રહ્યું છું…',
+    connecting: 'જોડાઈ રહ્યું છે…', hello: 'નમસ્તે', homeTitle: 'તમારી સમસ્યા કહો,\nકામ હું કરાવી દઈશ.', askAnything: 'કંઈ પણ પૂછો…',
+    recent: 'તાજેતરની વિનંતીઓ', seeAll: 'બધું', voiceChat: 'વૉઇસ ચેટ', typeHere: 'બોલવાને બદલે અહીં લખો…', endSession: 'બંધ કરો',
+    greeting: 'નમસ્તે! મશીનની સમસ્યા કહો, ફરિયાદની સ્થિતિ પૂછો અથવા સલામતીનો પ્રશ્ન પૂછો.',
+    chooseLanguage: 'તમારી ભાષા પસંદ કરો', continue: 'આગળ', trySaying: 'આ રીતે બોલી જુઓ', tapAndSpeak: 'દબાવો અને બોલો',
+    tourTitle: 'KamSathi તમને બોલીને શીખવશે', tourSub: 'તમારી ભાષામાં 1 મિનિટની વૉઇસ ટૂર.', tourStart: 'વૉઇસ ટૂર શરૂ કરો',
+    skip: 'છોડો', done: 'થઈ ગયું', teachAgain: 'ફરીથી શીખવો',
+    ex1: 'મારું મશીન બંધ થઈ ગયું છે', ex2: 'મારી ફરિયાદનું શું થયું?', ex3: 'ગેસ લીકનો સલામતી નિયમ શું છે?',
+  },
+  bn: {
+    tapToTalk: 'কথা বলতে চাপুন', listening: 'শুনছি… ধীরে বলুন', speaking: 'KamSathi বলছে, মাঝখানে কথা বলতে পারেন', thinking: 'কাজ করছি…',
+    connecting: 'সংযোগ হচ্ছে…', hello: 'নমস্কার', homeTitle: 'আপনার সমস্যা বলুন,\nকাজ আমি করে দেব।', askAnything: 'যা খুশি জিজ্ঞাসা করুন…',
+    recent: 'সাম্প্রতিক অনুরোধ', seeAll: 'সব', voiceChat: 'ভয়েস চ্যাট', typeHere: 'বলার বদলে এখানে লিখুন…', endSession: 'বন্ধ করুন',
+    greeting: 'নমস্কার! মেশিনের সমস্যা বলুন, অভিযোগের অবস্থা জানুন বা নিরাপত্তার প্রশ্ন করুন।',
+    chooseLanguage: 'আপনার ভাষা বেছে নিন', continue: 'এগিয়ে যান', trySaying: 'এভাবে বলে দেখুন', tapAndSpeak: 'চাপুন আর বলুন',
+    tourTitle: 'KamSathi কথা বলে শেখাবে', tourSub: 'আপনার ভাষায় ১ মিনিটের ভয়েস ট্যুর।', tourStart: 'ভয়েস ট্যুর শুরু করুন',
+    skip: 'বাদ দিন', done: 'হয়ে গেছে', teachAgain: 'আবার শেখান',
+    ex1: 'আমার মেশিন বন্ধ হয়ে গেছে', ex2: 'আমার অভিযোগের কী হল?', ex3: 'গ্যাস লিকের নিরাপত্তা নিয়ম কী?',
+  },
+  ta: {
+    tapToTalk: 'பேச அழுத்தவும்', listening: 'கேட்கிறேன்… நிதானமாகப் பேசுங்கள்', speaking: 'KamSathi பேசுகிறது, இடையில் பேசலாம்', thinking: 'வேலை செய்கிறேன்…',
+    connecting: 'இணைக்கிறது…', hello: 'வணக்கம்', homeTitle: 'உங்கள் பிரச்சனையைச் சொல்லுங்கள்,\nவேலையை நான் முடிக்கிறேன்.', askAnything: 'எதையும் கேளுங்கள்…',
+    recent: 'சமீபத்திய கோரிக்கைகள்', seeAll: 'அனைத்தும்', voiceChat: 'குரல் அரட்டை', typeHere: 'பேசுவதற்குப் பதில் இங்கே எழுதுங்கள்…', endSession: 'முடிக்கவும்',
+    greeting: 'வணக்கம்! இயந்திரப் பிரச்சனையைச் சொல்லுங்கள், புகாரின் நிலையைக் கேளுங்கள் அல்லது பாதுகாப்புக் கேள்வி கேளுங்கள்.',
+    chooseLanguage: 'உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்', continue: 'தொடரவும்', trySaying: 'இப்படிச் சொல்லிப் பாருங்கள்', tapAndSpeak: 'அழுத்திப் பேசுங்கள்',
+    tourTitle: 'KamSathi பேசியே கற்றுத் தரும்', tourSub: 'உங்கள் மொழியில் 1 நிமிடக் குரல் சுற்றுலா.', tourStart: 'குரல் சுற்றுலாவைத் தொடங்கு',
+    skip: 'தவிர்', done: 'முடிந்தது', teachAgain: 'மீண்டும் கற்றுக்கொடு',
+    ex1: 'என் இயந்திரம் நின்றுவிட்டது', ex2: 'என் புகார் என்ன ஆனது?', ex3: 'எரிவாயு கசிவுக்கான பாதுகாப்பு விதி என்ன?',
+  },
+  te: {
+    tapToTalk: 'మాట్లాడటానికి నొక్కండి', listening: 'వింటున్నాను… నిదానంగా మాట్లాడండి', speaking: 'KamSathi మాట్లాడుతోంది, మధ్యలో మాట్లాడవచ్చు', thinking: 'పని చేస్తున్నాను…',
+    connecting: 'కనెక్ట్ అవుతోంది…', hello: 'నమస్కారం', homeTitle: 'మీ సమస్య చెప్పండి,\nపని నేను చేయిస్తాను.', askAnything: 'ఏదైనా అడగండి…',
+    recent: 'ఇటీవలి అభ్యర్థనలు', seeAll: 'అన్నీ', voiceChat: 'వాయిస్ చాట్', typeHere: 'మాట్లాడటానికి బదులు ఇక్కడ రాయండి…', endSession: 'ముగించు',
+    greeting: 'నమస్కారం! మెషిన్ సమస్య చెప్పండి, ఫిర్యాదు స్థితి అడగండి లేదా భద్రతా ప్రశ్న అడగండి.',
+    chooseLanguage: 'మీ భాషను ఎంచుకోండి', continue: 'కొనసాగించు', trySaying: 'ఇలా చెప్పి చూడండి', tapAndSpeak: 'నొక్కి మాట్లాడండి',
+    tourTitle: 'KamSathi మాట్లాడి నేర్పిస్తుంది', tourSub: 'మీ భాషలో 1 నిమిషం వాయిస్ టూర్.', tourStart: 'వాయిస్ టూర్ ప్రారంభించండి',
+    skip: 'దాటవేయి', done: 'అయిపోయింది', teachAgain: 'మళ్లీ నేర్పించు',
+    ex1: 'నా మెషిన్ ఆగిపోయింది', ex2: 'నా ఫిర్యాదు ఏమైంది?', ex3: 'గ్యాస్ లీక్ భద్రతా నియమం ఏమిటి?',
+  },
+  kn: {
+    tapToTalk: 'ಮಾತನಾಡಲು ಒತ್ತಿರಿ', listening: 'ಕೇಳುತ್ತಿದ್ದೇನೆ… ನಿಧಾನವಾಗಿ ಮಾತನಾಡಿ', speaking: 'KamSathi ಮಾತನಾಡುತ್ತಿದೆ, ಮಧ್ಯೆ ಮಾತನಾಡಬಹುದು', thinking: 'ಕೆಲಸ ಮಾಡುತ್ತಿದ್ದೇನೆ…',
+    connecting: 'ಸಂಪರ್ಕಿಸುತ್ತಿದೆ…', hello: 'ನಮಸ್ಕಾರ', homeTitle: 'ನಿಮ್ಮ ಸಮಸ್ಯೆ ಹೇಳಿ,\nಕೆಲಸ ನಾನು ಮಾಡಿಸುತ್ತೇನೆ.', askAnything: 'ಏನಾದರೂ ಕೇಳಿ…',
+    recent: 'ಇತ್ತೀಚಿನ ವಿನಂತಿಗಳು', seeAll: 'ಎಲ್ಲಾ', voiceChat: 'ಧ್ವನಿ ಚಾಟ್', typeHere: 'ಮಾತನಾಡುವ ಬದಲು ಇಲ್ಲಿ ಬರೆಯಿರಿ…', endSession: 'ಮುಗಿಸಿ',
+    greeting: 'ನಮಸ್ಕಾರ! ಯಂತ್ರದ ಸಮಸ್ಯೆ ಹೇಳಿ, ದೂರಿನ ಸ್ಥಿತಿ ಕೇಳಿ ಅಥವಾ ಸುರಕ್ಷತೆಯ ಪ್ರಶ್ನೆ ಕೇಳಿ.',
+    chooseLanguage: 'ನಿಮ್ಮ ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ', continue: 'ಮುಂದುವರಿಸಿ', trySaying: 'ಹೀಗೆ ಹೇಳಿ ನೋಡಿ', tapAndSpeak: 'ಒತ್ತಿ ಮಾತನಾಡಿ',
+    tourTitle: 'KamSathi ಮಾತನಾಡಿ ಕಲಿಸುತ್ತದೆ', tourSub: 'ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ 1 ನಿಮಿಷದ ಧ್ವನಿ ಪ್ರವಾಸ.', tourStart: 'ಧ್ವನಿ ಪ್ರವಾಸ ಆರಂಭಿಸಿ',
+    skip: 'ಬಿಟ್ಟುಬಿಡಿ', done: 'ಆಯಿತು', teachAgain: 'ಮತ್ತೆ ಕಲಿಸಿ',
+    ex1: 'ನನ್ನ ಯಂತ್ರ ನಿಂತುಹೋಗಿದೆ', ex2: 'ನನ್ನ ದೂರು ಏನಾಯಿತು?', ex3: 'ಅನಿಲ ಸೋರಿಕೆಯ ಸುರಕ್ಷತಾ ನಿಯಮ ಏನು?',
+  },
+  ml: {
+    tapToTalk: 'സംസാരിക്കാൻ അമർത്തുക', listening: 'കേൾക്കുന്നു… പതുക്കെ സംസാരിക്കൂ', speaking: 'KamSathi സംസാരിക്കുന്നു, ഇടയ്ക്ക് സംസാരിക്കാം', thinking: 'ജോലി ചെയ്യുന്നു…',
+    connecting: 'ബന്ധിപ്പിക്കുന്നു…', hello: 'നമസ്കാരം', homeTitle: 'നിങ്ങളുടെ പ്രശ്നം പറയൂ,\nജോലി ഞാൻ ചെയ്യിക്കാം.', askAnything: 'എന്തും ചോദിക്കൂ…',
+    recent: 'സമീപകാല അഭ്യർത്ഥനകൾ', seeAll: 'എല്ലാം', voiceChat: 'വോയ്സ് ചാറ്റ്', typeHere: 'സംസാരിക്കുന്നതിന് പകരം ഇവിടെ എഴുതൂ…', endSession: 'അവസാനിപ്പിക്കുക',
+    greeting: 'നമസ്കാരം! മെഷീൻ പ്രശ്നം പറയൂ, പരാതിയുടെ നില ചോദിക്കൂ, അല്ലെങ്കിൽ സുരക്ഷാ ചോദ്യം ചോദിക്കൂ.',
+    chooseLanguage: 'നിങ്ങളുടെ ഭാഷ തിരഞ്ഞെടുക്കുക', continue: 'തുടരുക', trySaying: 'ഇങ്ങനെ പറഞ്ഞുനോക്കൂ', tapAndSpeak: 'അമർത്തി സംസാരിക്കൂ',
+    tourTitle: 'KamSathi സംസാരിച്ച് പഠിപ്പിക്കും', tourSub: 'നിങ്ങളുടെ ഭാഷയിൽ 1 മിനിറ്റ് വോയ്സ് ടൂർ.', tourStart: 'വോയ്സ് ടൂർ തുടങ്ങുക',
+    skip: 'ഒഴിവാക്കുക', done: 'കഴിഞ്ഞു', teachAgain: 'വീണ്ടും പഠിപ്പിക്കൂ',
+    ex1: 'എന്റെ മെഷീൻ നിന്നുപോയി', ex2: 'എന്റെ പരാതി എന്തായി?', ex3: 'ഗ്യാസ് ചോർച്ചയുടെ സുരക്ഷാ നിയമം എന്താണ്?',
+  },
+  pa: {
+    tapToTalk: 'ਬੋਲਣ ਲਈ ਦਬਾਓ', listening: 'ਸੁਣ ਰਿਹਾ ਹਾਂ… ਆਰਾਮ ਨਾਲ ਬੋਲੋ', speaking: 'KamSathi ਬੋਲ ਰਿਹਾ ਹੈ, ਵਿਚਕਾਰ ਬੋਲ ਸਕਦੇ ਹੋ', thinking: 'ਕੰਮ ਕਰ ਰਿਹਾ ਹਾਂ…',
+    connecting: 'ਜੁੜ ਰਿਹਾ ਹੈ…', hello: 'ਨਮਸਕਾਰ', homeTitle: 'ਆਪਣੀ ਸਮੱਸਿਆ ਦੱਸੋ,\nਕੰਮ ਮੈਂ ਕਰਵਾ ਦਿਆਂਗਾ।', askAnything: 'ਕੁਝ ਵੀ ਪੁੱਛੋ…',
+    recent: 'ਹਾਲੀਆ ਬੇਨਤੀਆਂ', seeAll: 'ਸਾਰੇ', voiceChat: 'ਵੌਇਸ ਚੈਟ', typeHere: 'ਬੋਲਣ ਦੀ ਥਾਂ ਇੱਥੇ ਲਿਖੋ…', endSession: 'ਬੰਦ ਕਰੋ',
+    greeting: 'ਨਮਸਕਾਰ! ਮਸ਼ੀਨ ਦੀ ਸਮੱਸਿਆ ਦੱਸੋ, ਸ਼ਿਕਾਇਤ ਦੀ ਸਥਿਤੀ ਪੁੱਛੋ ਜਾਂ ਸੁਰੱਖਿਆ ਦਾ ਸਵਾਲ ਪੁੱਛੋ।',
+    chooseLanguage: 'ਆਪਣੀ ਭਾਸ਼ਾ ਚੁਣੋ', continue: 'ਅੱਗੇ', trySaying: 'ਇੰਝ ਬੋਲ ਕੇ ਵੇਖੋ', tapAndSpeak: 'ਦਬਾਓ ਅਤੇ ਬੋਲੋ',
+    tourTitle: 'KamSathi ਬੋਲ ਕੇ ਸਿਖਾਏਗਾ', tourSub: 'ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ 1 ਮਿੰਟ ਦਾ ਵੌਇਸ ਟੂਰ।', tourStart: 'ਵੌਇਸ ਟੂਰ ਸ਼ੁਰੂ ਕਰੋ',
+    skip: 'ਛੱਡੋ', done: 'ਹੋ ਗਿਆ', teachAgain: 'ਦੁਬਾਰਾ ਸਿਖਾਓ',
+    ex1: 'ਮੇਰੀ ਮਸ਼ੀਨ ਬੰਦ ਹੋ ਗਈ ਹੈ', ex2: 'ਮੇਰੀ ਸ਼ਿਕਾਇਤ ਦਾ ਕੀ ਹੋਇਆ?', ex3: 'ਗੈਸ ਲੀਕ ਦਾ ਸੁਰੱਖਿਆ ਨਿਯਮ ਕੀ ਹੈ?',
+  },
+  or: {
+    tapToTalk: 'କହିବା ପାଇଁ ଦବାନ୍ତୁ', listening: 'ଶୁଣୁଛି… ଧୀରେ କୁହନ୍ତୁ', speaking: 'KamSathi କହୁଛି, ମଝିରେ କହିପାରିବେ', thinking: 'କାମ କରୁଛି…',
+    connecting: 'ଯୋଡ଼ୁଛି…', hello: 'ନମସ୍କାର', homeTitle: 'ଆପଣଙ୍କ ସମସ୍ୟା କୁହନ୍ତୁ,\nକାମ ମୁଁ କରାଇଦେବି।', askAnything: 'ଯାହା ବି ପଚାରନ୍ତୁ…',
+    recent: 'ସାମ୍ପ୍ରତିକ ଅନୁରୋଧ', seeAll: 'ସବୁ', voiceChat: 'ଭଏସ୍ ଚାଟ୍', typeHere: 'କହିବା ବଦଳରେ ଏଠାରେ ଲେଖନ୍ତୁ…', endSession: 'ବନ୍ଦ କରନ୍ତୁ',
+    greeting: 'ନମସ୍କାର! ମେସିନ୍ ସମସ୍ୟା କୁହନ୍ତୁ, ଅଭିଯୋଗର ସ୍ଥିତି ପଚାରନ୍ତୁ କିମ୍ବା ସୁରକ୍ଷା ପ୍ରଶ୍ନ ପଚାରନ୍ତୁ।',
+    chooseLanguage: 'ଆପଣଙ୍କ ଭାଷା ବାଛନ୍ତୁ', continue: 'ଆଗକୁ', trySaying: 'ଏମିତି କହି ଦେଖନ୍ତୁ', tapAndSpeak: 'ଦବାନ୍ତୁ ଓ କୁହନ୍ତୁ',
+    tourTitle: 'KamSathi କହି କହି ଶିଖାଇବ', tourSub: 'ଆପଣଙ୍କ ଭାଷାରେ 1 ମିନିଟର ଭଏସ୍ ଟୁର୍।', tourStart: 'ଭଏସ୍ ଟୁର୍ ଆରମ୍ଭ କରନ୍ତୁ',
+    skip: 'ଛାଡ଼ନ୍ତୁ', done: 'ହୋଇଗଲା', teachAgain: 'ପୁଣି ଶିଖାନ୍ତୁ',
+    ex1: 'ମୋ ମେସିନ୍ ବନ୍ଦ ହୋଇଗଲା', ex2: "ମୋ ଅଭିଯୋଗର କ'ଣ ହେଲା?", ex3: "ଗ୍ୟାସ୍ ଲିକ୍‌ର ସୁରକ୍ଷା ନିୟମ କ'ଣ?",
+  },
+};
+
+/** Languages whose speakers read Devanagari: fall back to Hindi, others fall back to English. */
+export const DEVANAGARI_FALLBACK: Lang[] = ['hi', 'hinglish', 'mr'];

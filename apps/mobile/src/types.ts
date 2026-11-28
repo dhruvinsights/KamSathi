@@ -1,4 +1,4 @@
-export type Lang = 'hi' | 'en' | 'hinglish' | 'mr';
+export type Lang = 'hi' | 'en' | 'hinglish' | 'mr' | 'gu' | 'bn' | 'ta' | 'te' | 'kn' | 'ml' | 'pa' | 'or';
 
 export type Worker = {
   id: string;

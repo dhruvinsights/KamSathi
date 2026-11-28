@@ -10,7 +10,8 @@ export type Phase = 'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking
 let seq = 0;
 const uid = () => `${Date.now().toString(36)}-${(seq++).toString(36)}`;
 
-export function useLiveSession(token: string, initialLang: Lang) {
+export function useLiveSession(token: string, initialLang: Lang, sessionOpts: { mode?: 'tutorial' } = {}) {
+  const mode = sessionOpts.mode;
   const [phase, setPhase] = useState<Phase>('idle');
   const [messages, setMessages] = useState<Message[]>([]);
   const [timeline, setTimeline] = useState<TimelineItem[]>([]);
@@ -103,7 +104,7 @@ export function useLiveSession(token: string, initialLang: Lang) {
     if (engine.current) return;
     setError(null);
     setPhase('connecting');
-    const url = `${AGENT_WS_URL}/ws/live?token=${encodeURIComponent(token)}&lang=${language}`;
+    const url = `${AGENT_WS_URL}/ws/live?token=${encodeURIComponent(token)}&lang=${language}${mode ? `&mode=${mode}` : ''}`;
     const e = new VoiceEngine(url, {
       onEvent,
       onSpeaking: (s) => {
@@ -133,7 +134,7 @@ export function useLiveSession(token: string, initialLang: Lang) {
       setPhase('error');
       setError(err instanceof Error && err.message === 'mic_permission_denied' ? 'mic' : 'reconnect');
     }
-  }, [token, language, onEvent]);
+  }, [token, language, onEvent, mode]);
 
   const stop = useCallback(async () => {
     const e = engine.current;

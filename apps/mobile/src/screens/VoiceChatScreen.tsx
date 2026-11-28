@@ -3,6 +3,8 @@ import { Alert, Animated, Easing, KeyboardAvoidingView, Platform, Pressable, Sty
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronLeft, Keyboard, Mic, MicOff, Send, Trash2, X } from 'lucide-react-native';
 import { Orb, type OrbMood } from '../components/Orb';
+import { VideoBackdrop } from '../components/VideoBackdrop';
+import { VoiceMic, type MicMood } from '../components/VoiceMic';
 import { Conversation } from '../components/Conversation';
 import { EmergencyBanner } from '../components/EmergencyBanner';
 import { IconButton, ScreenBg } from '../components/ui';
@@ -16,7 +18,6 @@ export function VoiceChatScreen({ session: s, onBack }: { session: Session; onBa
   const t = strings(s.language);
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState('');
-  const halo = useRef(new Animated.Value(0)).current;
 
   const status =
     s.error === 'mic' ? t.micDenied
@@ -28,12 +29,9 @@ export function VoiceChatScreen({ session: s, onBack }: { session: Session; onBa
   const mood: OrbMood = s.phase === 'error' ? 'error' : s.muted && s.active ? 'muted'
     : s.phase === 'connecting' || s.phase === 'thinking' ? 'thinking' : s.phase === 'idle' ? 'idle' : s.phase;
 
-  useEffect(() => {
-    const on = s.active && !s.muted;
-    const loop = Animated.loop(Animated.timing(halo, { toValue: 1, duration: 1600, easing: Easing.out(Easing.quad), useNativeDriver: true }));
-    if (on) loop.start(); else halo.setValue(0);
-    return () => loop.stop();
-  }, [s.active, s.muted, halo]);
+
+  const micMood: MicMood = s.phase === 'error' ? 'error' : !s.active ? 'idle' : s.muted ? 'muted'
+    : s.phase === 'speaking' ? 'speaking' : s.phase === 'listening' ? 'listening' : 'thinking';
 
   const onMic = () => (s.active ? s.setMuted(!s.muted) : s.start());
   const end = async () => { await s.stop(); onBack(); };
@@ -51,6 +49,7 @@ export function VoiceChatScreen({ session: s, onBack }: { session: Session; onBa
 
   return (
     <ScreenBg>
+      <VideoBackdrop fade={0.7} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.header}>
           <IconButton icon={ChevronLeft} label={t.back} onPress={onBack} size={44} />
@@ -89,20 +88,8 @@ export function VoiceChatScreen({ session: s, onBack }: { session: Session; onBa
 
         <View style={styles.controls}>
           <IconButton icon={Keyboard} label={t.typeMode} onPress={() => setTyping((v) => !v)} size={56} />
-          <View style={styles.micWrap}>
-            <Animated.View style={[styles.halo, {
-              opacity: halo.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }),
-              transform: [{ scale: halo.interpolate({ inputRange: [0, 1], outputRange: [1, 1.6] }) }],
-            }]} />
-            <View style={styles.micRing}>
-              <Pressable onPress={onMic} accessibilityRole="button" accessibilityLabel={s.active ? (s.muted ? t.unmute : t.mute) : t.tapToTalk}
-                style={({ pressed }) => [shadows.button, { borderRadius: 44 }, pressed && { transform: [{ scale: 0.95 }] }]}>
-                <LinearGradient colors={s.phase === 'error' ? [colors.danger, colors.danger] : gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mic}>
-                  {s.active && s.muted ? <MicOff size={34} color={colors.onPrimary} strokeWidth={1.8} /> : <Mic size={34} color={colors.onPrimary} strokeWidth={1.8} />}
-                </LinearGradient>
-              </Pressable>
-            </View>
-          </View>
+          <VoiceMic mood={micMood} level={s.micLevel} size={88} onPress={onMic}
+            label={s.active ? (s.muted ? t.unmute : t.mute) : t.tapToTalk} />
           <IconButton icon={X} label={t.endSession} onPress={end} size={56} />
         </View>
       </KeyboardAvoidingView>

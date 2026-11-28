@@ -17,3 +17,5 @@ android/
 coverage/
 .claude/
 recordings/
+.logs/
+kamsathi-secrets.env

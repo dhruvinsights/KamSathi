@@ -272,6 +272,8 @@ docs/              Architecture, demo script, evaluation results
 
 ## Run it locally
 
+**Teammates:** follow [docs/QUICKSTART.md](docs/QUICKSTART.md): one setup command, one run command, iOS simulator or Android.
+
 Requirements: Node 22.13+, Python 3.12, and a Gemini API key from Google AI Studio (or a Vertex AI project).
 
 ```bash

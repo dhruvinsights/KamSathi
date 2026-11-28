@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { colors, radius } from '../theme';
-import { toolLabel } from '../i18n';
+import { toolText } from '../i18n';
 import { ReceiptCard } from './ReceiptCard';
 import type { Lang, Message, Receipt, TimelineItem } from '../types';
 
@@ -48,7 +48,7 @@ export function Conversation({ messages, timeline, receipts, lang, placeholder }
           );
         }
         if (it.kind === 'tool') {
-          const label = toolLabel[it.t.name]?.[lang === 'en' ? 'en' : 'hi'] ?? it.t.name;
+          const label = toolText(it.t.name, lang);
           const c = it.t.state === 'failed' ? colors.danger : it.t.state === 'ok' ? colors.ok : colors.muted;
           return (
             <View key={`t${it.t.id}`} style={styles.tool}>

@@ -24,7 +24,7 @@ from google.genai import types
 from pydantic import BaseModel
 
 from kamsathi_agent import ops_client
-from kamsathi_agent.agent import build_agent
+from kamsathi_agent.agent import build_agent, build_tour_agent
 from kamsathi_agent.config import settings
 from kamsathi_agent.ops_client import OpsError
 from kamsathi_agent.prompt import profile_summary
@@ -44,6 +44,7 @@ session_service = InMemorySessionService()
 live_runners = [Runner(app_name=settings.app_name, agent=build_agent(settings.live_model, k), session_service=session_service) for k in key_pool.keys]
 text_runners = [Runner(app_name=f"{settings.app_name}-text", agent=build_agent(settings.text_model, k), session_service=session_service) for k in key_pool.keys]
 text_runner = text_runners[0]
+tour_runners = [Runner(app_name=settings.app_name, agent=build_tour_agent(settings.live_model, k), session_service=session_service) for k in key_pool.keys]
 
 
 def live_run_config() -> RunConfig:
@@ -83,6 +84,8 @@ async def new_session(worker_ctx: dict[str, Any], app_name: str, lang: str | Non
             "language": preferred,
             "preferred_language": preferred,
             "worker_profile": profile_summary(worker_ctx),
+            "role": worker_ctx["worker"].get("role", "operator"),
+            "first_name": worker_ctx["worker"]["name"].split(" ")[0],
         },
     )
     return worker_id, session_id
@@ -101,7 +104,7 @@ async def health() -> dict[str, Any]:
 
 
 @app.websocket("/ws/live")
-async def live(ws: WebSocket, token: str, lang: str | None = None) -> None:
+async def live(ws: WebSocket, token: str, lang: str | None = None, mode: str | None = None) -> None:
     await ws.accept()
     try:
         worker_ctx = await ops_client.worker_from_token(token)
@@ -129,7 +132,9 @@ async def live(ws: WebSocket, token: str, lang: str | None = None) -> None:
 
     await ops_client.session_event(worker_id, session_id, "session_started", {"language": state["language"]})
     await send_json({"type": "ready", "session_id": session_id, "worker": worker_ctx["worker"], "model": settings.live_model})
-    greeting = types.Content(role="user", parts=[types.Part(text="(The worker just opened KamSathi on the shop floor.)")])
+    tour = mode == "tutorial"
+    runners = tour_runners if tour else live_runners
+    greeting = types.Content(role="user", parts=[types.Part(text="(Start the voice tour now.)" if tour else "(The worker just opened KamSathi on the shop floor.)")])
     # Prompt the agent to greet; the worker has just tapped the mic.
     holder["queue"].send_content(greeting)
 
@@ -141,7 +146,7 @@ async def live(ws: WebSocket, token: str, lang: str | None = None) -> None:
             await send_json({"type": "language", "language": lang_now})
         if detect_emergency(text) and not state["emergency_sent"]:
             state["emergency_sent"] = True
-            steps = EMERGENCY_STEPS["en" if lang_now == "en" else "hi"]
+            steps = EMERGENCY_STEPS["hi" if (lang_now or state["language"]) in ("hi", "hinglish", "mr") else "en"]
             await send_json({"type": "emergency", "steps": steps, "call": "2222"})
             await ops_client.session_event(worker_id, session_id, "emergency_detected", {"text": text[:200]})
 
@@ -179,7 +184,7 @@ async def live(ws: WebSocket, token: str, lang: str | None = None) -> None:
         for attempt, key_index in enumerate(order):
             got_events = False
             try:
-                async for event in live_runners[key_index].run_live(
+                async for event in runners[key_index].run_live(
                     user_id=worker_id, session_id=session_id, live_request_queue=holder["queue"], run_config=live_run_config()
                 ):
                     got_events = True

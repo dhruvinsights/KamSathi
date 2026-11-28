@@ -1,4 +1,7 @@
 import type { Lang } from './types';
+import { DEVANAGARI_FALLBACK, EXTRA, EXTRA_EN, LANGUAGES } from './i18n-langs';
+
+export { LANGUAGES };
 
 const en = {
   tapToTalk: 'Tap to talk',
@@ -140,9 +143,19 @@ const hi: Strings = {
   back: 'वापस',
 };
 
-export const strings = (lang: Lang): Strings => (lang === 'en' ? en : hi);
+export type AllStrings = Strings & typeof EXTRA_EN;
 
-export const languageLabel: Record<Lang, string> = { hi: 'हिंदी', en: 'English', hinglish: 'Hinglish', mr: 'मराठी' };
+/** English base, then Hindi for Devanagari readers, then the language's own strings. */
+export const strings = (lang: Lang): AllStrings => ({
+  ...en, ...EXTRA_EN,
+  ...(lang !== 'en' && DEVANAGARI_FALLBACK.includes(lang) ? { ...hi, ...EXTRA.hi } : {}),
+  ...(EXTRA[lang] ?? {}),
+} as AllStrings);
+
+/** Tool step labels: Hindi for Devanagari readers, English otherwise. */
+export const toolText = (name: string, lang: Lang) => toolLabel[name]?.[DEVANAGARI_FALLBACK.includes(lang) && lang !== 'en' ? 'hi' : 'en'] ?? name;
+
+export const languageLabel = Object.fromEntries(LANGUAGES.map((l) => [l.code, l.native])) as Record<Lang, string>;
 
 export const toolLabel: Record<string, { en: string; hi: string }> = {
   get_worker_context: { en: 'Loaded your profile', hi: 'आपकी प्रोफ़ाइल देखी' },
@@ -153,4 +166,10 @@ export const toolLabel: Record<string, { en: string; hi: string }> = {
   get_ticket_status: { en: 'Checked ticket status', hi: 'टिकट का स्टेटस देखा' },
   request_machine_reassignment: { en: 'Requested machine change', hi: 'मशीन बदलने की रिक्वेस्ट' },
   notify_supervisor: { en: 'Informing supervisor', hi: 'सुपरवाइज़र को बता रहा है' },
+  crm_search: { en: 'Searched the CRM', hi: 'CRM में खोजा' },
+  crm_account_overview: { en: 'Opened customer overview', hi: 'ग्राहक की पूरी जानकारी देखी' },
+  crm_list: { en: 'Pulled the CRM list', hi: 'CRM की लिस्ट देखी' },
+  crm_create_record: { en: 'Creating CRM record', hi: 'CRM में रिकॉर्ड बना रहा है' },
+  crm_update_record: { en: 'Updating CRM record', hi: 'CRM रिकॉर्ड अपडेट कर रहा है' },
+  crm_add_note: { en: 'Saving note to CRM', hi: 'CRM में नोट सेव कर रहा है' },
 };

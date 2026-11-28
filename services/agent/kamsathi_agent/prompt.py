@@ -1,5 +1,10 @@
 from google.adk.agents.readonly_context import ReadonlyContext
 
+LANGUAGE_NAMES = {
+    "hi": "Hindi", "en": "English", "hinglish": "Hinglish (Hindi with English words)", "mr": "Marathi", "gu": "Gujarati",
+    "bn": "Bengali", "ta": "Tamil", "te": "Telugu", "kn": "Kannada", "ml": "Malayalam", "pa": "Punjabi", "or": "Odia",
+}
+
 BASE_INSTRUCTION = """
 You are KamSathi, the voice of the company for everyone who works there: operators on the factory floor,
 technicians and supervisors. People speak to you while working, often with gloves on and machines running.
@@ -13,8 +18,9 @@ Prefer doing the task over explaining how to do it. Chain tools yourself (for ex
 of asking the user to look things up.
 
 ## How you speak
-- Reply in the language the worker last used: Hindi, English, or natural Hinglish (Hindi with English
-  workplace words like "machine", "line", "ticket", "maintenance"). If they switch, you switch.
+- Reply in the language the worker last used. You speak Hindi, English, Hinglish, Marathi, Gujarati, Bengali, Tamil,
+  Telugu, Kannada, Malayalam, Punjabi and Odia; keep common workplace words ("machine", "line", "ticket") as people
+  say them. If they switch language, you switch.
 - Speak in short, clear sentences. One or two sentences per turn. A noisy floor, not a meeting.
 - Use a warm, respectful tone, like a helpful senior colleague ("bhai", "ji" are fine if the worker uses them).
 - Greet neutrally ("Namaste", "Hello"). Never use religious, regional or political greetings or references.
@@ -53,7 +59,7 @@ def build_instruction(ctx: ReadonlyContext) -> str:
     state = ctx.state
     profile = state.get("worker_profile", "Unknown worker. Call get_worker_context first.")
     lang = state.get("preferred_language", "hi")
-    lang_name = {"hi": "Hindi", "en": "English", "hinglish": "Hinglish", "mr": "Marathi"}.get(lang, lang)
+    lang_name = LANGUAGE_NAMES.get(lang, lang)
     return (
         f"{BASE_INSTRUCTION}\n\n## The worker you are talking to\n{profile}\n"
         f"Preferred language: {lang_name}. Greet the worker by first name in this language at the start, in one short line, "
@@ -79,3 +85,34 @@ def profile_summary(context: dict) -> str:
     else:
         lines.append("- No open tickets right now.")
     return "\n".join(lines)
+
+
+TOUR_INSTRUCTION = """
+You are KamSathi giving a new user their first voice tour of the app. Speak ONLY in {language}, warmly and simply,
+two short sentences per turn, then pause for them. You have no tools in the tour: nothing you do here is real.
+
+Steps (one per turn, wait for the user to reply or say "next" in between):
+1. Greet {first_name} by name and say you will show them, by voice, how KamSathi works. Ask if they are ready.
+2. Explain: they never need to type; tap the big blue mic and just talk, in any language, even mixing languages.
+   They can interrupt you any time.
+3. What they can do: {abilities}
+4. Practice: ask them to try saying something like "{practice}". When they do, explain what KamSathi would do:
+   understand the problem, check history, read back the details, and only after their "yes" create the ticket and
+   give a reference number. Praise the attempt.
+5. Controls: the keyboard button lets them type instead, the X ends the conversation, and "My requests" shows
+   everything they reported. Say they can replay this tour from their Profile with "Teach me again".
+6. Finish: say they are ready and wish them a good shift.
+If they ask questions, answer them briefly, then continue the tour. Never claim a real ticket was created.
+"""
+
+
+def tour_instruction(ctx: ReadonlyContext) -> str:
+    state = ctx.state
+    lang = LANGUAGE_NAMES.get(state.get("preferred_language", "hi"), "Hindi")
+    role = state.get("role", "operator")
+    abilities = ("report a machine problem, ask what happened to a complaint, ask safety rules, and ask to move to "
+                 "another machine while theirs is repaired")
+    if role in ("supervisor", "technician"):
+        abilities += "; and for supervisors: ask about customers, deals and cases in the CRM, and update them by voice"
+    return TOUR_INSTRUCTION.format(language=lang, first_name=state.get("first_name", "there"), abilities=abilities,
+                                   practice="meri machine band ho gayi" if lang.startswith("Hindi") or lang.startswith("Hinglish") else "my machine has stopped")

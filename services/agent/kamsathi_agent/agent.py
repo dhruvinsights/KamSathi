@@ -3,7 +3,7 @@ from google.adk.models import Gemini
 from google.genai import types
 
 from .config import settings
-from .prompt import build_instruction
+from .prompt import build_instruction, tour_instruction
 from .tools import ALL_TOOLS
 
 # Back off on rate limits and transient overload instead of failing the worker's turn.
@@ -19,6 +19,18 @@ def build_agent(model: str | None = None, api_key: str | None = None) -> Agent:
         description="Multilingual voice companion that turns frontline workers' speech into tracked workplace actions.",
         instruction=build_instruction,
         tools=ALL_TOOLS,
+    )
+
+
+def build_tour_agent(model: str | None = None, api_key: str | None = None) -> Agent:
+    """First-run voice tour in the user's language. No tools: nothing in the tour is a real action."""
+    return Agent(
+        name="kamsathi_tour",
+        model=Gemini(model=model or settings.live_model, retry_options=RETRY,
+                     client_kwargs={"api_key": api_key} if api_key else None),
+        description="Teaches a new user how to use KamSathi by voice.",
+        instruction=tour_instruction,
+        tools=[],
     )
 
 

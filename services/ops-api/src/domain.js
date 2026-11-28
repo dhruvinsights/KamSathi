@@ -368,7 +368,7 @@ export function createDomain(store, events) {
   }
 
   // ---------- self-signup ----------
-  const LANGS = ['hi', 'en', 'hinglish', 'mr'];
+  const LANGS = ['hi', 'en', 'hinglish', 'mr', 'gu', 'bn', 'ta', 'te', 'kn', 'ml', 'pa', 'or'];
 
   async function signupOptions() {
     const [sites, shifts, workers] = await Promise.all([store.query('sites'), store.query('shifts'), store.query('workers', [['status', '==', 'active']])]);

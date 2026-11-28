@@ -11,6 +11,9 @@ _EMERGENCY_TERMS = [
     r"\baag\b", r"\bdhuan\b", r"\bdhuaan\b", r"\bchot\b", r"\bkhoon\b", r"\bbehosh\b", r"\bcurrent laga\b", r"\bgas leak\b",
     # Devanagari
     "आग", "धुआं", "धुआँ", "चोट", "खून", "बेहोश", "करंट", "गैस लीक", "विस्फोट",
+    # Other Indian languages: fire / smoke / injury
+    "આગ", "ધુમાડો", "আগুন", "ধোঁয়া", "ਅੱਗ", "ਧੂੰਆਂ", "ନିଆଁ", "ଧୂଆଁ", "தீ ", "புகை", "காயம்", "మంటలు", "పొగ", "గాయం",
+    "ಬೆಂಕಿ", "ಹೊಗೆ", "ಗಾಯ", "തീ ", "പുക", "പരിക്ക്",
 ]
 _EMERGENCY_RE = re.compile("|".join(_EMERGENCY_TERMS), re.IGNORECASE)
 _DEVANAGARI = re.compile(r"[ऀ-ॿ]")
@@ -38,16 +41,26 @@ def detect_emergency(text: str) -> bool:
     return bool(text and _EMERGENCY_RE.search(text))
 
 
+_SCRIPTS = [
+    ("gu", r"[\u0A80-\u0AFF]"), ("bn", r"[\u0980-\u09FF]"), ("pa", r"[\u0A00-\u0A7F]"), ("or", r"[\u0B00-\u0B7F]"),
+    ("ta", r"[\u0B80-\u0BFF]"), ("te", r"[\u0C00-\u0C7F]"), ("kn", r"[\u0C80-\u0CFF]"), ("ml", r"[\u0D00-\u0D7F]"),
+]
+_MARATHI = re.compile(r"(आहे|नाही|माझ|झाल|करा|कृपया|मशीन बंद पडल)")
+
+
 def detect_language(text: str) -> str | None:
     """Rough script/lexicon-based tag: 'hi', 'en' or 'hinglish'. None if too short to tell."""
     if not text or len(text.strip()) < 3:
         return None
+    for code, pattern in _SCRIPTS:
+        if re.search(pattern, text):
+            return code
     deva = len(_DEVANAGARI.findall(text))
     latin = len(_LATIN.findall(text))
     if deva and latin:
         return "hinglish"
     if deva:
-        return "hi"
+        return "mr" if _MARATHI.search(text) else "hi"
     if latin:
         return "hinglish" if len(_HINGLISH_MARKERS.findall(text)) >= 2 else "en"
     return None

@@ -4,7 +4,7 @@ export JAVA_HOME ?= /opt/homebrew/opt/openjdk@17
 export ANDROID_HOME ?= $(HOME)/Library/Android/sdk
 export PATH := $(JAVA_HOME)/bin:$(ANDROID_HOME)/platform-tools:$(PATH)
 
-.PHONY: setup dev ops agent dashboard mobile android ios test seed lan-ip gradle-local salesforce-dev salesforce-deploy firebase-config salesforce-sample-data
+.PHONY: setup dev ops agent dashboard mobile android ios test seed lan-ip gradle-local salesforce-dev salesforce-deploy firebase-config salesforce-sample-data friend-secrets
 
 setup: ## Install all dependencies
 	cd services/ops-api && npm ci
@@ -79,3 +79,12 @@ firebase-config: ## Write the Firebase web config into apps/mobile/.env and apps
 
 salesforce-sample-data: ## Load fictional accounts, contacts, deals, machine assets and cases into the Salesforce org
 	cd salesforce/data && sf data import tree --plan plan.json --target-org $(SF_ORG)
+
+friend-secrets: ## Write kamsathi-secrets.env (git-ignored) to send privately to a teammate for scripts/setup.sh
+	@python3 -c "import re; e=lambda p: dict(re.findall(r'(?m)^([A-Z_]+)=(.*)$$', open(p).read())); \
+	m=e('apps/mobile/.env'); a=e('services/agent/.env'); g=lambda k: m.get('EXPO_PUBLIC_FIREBASE_'+k,''); \
+	open('kamsathi-secrets.env','w').write('\n'.join(['# KamSathi teammate setup. Send privately; never commit.', \
+	'GOOGLE_API_KEY='+a.get('GOOGLE_API_KEY',''), 'GOOGLE_API_KEY_FALLBACKS='+a.get('GOOGLE_API_KEY_FALLBACKS',''), \
+	'FB_API_KEY='+g('API_KEY'), 'FB_AUTH_DOMAIN='+g('AUTH_DOMAIN'), 'FB_PROJECT_ID='+g('PROJECT_ID'), \
+	'FB_STORAGE_BUCKET='+g('STORAGE_BUCKET'), 'FB_SENDER_ID='+g('MESSAGING_SENDER_ID'), 'FB_APP_ID='+g('APP_ID')])+'\n'); \
+	print('Wrote kamsathi-secrets.env: send it privately (not by email in plain text if you can avoid it).')"
