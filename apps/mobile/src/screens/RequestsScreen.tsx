@@ -5,7 +5,7 @@ import { ChevronLeft } from 'lucide-react-native';
 import { api } from '../api';
 import { strings } from '../i18n';
 import { Button, IconButton, ScreenBg } from '../components/ui';
-import { colors, priorityColor, radius, shadows, space, statusColor, type } from '../theme';
+import { colors, priorityColor, radius, shadows, space, statusColor, type, font } from '../theme';
 import type { Lang, Ticket } from '../types';
 
 type Props = { token: string; lang: Lang; refreshKey: number; onBack: () => void };
@@ -102,14 +102,14 @@ export function RequestsScreen({ token, lang, refreshKey, onBack }: Props) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space(5), paddingTop: space(2) },
-  h1: { ...type.heading, color: colors.text, fontWeight: '500' },
+  h1: { ...type.heading, color: colors.text, fontFamily: font.medium },
   err: { ...type.label, color: colors.danger, paddingHorizontal: space(5), marginTop: space(2) },
   empty: { ...type.body, color: colors.muted, textAlign: 'center', marginTop: 80, paddingHorizontal: 30 },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space(4), gap: 8 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   id: { ...type.heading, color: colors.text, fontVariant: ['tabular-nums'] },
   pill: { borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 },
-  pillText: { ...type.caption, fontWeight: '600', textTransform: 'capitalize' },
+  pillText: { ...type.caption, fontFamily: font.semibold, textTransform: 'capitalize' },
   desc: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.textSoft },
   meta: { ...type.caption, fontSize: 13, color: colors.muted, textTransform: 'capitalize', marginTop: 2 },
   sheetWrap: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay },
@@ -118,5 +118,5 @@ const styles = StyleSheet.create({
   section: { ...type.caption, color: colors.muted, letterSpacing: 1, textTransform: 'uppercase', marginTop: 16, marginBottom: 8 },
   hist: { flexDirection: 'row', gap: 12, marginBottom: 12 },
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 5 },
-  histStatus: { ...type.label, color: colors.text, fontWeight: '600', textTransform: 'capitalize' },
+  histStatus: { ...type.label, color: colors.text, fontFamily: font.semibold, textTransform: 'capitalize' },
 });

@@ -5,9 +5,8 @@ import { GeminiBadge } from '../components/GeminiBadge';
 import { strings } from '../i18n';
 import { useLiveSession } from '../hooks/useLiveSession';
 import { Button, ScreenBg } from '../components/ui';
-import { VideoBackdrop } from '../components/VideoBackdrop';
 import { VoiceMic, type MicMood } from '../components/VoiceMic';
-import { colors, space, type } from '../theme';
+import { colors, space, type, font } from '../theme';
 import type { Lang, Worker } from '../types';
 
 /**
@@ -28,7 +27,6 @@ export function TutorialScreen({ token, worker, lang, onDone }: { token: string;
 
   return (
     <ScreenBg>
-      <VideoBackdrop fade={0.5} />
       <View style={styles.top}>
         <GeminiBadge />
         <Text style={styles.skip} onPress={finish} accessibilityRole="button">{t.skip}</Text>
@@ -67,7 +65,7 @@ export function TutorialScreen({ token, worker, lang, onDone }: { token: string;
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(5), paddingTop: space(3) },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.85)', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999 },
-  badgeText: { ...type.caption, color: colors.primary, fontWeight: '600' },
+  badgeText: { ...type.caption, color: colors.primary, fontFamily: font.semibold },
   skip: { ...type.bodyStrong, color: colors.textSoft, padding: space(2) },
   center: { flex: 1, justifyContent: 'center', paddingHorizontal: space(7) },
   art: { width: 180, height: 180, alignSelf: 'center', marginBottom: space(4) },

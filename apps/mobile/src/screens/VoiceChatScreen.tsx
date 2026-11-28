@@ -3,13 +3,12 @@ import { Alert, Animated, Easing, KeyboardAvoidingView, Platform, Pressable, Sty
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronLeft, Keyboard, Mic, MicOff, Send, Trash2, X } from 'lucide-react-native';
 import { Orb, type OrbMood } from '../components/Orb';
-import { VideoBackdrop } from '../components/VideoBackdrop';
 import { VoiceMic, type MicMood } from '../components/VoiceMic';
 import { Conversation } from '../components/Conversation';
 import { EmergencyBanner } from '../components/EmergencyBanner';
 import { IconButton, ScreenBg } from '../components/ui';
 import { strings } from '../i18n';
-import { colors, gradients, radius, shadows, space, type } from '../theme';
+import { colors, gradients, radius, shadows, space, type, font } from '../theme';
 import type { useLiveSession } from '../hooks/useLiveSession';
 
 export type Session = ReturnType<typeof useLiveSession>;
@@ -49,7 +48,6 @@ export function VoiceChatScreen({ session: s, onBack }: { session: Session; onBa
 
   return (
     <ScreenBg>
-      <VideoBackdrop fade={0.7} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.header}>
           <IconButton icon={ChevronLeft} label={t.back} onPress={onBack} size={44} />
@@ -99,7 +97,7 @@ export function VoiceChatScreen({ session: s, onBack }: { session: Session; onBa
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space(5), paddingTop: space(2) },
-  headerTitle: { ...type.heading, color: colors.text, fontWeight: '500' },
+  headerTitle: { ...type.heading, color: colors.text, fontFamily: font.medium },
   hero: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(8) },
   orbSmall: { alignItems: 'center', marginTop: -space(2), marginBottom: -space(4) },
   quote: { ...type.heading, fontSize: 21, lineHeight: 30, color: colors.text, textAlign: 'center', marginTop: space(6) },

@@ -4,7 +4,7 @@ import { ChevronLeft, Globe, GraduationCap, LogOut } from 'lucide-react-native';
 import { languageLabel, strings } from '../i18n';
 import { Avatar, Button, Card, IconButton, ScreenBg } from '../components/ui';
 import { Wordmark } from '../components/brand/Wordmark';
-import { colors, space, type } from '../theme';
+import { colors, space, type, font } from '../theme';
 import type { Lang, Worker } from '../types';
 
 type Props = { worker: Worker; lang: Lang; machine?: string; shift?: string; site?: string; onBack: () => void; onSignOut: () => void; onTeach: () => void; onLanguage: () => void };
@@ -54,7 +54,7 @@ export function ProfileScreen({ worker, lang, machine, shift, site, onBack, onSi
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space(5), paddingTop: space(2) },
-  h1: { ...type.heading, color: colors.text, fontWeight: '500' },
+  h1: { ...type.heading, color: colors.text, fontFamily: font.medium },
   wrap: { padding: space(5), paddingBottom: space(10) },
   top: { alignItems: 'center', marginVertical: space(6) },
   name: { ...type.title, color: colors.text, marginTop: space(4) },
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space(3), gap: space(4) },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   k: { ...type.label, color: colors.muted },
-  v: { ...type.label, color: colors.text, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
+  v: { ...type.label, color: colors.text, fontFamily: font.semibold, flexShrink: 1, textAlign: 'right' },
   footer: { alignItems: 'center', marginTop: space(10), gap: space(2) },
   version: { ...type.caption, color: colors.placeholder },
 });

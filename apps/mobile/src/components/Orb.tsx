@@ -31,12 +31,10 @@ export function Orb({ size, mood = 'idle', level = 0 }: Props) {
     breathe.interpolate({ inputRange: [0, 1], outputRange: [1 - amp, 1 + amp] }),
     lvl.interpolate({ inputRange: [0, 1], outputRange: [0, 0.14], extrapolate: 'clamp' }),
   );
-  const glow = breathe.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.75] });
-  const tint = mood === 'error' ? colors.danger : mood === 'speaking' ? colors.g2 : colors.g1;
 
   return (
     <View style={{ width: size * 1.35, height: size * 1.35, alignItems: 'center', justifyContent: 'center' }} pointerEvents="none">
-      <Animated.View style={[styles.glow, { width: size * 1.1, height: size * 1.1, borderRadius: size, backgroundColor: tint, opacity: glow }]} />
+      {/* No separate glow layer: the orb artwork carries its own soft halo (a filled disc showed a hard edge). */}
       {/* Size on a plain View; the animated view carries only native-safe transforms. */}
       <View style={{ width: size, height: size }}>
         <Animated.Image source={art.orb} style={[StyleSheet.absoluteFill, { width: size, height: size, transform: [{ scale }] },

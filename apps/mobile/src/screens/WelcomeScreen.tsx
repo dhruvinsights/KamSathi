@@ -2,6 +2,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Orb } from '../components/Orb';
 import { Logo } from '../components/brand/Logo';
 import { Wordmark } from '../components/brand/Wordmark';
+import { VideoBackdrop } from '../components/VideoBackdrop';
 import { Button, ScreenBg } from '../components/ui';
 import { colors, space, type } from '../theme';
 
@@ -11,6 +12,7 @@ export function WelcomeScreen({ onSignUp, onSignIn }: { onSignUp: () => void; on
   const orb = width * 1.05;
   return (
     <ScreenBg>
+      <VideoBackdrop />
       <View style={[styles.orb, { width: orb * 1.35, height: orb * 1.35, left: -orb * 0.42, top: -orb * 0.5 }]}>
         <Orb size={orb} mood="idle" />
       </View>

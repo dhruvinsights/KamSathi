@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors, gradients, radius, type } from '../../theme';
+import { colors, gradients, radius, type, font } from '../../theme';
 
 type Props = { size?: 'lg' | 'md' | 'sm'; poweredBy?: boolean; align?: 'center' | 'flex-start' };
 
@@ -29,9 +29,9 @@ export function Wordmark({ size = 'lg', poweredBy = true, align = 'center' }: Pr
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { color: colors.text, fontWeight: '600', letterSpacing: -0.5 },
+  name: { color: colors.text, fontFamily: font.semibold, letterSpacing: -0.5 },
   badge: { justifyContent: 'center' },
-  ai: { color: colors.onPrimary, fontWeight: '700', letterSpacing: 0.5 },
+  ai: { color: colors.onPrimary, fontFamily: font.bold, letterSpacing: 0.5 },
   powered: { ...type.label, color: colors.muted, marginTop: 6, borderRadius: radius.pill },
-  gemini: { color: colors.textSoft, fontWeight: '600' },
+  gemini: { color: colors.textSoft, fontFamily: font.semibold },
 });

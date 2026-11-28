@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Eye, EyeOff, type LucideIcon } from 'lucide-react-native';
-import { colors, gradients, radius, shadows, space, type } from '../theme';
+import { colors, gradients, radius, shadows, space, type, font } from '../theme';
 
 /** Soft blue wash at the top of every screen, like the Gemini app. */
 export function ScreenBg({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -40,9 +40,6 @@ export function Button({ label, onPress, variant = 'primary', disabled, busy, ic
         off && { opacity: 0.5 },
         style,
       ]}>
-      {variant === 'primary' && (
-        <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: radius.pill }]} />
-      )}
       {busy ? <ActivityIndicator color={fg} /> : (
         <View style={styles.btnInner}>
           {Icon && <Icon size={20} color={fg} strokeWidth={2} />}
@@ -56,7 +53,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, busy, ic
 export function IconButton({ icon: Icon, onPress, label, size = 48, tone = 'plain', disabled }: {
   icon: LucideIcon; onPress: () => void; label: string; size?: number; tone?: 'plain' | 'primary' | 'danger'; disabled?: boolean;
 }) {
-  const bg = tone === 'primary' ? colors.primary : colors.surface;
+  const bg = tone === 'primary' ? colors.primary : 'rgba(255,255,255,0.82)';
   const fg = tone === 'primary' ? colors.onPrimary : tone === 'danger' ? colors.danger : colors.text;
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} hitSlop={8}
@@ -130,32 +127,32 @@ export function Avatar({ name, size = 48 }: { name: string; size?: number }) {
   return (
     <LinearGradient colors={gradients.gemini} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
       style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: colors.onPrimary, fontWeight: '700', fontSize: size * 0.36 }}>{initials(name)}</Text>
+      <Text style={{ color: colors.onPrimary, fontFamily: font.bold, fontSize: size * 0.36 }}>{initials(name)}</Text>
     </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
   btn: { height: 56, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(6), overflow: 'visible' },
-  btnPrimary: { backgroundColor: colors.primary },
-  btnSecondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  btnPrimary: { backgroundColor: colors.primary, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)' },
+  btnSecondary: { backgroundColor: 'rgba(255,255,255,0.78)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.95)' },
   btnInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   btnText: { ...type.button },
-  iconBtn: { alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.95)' },
   fieldLabel: { ...type.label, color: colors.textSoft },
   field: {
     flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingHorizontal: 16,
-    backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border,
+    backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: radius.lg, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.95)',
   },
-  fieldFocused: { borderColor: colors.primary },
+  fieldFocused: { borderColor: colors.primary, backgroundColor: colors.surface },
   input: { flex: 1, ...type.body, color: colors.text, paddingVertical: 12 },
   fieldError: { ...type.caption, color: colors.danger },
   chip: {
-    paddingHorizontal: 16, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: colors.surface,
-    borderWidth: 1, borderColor: colors.border,
+    paddingHorizontal: 16, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.8)',
+    borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.95)',
   },
   chipOn: { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft },
   chipText: { ...type.label, color: colors.textSoft },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16 },
+  card: { backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: radius.lg, padding: 16 },
   notice: { borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12 },
 });

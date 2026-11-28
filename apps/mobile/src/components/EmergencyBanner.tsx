@@ -1,5 +1,5 @@
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius } from '../theme';
+import { colors, radius, font } from '../theme';
 
 type Props = { steps: string[]; call: string; title: string; callLabel: string; onDismiss: () => void };
 
@@ -21,9 +21,9 @@ export function EmergencyBanner({ steps, call, title, callLabel, onDismiss }: Pr
 const styles = StyleSheet.create({
   wrap: { backgroundColor: colors.dangerBg, borderColor: colors.danger, borderWidth: 1.5, borderRadius: radius.lg, padding: 16, margin: 16, marginBottom: 0, gap: 6 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { color: colors.danger, fontWeight: '900', fontSize: 16, letterSpacing: 0.5 },
+  title: { color: colors.danger, fontFamily: font.bold, fontSize: 16, letterSpacing: 0.5 },
   x: { color: colors.text, fontSize: 18 },
   step: { color: colors.text, fontSize: 16, lineHeight: 23 },
   call: { backgroundColor: colors.danger, borderRadius: radius.sm, paddingVertical: 12, alignItems: 'center', marginTop: 6 },
-  callText: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  callText: { color: '#fff', fontFamily: font.bold, fontSize: 16 },
 });

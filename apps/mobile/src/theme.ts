@@ -58,15 +58,23 @@ export const gradients = {
 export const radius = { xs: 8, sm: 12, md: 16, lg: 24, xl: 32, pill: 999 };
 export const space = (n: number) => n * 4;
 
+/** DM Sans, loaded in App.tsx. Custom fonts ignore fontWeight on Android, so each weight is its own family. */
+export const font = {
+  regular: 'DMSans_400Regular',
+  medium: 'DMSans_500Medium',
+  semibold: 'DMSans_600SemiBold',
+  bold: 'DMSans_700Bold',
+};
+
 export const type = {
-  display: { fontSize: 34, lineHeight: 40, fontWeight: '600', letterSpacing: -0.6 },
-  title: { fontSize: 26, lineHeight: 32, fontWeight: '600', letterSpacing: -0.3 },
-  heading: { fontSize: 20, lineHeight: 26, fontWeight: '600' },
-  body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
-  bodyStrong: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
-  label: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
-  caption: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
-  button: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
+  display: { fontFamily: font.medium, fontSize: 34, lineHeight: 42, letterSpacing: -0.6 },
+  title: { fontFamily: font.medium, fontSize: 26, lineHeight: 34, letterSpacing: -0.3 },
+  heading: { fontFamily: font.medium, fontSize: 20, lineHeight: 28 },
+  body: { fontFamily: font.regular, fontSize: 16, lineHeight: 25 },
+  bodyStrong: { fontFamily: font.semibold, fontSize: 16, lineHeight: 25 },
+  label: { fontFamily: font.medium, fontSize: 14, lineHeight: 21 },
+  caption: { fontFamily: font.medium, fontSize: 12, lineHeight: 17 },
+  button: { fontFamily: font.medium, fontSize: 17, lineHeight: 24 },
 } satisfies Record<string, TextStyle>;
 
 const shadow = (y: number, blur: number, opacity: number, elevation: number): ViewStyle =>
@@ -76,9 +84,9 @@ const shadow = (y: number, blur: number, opacity: number, elevation: number): Vi
   }) as ViewStyle;
 
 export const shadows = {
-  card: shadow(6, 18, 0.08, 2),
+  card: shadow(6, 20, 0.07, 2),
   raised: shadow(10, 24, 0.12, 6),
-  button: shadow(8, 16, 0.28, 6),
+  button: { ...shadow(8, 18, 0.3, 6), shadowColor: colors.primary } as ViewStyle,
 };
 
 export const priorityColor: Record<string, string> = {

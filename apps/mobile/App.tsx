@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Animated, BackHandler, Easing, StyleSheet } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 import * as SecureStore from 'expo-secure-store';
 import { onIdTokenChanged, signOut as firebaseSignOut } from 'firebase/auth';
 import { auth as firebaseAuth } from './src/firebase';
@@ -32,6 +33,7 @@ type Auth = { token: string; worker: Worker };
 type GuestRoute = 'language' | 'welcome' | 'login' | 'signup';
 
 export default function App() {
+  const [fontsReady] = useFonts({ DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold });
   const [auth, setAuth] = useState<Auth | null | undefined>(undefined);
   const [guest, setGuest] = useState<GuestRoute>('welcome');
   const [splash, setSplash] = useState(true);
@@ -88,7 +90,9 @@ export default function App() {
 
   let screen: ReactNode;
   let key: string;
-  if (splash) {
+  if (!fontsReady) {
+    return null;
+  } else if (splash) {
     key = 'splash';
     screen = <SplashScreen ready={auth !== undefined} onDone={() => setSplash(false)} />;
   } else if (auth) {

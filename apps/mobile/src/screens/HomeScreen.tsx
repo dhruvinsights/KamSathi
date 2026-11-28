@@ -4,9 +4,8 @@ import { Globe, Mic, Send } from 'lucide-react-native';
 import { GeminiBadge } from '../components/GeminiBadge';
 import { languageLabel, strings } from '../i18n';
 import { Avatar, IconButton, ScreenBg } from '../components/ui';
-import { VideoBackdrop } from '../components/VideoBackdrop';
 import { VoiceMic } from '../components/VoiceMic';
-import { colors, radius, shadows, space, statusColor, type } from '../theme';
+import { colors, radius, shadows, space, statusColor, type, font } from '../theme';
 import type { Session } from './VoiceChatScreen';
 import type { Ticket, Worker } from '../types';
 
@@ -35,7 +34,6 @@ export function HomeScreen({ worker, machine, shift, recent, session: s, onVoice
 
   return (
     <ScreenBg>
-      <VideoBackdrop height="62%" fade={0.65} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
@@ -107,10 +105,10 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, paddingHorizontal: 12, height: 40, borderRadius: radius.pill },
-  gemini: { backgroundColor: '#F4EEFB' },
-  pillText: { ...type.label, color: colors.primary, fontWeight: '600' },
+  gemini: { backgroundColor: '#EEE9F8' },
+  pillText: { ...type.label, color: colors.primary, fontFamily: font.semibold },
   hello: { ...type.title, color: colors.text, marginTop: space(6) },
-  title: { ...type.title, color: colors.textSoft, fontWeight: '400' },
+  title: { ...type.title, color: colors.textSoft, fontFamily: font.regular },
   meta: { ...type.caption, color: colors.ok, marginTop: space(2) },
   micArea: { alignItems: 'center', marginTop: space(4) },
   micLabel: { ...type.bodyStrong, color: colors.text, marginTop: -space(4) },

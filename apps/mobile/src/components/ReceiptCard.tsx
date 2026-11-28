@@ -1,6 +1,6 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { art } from '../assets';
-import { colors, priorityColor, radius, statusColor } from '../theme';
+import { colors, priorityColor, radius, statusColor, font } from '../theme';
 import { strings } from '../i18n';
 import type { Lang, Receipt } from '../types';
 
@@ -55,15 +55,15 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 18, borderWidth: 1, borderColor: colors.okBg },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   check: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.ok, alignItems: 'center', justifyContent: 'center' },
-  checkMark: { color: colors.onPrimary, fontWeight: '900', fontSize: 15 },
+  checkMark: { color: colors.onPrimary, fontFamily: font.bold, fontSize: 15 },
   mascot: { width: 44, height: 44, marginLeft: -6 },
-  title: { color: colors.text, fontSize: 16, fontWeight: '600', flex: 1 },
-  ref: { color: colors.primary, fontSize: 38, fontWeight: '700', letterSpacing: 1.5, marginTop: 10, fontVariant: ['tabular-nums'] },
+  title: { color: colors.text, fontSize: 16, fontFamily: font.semibold, flex: 1 },
+  ref: { color: colors.primary, fontSize: 38, fontFamily: font.bold, letterSpacing: 1.5, marginTop: 10, fontVariant: ['tabular-nums'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   chip: { borderWidth: 1.5, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
-  chipText: { fontSize: 13, fontWeight: '700', textTransform: 'capitalize' },
+  chipText: { fontSize: 13, fontFamily: font.bold, textTransform: 'capitalize' },
   rows: { marginTop: 14, gap: 8 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   k: { color: colors.muted, fontSize: 14 },
-  v: { color: colors.text, fontSize: 14, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
+  v: { color: colors.text, fontSize: 14, fontFamily: font.semibold, flexShrink: 1, textAlign: 'right' },
 });

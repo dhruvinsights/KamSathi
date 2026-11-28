@@ -5,7 +5,7 @@ import { Check } from 'lucide-react-native';
 import { LANGUAGES, strings } from '../i18n';
 import { Button, ScreenBg } from '../components/ui';
 import { VideoBackdrop } from '../components/VideoBackdrop';
-import { colors, radius, shadows, space, type } from '../theme';
+import { colors, radius, shadows, space, type, font } from '../theme';
 import type { Lang } from '../types';
 
 /** First screen: pick the language KamSathi will speak and show the app in. */
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space(3) },
   tile: { width: '47.5%', backgroundColor: colors.surface, borderRadius: radius.md, paddingVertical: space(4), paddingHorizontal: space(4), borderWidth: 2, borderColor: 'transparent' },
   tileOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  native: { fontSize: 22, lineHeight: 30, fontWeight: '600', color: colors.text },
+  native: { fontSize: 22, lineHeight: 30, fontFamily: font.semibold, color: colors.text },
   english: { ...type.caption, color: colors.muted, marginTop: 2 },
   check: { position: 'absolute', top: 10, right: 10, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   footer: { paddingHorizontal: space(5), paddingBottom: space(4), paddingTop: space(2) },

@@ -4,6 +4,7 @@ import { Logo } from '../components/brand/Logo';
 import { Wordmark } from '../components/brand/Wordmark';
 import { ScreenBg } from '../components/ui';
 import { playChime } from '../audio/chime';
+import { colors } from '../theme';
 
 /** Animated launch screen: the mascot pops in with a chime, the wordmark rises, then hands off. */
 export function SplashScreen({ ready, onDone }: { ready: boolean; onDone: () => void }) {
@@ -55,5 +56,5 @@ export function SplashScreen({ ready, onDone }: { ready: boolean; onDone: () => 
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  ring: { position: 'absolute', width: 160, height: 160, borderRadius: 80, borderWidth: 2, borderColor: '#9B72CB', top: '50%', marginTop: -130 },
+  ring: { position: 'absolute', width: 160, height: 160, borderRadius: 80, borderWidth: 2, borderColor: colors.g2, top: '50%', marginTop: -130 },
 });

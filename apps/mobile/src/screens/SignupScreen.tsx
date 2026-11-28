@@ -7,7 +7,8 @@ import { api, ApiError, type SignupOptions } from '../api';
 import { OPS_URL } from '../config';
 import { languageLabel } from '../i18n';
 import { Button, Chip, Field, IconButton, Notice, ScreenBg } from '../components/ui';
-import { colors, gradients, radius, space, type } from '../theme';
+import { VideoBackdrop } from '../components/VideoBackdrop';
+import { colors, gradients, radius, space, type, font } from '../theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { Lang } from '../types';
 
@@ -99,6 +100,7 @@ export function SignupScreen({ onBack, onSignIn }: Props) {
 
   return (
     <ScreenBg>
+      <VideoBackdrop />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
           <IconButton icon={ChevronLeft} label="Back" onPress={onBack} size={44} />
@@ -177,7 +179,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   switch: { marginTop: space(8), alignItems: 'center' },
   switchText: { ...type.body, color: colors.textSoft },
-  link: { color: colors.primary, fontWeight: '600' },
+  link: { color: colors.primary, fontFamily: font.semibold },
   doneWrap: { alignItems: 'center', justifyContent: 'center', padding: space(8) },
   doneIcon: { width: 96, height: 96, borderRadius: radius.xl, alignItems: 'center', justifyContent: 'center' },
   doneTitle: { ...type.title, color: colors.text, marginTop: space(6) },

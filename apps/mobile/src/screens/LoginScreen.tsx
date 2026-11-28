@@ -7,7 +7,8 @@ import { api } from '../api';
 import { OPS_URL } from '../config';
 import { Logo } from '../components/brand/Logo';
 import { Button, Chip, Field, IconButton, Notice, ScreenBg } from '../components/ui';
-import { colors, space, type } from '../theme';
+import { VideoBackdrop } from '../components/VideoBackdrop';
+import { colors, space, type, font } from '../theme';
 import type { Worker } from '../types';
 
 type Props = { onSignedIn: (token: string, worker: Worker) => void; onSignUp: () => void; onBack: () => void; initialId?: string };
@@ -52,6 +53,7 @@ export function LoginScreen({ onSignedIn, onSignUp, onBack, initialId = '' }: Pr
 
   return (
     <ScreenBg>
+      <VideoBackdrop />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
           <IconButton icon={ChevronLeft} label="Back" onPress={onBack} size={44} />
@@ -100,5 +102,5 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   switch: { marginTop: 'auto', paddingTop: space(8), alignItems: 'center' },
   switchText: { ...type.body, color: colors.textSoft },
-  link: { color: colors.primary, fontWeight: '600' },
+  link: { color: colors.primary, fontFamily: font.semibold },
 });

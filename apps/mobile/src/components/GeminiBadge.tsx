@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Sparkles } from 'lucide-react-native';
 import { AGENT_URL } from '../config';
-import { colors } from '../theme';
+import { colors, font } from '../theme';
 
 let cached: string | null = null;
 
@@ -23,5 +23,5 @@ export function GeminiBadge() {
 
 const styles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.8)', paddingHorizontal: 8, height: 28, borderRadius: 14 },
-  model: { fontSize: 10, fontWeight: '600', color: colors.textSoft, letterSpacing: 0.2 },
+  model: { fontSize: 10, fontFamily: font.semibold, color: colors.textSoft, letterSpacing: 0.2 },
 });
