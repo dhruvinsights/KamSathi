@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { openDb } from '../src/db.js';
+import { memoryStore } from '../src/store/memory.js';
 import { seed } from '../src/seed.js';
 import { createApp } from '../src/app.js';
 import { config as baseConfig } from '../src/config.js';
@@ -9,9 +9,9 @@ let server, base;
 const config = { ...baseConfig, serviceKey: 'test-key' };
 
 before(async () => {
-  const db = openDb(':memory:');
-  seed(db);
-  const { app } = createApp({ db, config });
+  const store = memoryStore();
+  await seed(store);
+  const { app } = createApp({ store, config });
   server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;

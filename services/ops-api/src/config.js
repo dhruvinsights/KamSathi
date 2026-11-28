@@ -5,7 +5,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 export const config = {
   port: Number(process.env.PORT ?? 8090),
-  dbPath: process.env.OPS_DB_PATH ?? join(root, 'data', 'kamsathi.db'),
+  // STORE=firestore (production, needs FIREBASE_PROJECT_ID) or STORE=memory (tests, offline demos).
+  store: process.env.STORE ?? 'memory',
+  firestorePrefix: process.env.FIRESTORE_PREFIX ?? '',
   policiesDir: process.env.OPS_POLICIES_DIR ?? join(root, 'data', 'policies'),
   // Shared secret the agent service uses to act on behalf of an authenticated worker.
   serviceKey: process.env.OPS_SERVICE_KEY ?? 'dev-service-key',

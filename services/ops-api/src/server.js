@@ -1,16 +1,16 @@
 import { config } from './config.js';
-import { openDb } from './db.js';
+import { createStore } from './store/index.js';
 import { seed } from './seed.js';
 import { createApp } from './app.js';
 
-const db = openDb(config.dbPath);
-if (seed(db)) console.log('Seeded demo plant data');
+const store = createStore(config);
+if (await seed(store)) console.log(`Seeded demo plant data (${store.kind})`);
 
-const { app } = createApp({ db, config });
+const { app } = createApp({ store, config });
 const server = app.listen(config.port, '0.0.0.0', () => {
-  console.log(`KamSathi Ops API listening on :${config.port}`);
+  console.log(`KamSathi Ops API listening on :${config.port} (store: ${store.kind})`);
 });
 
 for (const sig of ['SIGINT', 'SIGTERM']) {
-  process.on(sig, () => server.close(() => { db.close(); process.exit(0); }));
+  process.on(sig, () => server.close(() => process.exit(0)));
 }

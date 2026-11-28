@@ -3,42 +3,39 @@ import cors from 'cors';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { createDomain, DomainError, shape } from './domain.js';
-import { createCrm, sqliteLinkStore, CRM_PROVIDERS } from './crm/index.js';
+import { createCrm, storeLinkStore } from './crm/index.js';
 import { firebaseAuth, looksLikeJwt } from './auth/firebase.js';
+import { hashPin, verifyPin } from './auth/pin.js';
 import { createPolicyIndex } from './policies.js';
-import { json } from './db.js';
 
-export function createApp({ db, config }) {
+const ACTIONS = ['create_maintenance_ticket', 'request_machine_reassignment', 'notify_supervisor'];
+
+export function createApp({ store, config }) {
   const events = new EventEmitter();
   events.setMaxListeners(200);
-  const domain = createDomain(db, events);
-  // Companies choose their CRM; sites belong to a company.
-  db.exec(`CREATE TABLE IF NOT EXISTS companies (id TEXT PRIMARY KEY, name TEXT NOT NULL, crm_provider TEXT NOT NULL DEFAULT 'none')`);
-  if (!db.prepare('PRAGMA table_info(sites)').all().some((c) => c.name === 'company_id')) db.exec('ALTER TABLE sites ADD COLUMN company_id TEXT');
-  if (!db.prepare('SELECT 1 FROM companies LIMIT 1').get()) {
-    db.prepare('INSERT INTO companies (id, name, crm_provider) VALUES (?,?,?)').run('COMP-01', 'Chakan Industries', CRM_PROVIDERS[config.defaultCrm] ? config.defaultCrm : 'none');
-  }
-  db.exec("UPDATE sites SET company_id = 'COMP-01' WHERE company_id IS NULL");
-  const companyOf = (workerId) => db.prepare(`SELECT c.* FROM companies c JOIN sites s ON s.company_id = c.id
-    JOIN workers w ON w.site_id = s.id WHERE w.id = ?`).get(workerId) ?? null;
-  const crm = createCrm({ store: sqliteLinkStore(db), env: config.env ?? process.env });
+  const domain = createDomain(store, events);
+  const crm = createCrm({ store: storeLinkStore(store), env: config.env ?? process.env });
   const policies = createPolicyIndex(config.policiesDir);
+
+  /** Company of a worker (via their site); companies choose their CRM. */
+  async function companyOf(workerId) {
+    const w = await store.get('workers', workerId);
+    const site = w && await store.get('sites', w.site_id);
+    return site?.company_id ? store.get('companies', site.company_id) : null;
+  }
 
   // ---------- auth ----------
   const sign = (workerId) => createHmac('sha256', `${config.serviceKey}:token`).update(workerId).digest('base64url');
   const issueToken = (workerId) => `${workerId}.${sign(workerId)}`;
   const safeEq = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
-
   const firebase = config.firebase ?? firebaseAuth(config.firebaseProjectId);
-  const byUid = db.prepare('SELECT * FROM workers WHERE firebase_uid = ?');
-  const byEmail = db.prepare('SELECT * FROM workers WHERE lower(email) = ?');
 
   /** Maps a verified Firebase identity to its worker, linking the uid on first sign-in. */
-  function workerForIdentity(id) {
-    let w = byUid.get(id.uid);
+  async function workerForIdentity(id) {
+    let w = (await store.query('workers', [['firebase_uid', '==', id.uid]], { limit: 1 }))[0];
     if (!w && id.email) {
-      w = byEmail.get(id.email);
-      if (w && !w.firebase_uid) db.prepare('UPDATE workers SET firebase_uid = ? WHERE id = ?').run(id.uid, w.id);
+      w = (await store.query('workers', [['email', '==', id.email]], { limit: 1 }))[0];
+      if (w && !w.firebase_uid) await store.update('workers', w.id, { firebase_uid: id.uid });
     }
     return w ?? null;
   }
@@ -50,22 +47,25 @@ export function createApp({ db, config }) {
     return null;
   }
 
+  async function verifyFirebase(token) {
+    if (!firebase) throw new DomainError(401, 'unauthorized', 'Firebase sign-in is not configured on this server');
+    try { return await firebase.verify(String(token)); } catch { throw new DomainError(401, 'unauthorized', 'Session expired. Please sign in again'); }
+  }
+  const bearerOf = (req) => { const h = req.get('authorization') ?? ''; return h.startsWith('Bearer ') ? h.slice(7) : null; };
+
   async function authenticate(req) {
     const serviceKey = req.get('x-service-key');
     if (serviceKey) {
       if (!safeEq(serviceKey, config.serviceKey)) throw new DomainError(401, 'unauthorized', 'Invalid service key');
       const workerId = req.get('x-worker-id');
       if (!workerId) throw new DomainError(400, 'invalid_input', 'x-worker-id is required with a service key');
-      return { actor: shape.worker(domain.getWorker(workerId)), via: 'agent' };
+      return { actor: shape.worker(await domain.getWorker(workerId)), via: 'agent' };
     }
-    const header = req.get('authorization') ?? '';
-    const token = header.startsWith('Bearer ') ? header.slice(7) : req.query.token;
+    const token = bearerOf(req) ?? req.query.token;
     if (!token) throw new DomainError(401, 'unauthorized', 'Missing credentials');
     if (looksLikeJwt(token)) {
-      if (!firebase) throw new DomainError(401, 'unauthorized', 'Firebase sign-in is not configured on this server');
-      let id;
-      try { id = await firebase.verify(String(token)); } catch { throw new DomainError(401, 'unauthorized', 'Session expired. Please sign in again'); }
-      const w = workerForIdentity(id);
+      const id = await verifyFirebase(token);
+      const w = await workerForIdentity(id);
       const err = statusError(w);
       if (err) throw err;
       return { actor: shape.worker(w), via: 'app', identity: id };
@@ -73,7 +73,7 @@ export function createApp({ db, config }) {
     if (!config.allowPinLogin) throw new DomainError(401, 'unauthorized', 'Invalid token');
     const [workerId, sig] = String(token).split('.');
     if (!workerId || !sig || !safeEq(sig, sign(workerId))) throw new DomainError(401, 'unauthorized', 'Invalid token');
-    const actor = shape.worker(domain.getWorker(workerId));
+    const actor = shape.worker(await domain.getWorker(workerId));
     if (actor.status !== 'active') throw new DomainError(401, 'unauthorized', 'Account is not active');
     return { actor, via: 'app' };
   }
@@ -88,17 +88,17 @@ export function createApp({ db, config }) {
   };
   const requireRole = (...roles) => (req, _res, next) =>
     next(roles.includes(req.actor.role) ? undefined : new DomainError(403, 'forbidden', `Requires role: ${roles.join(' or ')}`));
+  /** Express 5 handles rejected promises; this keeps handlers short. */
+  const h = (fn) => async (req, res, next) => { try { res.json(await fn(req)); } catch (e) { next(e); } };
 
   // ---------- audit ----------
-  const insertAudit = db.prepare(`INSERT INTO audit (at,session_id,worker_id,actor,action,input,outcome,result,latency_ms,language)
-    VALUES (?,?,?,?,?,?,?,?,?,?)`);
-  function audit(req, action, input, outcome, result, latency) {
+  async function audit(req, action, input, outcome, result, latency) {
     const row = {
-      at: new Date().toISOString(), session_id: req.sessionId, worker_id: req.actor?.id ?? null,
-      actor: req.via ?? 'app', action, input, outcome, result, latency_ms: latency, language: req.language,
+      at: new Date().toISOString(), session_id: req.sessionId ?? null, worker_id: req.actor?.id ?? null,
+      actor: req.via ?? 'app', action, input: input ?? null, outcome, result: result ?? null, latency_ms: latency, language: req.language ?? null,
     };
-    const r = insertAudit.run(row.at, row.session_id, row.worker_id, row.actor, action, json.str(input), outcome, json.str(result), latency, row.language);
-    events.emit('audit', { id: Number(r.lastInsertRowid), ...row });
+    const id = await store.add('audit', row);
+    events.emit('audit', { id, ...row });
   }
   const outcomeFor = (e) => (e.code === 'confirmation_required' ? 'needs_confirmation' : e.status === 403 ? 'denied' : 'error');
 
@@ -109,10 +109,10 @@ export function createApp({ db, config }) {
     delete input.token;
     try {
       const result = await fn(req);
-      audit(req, action, input, 'success', result?.receipt ?? null, Math.round(performance.now() - t0));
+      await audit(req, action, input, 'success', result?.receipt ?? null, Math.round(performance.now() - t0));
       res.status(status).json(result);
     } catch (e) {
-      if (e instanceof DomainError) audit(req, action, input, outcomeFor(e), { code: e.code, message: e.message }, Math.round(performance.now() - t0));
+      if (e instanceof DomainError) await audit(req, action, input, outcomeFor(e), { code: e.code, message: e.message }, Math.round(performance.now() - t0)).catch(() => {});
       next(e);
     }
   };
@@ -122,111 +122,108 @@ export function createApp({ db, config }) {
   app.use(cors());
   app.use(express.json({ limit: '100kb' }));
 
-  app.get('/health', (_req, res) => res.json({ ok: true, service: 'kamsathi-ops-api', policies: policies.size, auth: { firebase: !!firebase, pin_login: config.allowPinLogin } }));
+  app.get('/health', (_req, res) => res.json({
+    ok: true, service: 'kamsathi-ops-api', policies: policies.size, store: store.kind,
+    auth: { firebase: !!firebase, pin_login: config.allowPinLogin },
+  }));
 
   // Demo login: profiles are seeded and listed so judges can sign in on any phone.
-  app.get('/v1/auth/demo-profiles', (_req, res) => {
-    res.json(db.prepare("SELECT id, name, role, department, preferred_language FROM workers WHERE status = 'active' ORDER BY role DESC, id").all());
-  });
-  app.post('/v1/auth/login', (req, res, next) => {
-    const { worker_id, pin } = req.body ?? {};
-    const w = worker_id && db.prepare('SELECT * FROM workers WHERE id = ?').get(String(worker_id).toUpperCase());
-    if (!w || String(pin) !== w.pin) return next(new DomainError(401, 'unauthorized', 'Invalid worker ID or PIN'));
-    if (w.status === 'pending') return next(new DomainError(403, 'pending_approval', 'Your account is waiting for supervisor approval'));
-    if (w.status === 'rejected') return next(new DomainError(403, 'signup_rejected', 'Your signup was not approved. Please contact your supervisor'));
-    res.json({ token: issueToken(w.id), worker: shape.worker(w) });
+  app.get('/v1/auth/demo-profiles', h(async () => (await store.query('workers', [['status', '==', 'active']]))
+    .sort((a, b) => (a.role === b.role ? (a.id < b.id ? -1 : 1) : a.role < b.role ? 1 : -1))
+    .map(({ id, name, role, department, preferred_language }) => ({ id, name, role, department, preferred_language }))));
+
+  app.post('/v1/auth/login', async (req, res, next) => {
+    try {
+      if (!config.allowPinLogin) throw new DomainError(403, 'pin_login_disabled', 'Sign in with your email and password');
+      const { worker_id, pin } = req.body ?? {};
+      const w = worker_id && await store.get('workers', String(worker_id).toUpperCase());
+      if (!w || !verifyPin(pin, w.pin_hash)) throw new DomainError(401, 'unauthorized', 'Invalid worker ID or PIN');
+      const err = statusError(w);
+      if (err) throw err;
+      res.json({ token: issueToken(w.id), worker: shape.worker(w) });
+    } catch (e) { next(e); }
   });
 
   // Self-signup: creates a pending operator that a supervisor at the same site must approve.
-  app.get('/v1/auth/signup-options', (_req, res) => res.json(domain.signupOptions()));
+  app.get('/v1/auth/signup-options', h(() => domain.signupOptions()));
   app.post('/v1/auth/signup', async (req, res, next) => {
     try {
-      const header = req.get('authorization') ?? '';
-      const bearer = header.startsWith('Bearer ') ? header.slice(7) : null;
+      const bearer = bearerOf(req);
       let identity = null;
       if (bearer && looksLikeJwt(bearer)) {
-        if (!firebase) throw new DomainError(401, 'unauthorized', 'Firebase sign-in is not configured on this server');
-        try { identity = await firebase.verify(bearer); } catch { throw new DomainError(401, 'unauthorized', 'Session expired. Please sign in again'); }
-        if (workerForIdentity(identity)) throw new DomainError(409, 'already_registered', 'This account already has a KamSathi profile');
+        identity = await verifyFirebase(bearer);
+        if (await workerForIdentity(identity)) throw new DomainError(409, 'already_registered', 'This account already has a KamSathi profile');
       } else if (!config.allowPinLogin) {
         throw new DomainError(401, 'unauthorized', 'Sign in with your email first');
       }
-      res.status(201).json(domain.signup(req.body ?? {}, identity));
+      res.status(201).json(await domain.signup(req.body ?? {}, identity, hashPin));
     } catch (e) { next(e); }
   });
 
   // Firebase session check: who am I, and am I allowed in yet?
-  app.get('/v1/auth/session', async (req, res, next) => {
-    try {
-      const header = req.get('authorization') ?? '';
-      const bearer = header.startsWith('Bearer ') ? header.slice(7) : '';
-      if (!firebase || !looksLikeJwt(bearer)) throw new DomainError(401, 'unauthorized', 'Missing Firebase session');
-      let id;
-      try { id = await firebase.verify(bearer); } catch { throw new DomainError(401, 'unauthorized', 'Session expired. Please sign in again'); }
-      const w = workerForIdentity(id);
-      const err = statusError(w);
-      if (err) throw err;
-      res.json({ worker: shape.worker(w) });
-    } catch (e) { next(e); }
-  });
+  app.get('/v1/auth/session', h(async (req) => {
+    const bearer = bearerOf(req) ?? '';
+    if (!looksLikeJwt(bearer)) throw new DomainError(401, 'unauthorized', 'Missing Firebase session');
+    const w = await workerForIdentity(await verifyFirebase(bearer));
+    const err = statusError(w);
+    if (err) throw err;
+    return { worker: shape.worker(w) };
+  }));
 
   const v1 = express.Router();
   v1.use(requireAuth);
 
-  v1.get('/signups', requireRole('supervisor'), (req, res) => res.json(domain.listSignups(req.actor)));
+  v1.get('/signups', requireRole('supervisor'), h((req) => domain.listSignups(req.actor)));
   v1.post('/signups/:id/decision', requireRole('supervisor'), act('decide_signup', (req) =>
     domain.decideSignup(req.actor, req.params.id.toUpperCase(), req.body?.approve === true)));
 
   v1.get('/me/context', act('get_worker_context', (req) => domain.workerContext(req.actor.id)));
-  v1.get('/machines', requireRole('supervisor', 'technician'), (req, res) =>
-    res.json(db.prepare('SELECT * FROM machines WHERE site_id = ? ORDER BY id').all(req.actor.site_id).map(shape.machine)));
-  v1.get('/machines/resolve', act('resolve_machine', (req) => ({ matches: domain.resolveMachine(req.actor.site_id, req.query.q) })));
+  v1.get('/machines', requireRole('supervisor', 'technician'), h(async (req) =>
+    (await store.query('machines', [['site_id', '==', req.actor.site_id]])).sort((a, b) => (a.id < b.id ? -1 : 1)).map(shape.machine)));
+  v1.get('/machines/resolve', act('resolve_machine', async (req) => ({ matches: await domain.resolveMachine(req.actor.site_id, req.query.q) })));
   v1.get('/machines/:id/status', act('get_machine_status', (req) => domain.machineStatus(req.params.id.toUpperCase())));
-  v1.get('/machines/:id/incidents', act('find_previous_incidents', (req) => ({
-    incidents: domain.previousIncidents(req.params.id.toUpperCase(), Number(req.query.days ?? config.recurringWindowDays)),
+  v1.get('/machines/:id/incidents', act('find_previous_incidents', async (req) => ({
+    incidents: await domain.previousIncidents(req.params.id.toUpperCase(), Number(req.query.days ?? config.recurringWindowDays)),
   })));
 
   v1.post('/tickets', act('create_maintenance_ticket', async (req) => {
-    const result = domain.createTicket(req.actor.id, {
+    const result = await domain.createTicket(req.actor.id, {
       ...req.body, machine_id: String(req.body?.machine_id ?? '').toUpperCase(), language: req.body?.language ?? req.language,
     });
     // Mirror to the company's CRM; a CRM outage never fails the worker's report.
-    const link = await crm.syncTicket(companyOf(req.actor.id), { ...result.ticket, machine_name: result.receipt.machine });
+    const link = await crm.syncTicket(await companyOf(req.actor.id), { ...result.ticket, machine_name: result.receipt.machine });
     if (link) result.receipt.crm_record = { provider: link.provider, label: link.label, number: link.external_number };
     return result;
   }, { status: 201 }));
-  v1.get('/tickets', (req, res) => res.json(domain.listTickets(req.actor, { workerId: req.query.worker_id, status: req.query.status })));
+  v1.get('/tickets', h((req) => domain.listTickets(req.actor, { workerId: req.query.worker_id, status: req.query.status })));
   v1.get('/tickets/:id', act('get_ticket_status', async (req) => {
-    const ticket = domain.getTicket(req.actor, req.params.id);
-    const r = await crm.pullStatus(companyOf(ticket.worker_id), ticket.id);
+    const ticket = await domain.getTicket(req.actor, req.params.id);
+    const r = await crm.pullStatus(await companyOf(ticket.worker_id), ticket.id);
     const crmRecord = r && { provider: r.provider, label: r.label, number: r.external_number, status: r.external_status };
     if (r?.local_status && r.local_status !== ticket.status && !['resolved', 'closed'].includes(ticket.status)) {
       // The record was progressed in the CRM: reflect it locally so the worker hears the truth.
-      const now = new Date().toISOString();
-      db.prepare('UPDATE tickets SET status = ?, updated_at = ? WHERE id = ?').run(r.local_status, now, ticket.id);
-      db.prepare('INSERT INTO ticket_events (ticket_id,status,note,actor_id,at) VALUES (?,?,?,?,?)')
-        .run(ticket.id, r.local_status, `Updated in ${r.label} ${r.external_number}: ${r.external_status}`, r.provider, now);
-      return { ...domain.getTicket(req.actor, req.params.id), crm_record: crmRecord };
+      await domain.applyTicketStatus(ticket.id, r.local_status, `Updated in ${r.label} ${r.external_number}: ${r.external_status}`, r.provider);
+      return { ...(await domain.getTicket(req.actor, req.params.id)), crm_record: crmRecord };
     }
     return crmRecord ? { ...ticket, crm_record: crmRecord } : ticket;
   }));
   v1.patch('/tickets/:id', act('update_ticket_status', async (req) => {
-    const updated = domain.updateTicketStatus(req.actor, req.params.id.toUpperCase(), req.body?.status, req.body?.note);
-    await crm.syncTicket(companyOf(updated.worker_id), updated);
+    const updated = await domain.updateTicketStatus(req.actor, req.params.id.toUpperCase(), req.body?.status, req.body?.note);
+    await crm.syncTicket(await companyOf(updated.worker_id), updated);
     return updated;
   }));
 
   // Company CRM choice: supervisors pick Salesforce, ServiceNow or none for their company.
-  v1.get('/company/crm', requireRole('supervisor', 'technician'), async (req, res) => {
-    const company = companyOf(req.actor.id);
-    res.json({ company: company && { id: company.id, name: company.name }, ...(await crm.health(company)),
-      options: ['none', ...crm.providers].map((p) => crm.describe(p)) });
-  });
+  v1.get('/company/crm', requireRole('supervisor', 'technician'), h(async (req) => {
+    const company = await companyOf(req.actor.id);
+    return { company: company && { id: company.id, name: company.name }, ...(await crm.health(company)),
+      options: ['none', ...crm.providers].map((p) => crm.describe(p)) };
+  }));
   v1.put('/company/crm', requireRole('supervisor'), act('set_crm_provider', async (req) => {
     const provider = String(req.body?.provider ?? '');
     if (provider !== 'none' && !crm.providers.includes(provider)) throw new DomainError(400, 'invalid_input', `provider must be one of none, ${crm.providers.join(', ')}`);
-    const company = companyOf(req.actor.id);
-    db.prepare('UPDATE companies SET crm_provider = ? WHERE id = ?').run(provider, company.id);
+    const company = await companyOf(req.actor.id);
+    await store.update('companies', company.id, { crm_provider: provider });
     return { receipt: { action: 'crm_provider_changed', provider }, ...(await crm.health({ ...company, crm_provider: provider })) };
   }));
 
@@ -235,12 +232,12 @@ export function createApp({ db, config }) {
     from_machine_id: req.body?.from_machine_id?.toUpperCase(),
     to_machine_id: req.body?.to_machine_id?.toUpperCase(),
   }), { status: 201 }));
-  v1.get('/reassignments', (req, res) => res.json(domain.listReassignments(req.actor, req.query.status)));
+  v1.get('/reassignments', h((req) => domain.listReassignments(req.actor, req.query.status)));
   v1.post('/reassignments/:id/decision', requireRole('supervisor'), act('decide_reassignment', (req) =>
     domain.decideReassignment(req.actor, req.params.id.toUpperCase(), req.body?.approve === true, req.body?.reason)));
 
   v1.post('/escalations', act('notify_supervisor', (req) => domain.notifySupervisor(req.actor.id, req.body ?? {}), { status: 201 }));
-  v1.get('/notifications', (req, res) => res.json(domain.listNotifications(req.actor)));
+  v1.get('/notifications', h((req) => domain.listNotifications(req.actor)));
 
   v1.get('/policies', (_req, res) => res.json(policies.documents));
   v1.get('/policies/search', act('search_workplace_policy', (req) => {
@@ -249,51 +246,50 @@ export function createApp({ db, config }) {
   }));
 
   // Session lifecycle events from the agent (session start, language switch, end) for metrics.
-  v1.post('/sessions/events', (req, res) => {
-    if (req.via !== 'agent') return res.status(403).json({ error: 'forbidden' });
-    const { type, data } = req.body ?? {};
-    if (!['session_started', 'session_ended', 'language_switched', 'emergency_detected'].includes(type)) {
-      return res.status(400).json({ error: 'invalid_input', message: 'unknown event type' });
-    }
-    audit(req, type, data ?? null, 'success', null, 0);
-    res.status(202).json({ ok: true });
+  v1.post('/sessions/events', async (req, res, next) => {
+    try {
+      if (req.via !== 'agent') return res.status(403).json({ error: 'forbidden' });
+      const { type, data } = req.body ?? {};
+      if (!['session_started', 'session_ended', 'language_switched', 'emergency_detected'].includes(type)) {
+        return res.status(400).json({ error: 'invalid_input', message: 'unknown event type' });
+      }
+      await audit(req, type, data ?? null, 'success', null, 0);
+      res.status(202).json({ ok: true });
+    } catch (e) { next(e); }
   });
 
-  v1.get('/audit', requireRole('supervisor'), (req, res) => {
+  const recentAudit = (limit = 2000) => store.query('audit', [], { orderBy: ['at', 'desc'], limit });
+
+  v1.get('/audit', requireRole('supervisor'), h(async (req) => {
     const limit = Math.min(Number(req.query.limit ?? 100), 500);
     const rows = req.query.session_id
-      ? db.prepare('SELECT * FROM audit WHERE session_id = ? ORDER BY id DESC LIMIT ?').all(req.query.session_id, limit)
-      : db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT ?').all(limit);
-    res.json(rows.map((r) => ({ ...r, input: json.parse(r.input), result: json.parse(r.result) })));
-  });
-  v1.get('/audit/mine', (req, res) => {
-    const rows = db.prepare("SELECT * FROM audit WHERE worker_id = ? AND action NOT IN ('session_started','session_ended') ORDER BY id DESC LIMIT 50").all(req.actor.id);
-    res.json(rows.map((r) => ({ ...r, input: json.parse(r.input), result: json.parse(r.result) })));
-  });
+      ? await store.query('audit', [['session_id', '==', String(req.query.session_id)]], { orderBy: ['at', 'desc'], limit })
+      : await recentAudit(limit);
+    return rows;
+  }));
+  v1.get('/audit/mine', h(async (req) => (await store.query('audit', [['worker_id', '==', req.actor.id]], { orderBy: ['at', 'desc'], limit: 80 }))
+    .filter((r) => !['session_started', 'session_ended'].includes(r.action)).slice(0, 50)));
 
-  v1.get('/metrics', requireRole('supervisor'), (_req, res) => {
-    const one = (sql, ...p) => db.prepare(sql).get(...p);
-    const actions = ['create_maintenance_ticket', 'request_machine_reassignment', 'notify_supervisor'];
-    const placeholders = actions.map(() => '?').join(',');
-    const completed = one(`SELECT COUNT(*) n FROM audit WHERE outcome='success' AND action IN (${placeholders})`, ...actions).n;
-    const attempted = one(`SELECT COUNT(*) n FROM audit WHERE action IN (${placeholders})`, ...actions).n;
-    const unconfirmedBlocked = one("SELECT COUNT(*) n FROM audit WHERE outcome='needs_confirmation'").n;
-    const sessions = one("SELECT COUNT(DISTINCT session_id) n FROM audit WHERE action='session_started'").n;
-    const ttt = one(`SELECT AVG((julianday(t.at) - julianday(s.at)) * 86400.0) secs FROM audit t
-      JOIN audit s ON s.session_id = t.session_id AND s.action = 'session_started'
-      WHERE t.action = 'create_maintenance_ticket' AND t.outcome = 'success'`).secs;
-    res.json({
-      sessions,
-      actions_completed: completed,
-      actions_attempted: attempted,
-      unconfirmed_actions_blocked: unconfirmedBlocked,
-      avg_seconds_to_ticket: ttt == null ? null : Math.round(ttt),
-      tickets_by_status: db.prepare('SELECT status, COUNT(*) n FROM tickets GROUP BY status').all(),
-      recurring_tickets: one('SELECT COUNT(*) n FROM tickets WHERE recurring = 1').n,
-      voice_tickets_by_language: db.prepare("SELECT COALESCE(language,'unknown') language, COUNT(*) n FROM tickets GROUP BY 1").all(),
-      tool_calls_by_outcome: db.prepare("SELECT outcome, COUNT(*) n FROM audit WHERE action NOT IN ('session_started','session_ended','language_switched') GROUP BY outcome").all(),
-    });
-  });
+  v1.get('/metrics', requireRole('supervisor'), h(async () => {
+    const [audit, tickets] = await Promise.all([recentAudit(), store.query('tickets')]);
+    const count = (rows, f) => rows.filter(f).length;
+    const groupBy = (rows, key, name) => Object.entries(rows.reduce((m, r) => { const k = key(r); m[k] = (m[k] ?? 0) + 1; return m; }, {}))
+      .map(([k, n]) => ({ [name]: k, n }));
+    const starts = new Map(audit.filter((a) => a.action === 'session_started' && a.session_id).map((a) => [a.session_id, a.at]));
+    const durations = audit.filter((a) => a.action === 'create_maintenance_ticket' && a.outcome === 'success' && starts.has(a.session_id))
+      .map((a) => (Date.parse(a.at) - Date.parse(starts.get(a.session_id))) / 1000).filter((s) => s >= 0);
+    return {
+      sessions: starts.size,
+      actions_completed: count(audit, (a) => a.outcome === 'success' && ACTIONS.includes(a.action)),
+      actions_attempted: count(audit, (a) => ACTIONS.includes(a.action)),
+      unconfirmed_actions_blocked: count(audit, (a) => a.outcome === 'needs_confirmation'),
+      avg_seconds_to_ticket: durations.length ? Math.round(durations.reduce((s, d) => s + d, 0) / durations.length) : null,
+      tickets_by_status: groupBy(tickets, (t) => t.status, 'status'),
+      recurring_tickets: count(tickets, (t) => t.recurring),
+      voice_tickets_by_language: groupBy(tickets, (t) => t.language ?? 'unknown', 'language'),
+      tool_calls_by_outcome: groupBy(audit.filter((a) => !['session_started', 'session_ended', 'language_switched'].includes(a.action)), (a) => a.outcome, 'outcome'),
+    };
+  }));
 
   // Server-sent events for live dashboard / app updates.
   v1.get('/events', (req, res) => {
@@ -305,11 +301,11 @@ export function createApp({ db, config }) {
       res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
     };
     const handlers = Object.fromEntries(['ticket', 'reassignment', 'notification', 'audit'].map((t) => [t, send(t)]));
-    for (const [t, h] of Object.entries(handlers)) events.on(t, h);
+    for (const [t, fn] of Object.entries(handlers)) events.on(t, fn);
     const ping = setInterval(() => res.write(': ping\n\n'), 20_000);
     req.on('close', () => {
       clearInterval(ping);
-      for (const [t, h] of Object.entries(handlers)) events.off(t, h);
+      for (const [t, fn] of Object.entries(handlers)) events.off(t, fn);
     });
   });
 

@@ -17,24 +17,25 @@ export const CRM_PROVIDERS = {
   servicenow: { label: 'ServiceNow', record: 'Incident', config: servicenowConfig, create: createServiceNowProvider, prefix: 'SERVICENOW' },
 };
 
-/** Storage for ticket <-> CRM record links. Swappable (SQLite today). */
-export function sqliteLinkStore(db) {
-  db.exec(`CREATE TABLE IF NOT EXISTS crm_links (
-    ticket_id TEXT NOT NULL, provider TEXT NOT NULL, external_id TEXT, external_number TEXT, external_status TEXT,
-    synced_at TEXT, last_error TEXT, PRIMARY KEY (ticket_id, provider)
-  )`);
-  const get = db.prepare('SELECT * FROM crm_links WHERE ticket_id = ? AND provider = ?');
-  const latest = db.prepare('SELECT * FROM crm_links WHERE ticket_id = ? AND external_id IS NOT NULL ORDER BY synced_at DESC LIMIT 1');
-  const save = db.prepare(`INSERT INTO crm_links (ticket_id, provider, external_id, external_number, external_status, synced_at, last_error)
-    VALUES (?,?,?,?,?,?,NULL) ON CONFLICT(ticket_id, provider) DO UPDATE SET external_id=excluded.external_id,
-    external_number=excluded.external_number, external_status=excluded.external_status, synced_at=excluded.synced_at, last_error=NULL`);
-  const err = db.prepare(`INSERT INTO crm_links (ticket_id, provider, last_error, synced_at) VALUES (?,?,?,?)
-    ON CONFLICT(ticket_id, provider) DO UPDATE SET last_error=excluded.last_error`);
+/** Ticket <-> CRM record links, kept in the main store (Firestore in production). */
+export function storeLinkStore(store) {
+  const key = (ticketId, provider) => `${ticketId}__${provider}`;
   return {
-    get: (ticketId, provider) => get.get(ticketId, provider) ?? null,
-    latest: (ticketId) => latest.get(ticketId) ?? null,
-    save: (ticketId, provider, r) => save.run(ticketId, provider, r.external_id, r.external_number, r.external_status, new Date().toISOString()),
-    error: (ticketId, provider, message) => err.run(ticketId, provider, String(message).slice(0, 500), new Date().toISOString()),
+    get: (ticketId, provider) => store.get('crm_links', key(ticketId, provider)),
+    latest: async (ticketId) => (await store.query('crm_links', [['ticket_id', '==', ticketId]]))
+      .filter((l) => l.external_id).sort((a, b) => (a.synced_at < b.synced_at ? 1 : -1))[0] ?? null,
+    save: (ticketId, provider, r) => store.set('crm_links', key(ticketId, provider), {
+      ticket_id: ticketId, provider, external_id: r.external_id, external_number: r.external_number ?? null,
+      external_status: r.external_status ?? null, synced_at: new Date().toISOString(), last_error: null,
+    }),
+    error: async (ticketId, provider, message) => {
+      const cur = await store.get('crm_links', key(ticketId, provider));
+      await store.set('crm_links', key(ticketId, provider), {
+        ticket_id: ticketId, provider, external_id: cur?.external_id ?? null, external_number: cur?.external_number ?? null,
+        external_status: cur?.external_status ?? null, synced_at: cur?.synced_at ?? new Date().toISOString(),
+        last_error: String(message).slice(0, 500),
+      });
+    },
   };
 }
 
@@ -65,24 +66,24 @@ export function createCrm({ store, env = process.env, fetchImpl = globalThis.fet
     const p = company && provider(company.id, company.crm_provider);
     if (!p?.configured) return null;
     try {
-      const r = await p.upsert(ticket, store.get(ticket.id, p.name));
-      store.save(ticket.id, p.name, r);
+      const r = await p.upsert(ticket, await store.get(ticket.id, p.name));
+      await store.save(ticket.id, p.name, r);
       return { provider: p.name, label: p.label, ...r };
     } catch (e) {
-      store.error(ticket.id, p.name, e.message ?? e);
+      await store.error(ticket.id, p.name, e.message ?? e).catch(() => {});
       return null;
     }
   }
 
   /** Read the record status back from the CRM the ticket was synced to. */
   async function pullStatus(company, ticketId) {
-    const link = store.latest(ticketId);
+    const link = await store.latest(ticketId);
     if (!link || !company) return null;
     const p = provider(company.id, link.provider);
     if (!p?.configured) return null;
     try {
       const r = await p.fetchStatus(link);
-      store.save(ticketId, p.name, { ...link, ...r });
+      await store.save(ticketId, p.name, { ...link, ...r });
       return { provider: p.name, label: p.label, ...r };
     } catch {
       return null;

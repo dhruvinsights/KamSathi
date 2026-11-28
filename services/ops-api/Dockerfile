@@ -2,7 +2,7 @@ FROM node:22-slim
 
 ENV NODE_ENV=production \
     PORT=8080 \
-    OPS_DB_PATH=/tmp/kamsathi.db
+    STORE=firestore
 
 WORKDIR /app
 
