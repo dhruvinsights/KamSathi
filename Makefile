@@ -4,7 +4,7 @@ export JAVA_HOME ?= /opt/homebrew/opt/openjdk@17
 export ANDROID_HOME ?= $(HOME)/Library/Android/sdk
 export PATH := $(JAVA_HOME)/bin:$(ANDROID_HOME)/platform-tools:$(PATH)
 
-.PHONY: setup dev ops agent dashboard mobile android ios test seed lan-ip gradle-local
+.PHONY: setup dev ops agent dashboard mobile android ios test seed lan-ip gradle-local salesforce-dev salesforce-deploy
 
 setup: ## Install all dependencies
 	cd services/ops-api && npm ci
@@ -52,3 +52,16 @@ seed: ## Reset the demo database
 
 lan-ip: ## Print the laptop LAN IP the phone should reach
 	@ipconfig getifaddr en0 || ipconfig getifaddr en1
+
+SF_ORG ?= kamsathi
+
+salesforce-deploy: ## Deploy KamSathi Case fields, Voice origin and permission set to the Salesforce org
+	cd salesforce && sf project deploy start --target-org $(SF_ORG) --source-dir force-app --wait 10
+	sf org assign permset --name KamSathi_Integration --target-org $(SF_ORG) || true
+
+salesforce-dev: ## Write a fresh Salesforce session token for local dev into services/ops-api/.env
+	@python3 -c "import json,subprocess as s; o='$(SF_ORG)'; \
+	url=json.loads(s.check_output(['sf','org','display','--target-org',o,'--json']))['result']['instanceUrl']; \
+	tok=json.loads(s.check_output(['sf','org','auth','show-access-token','--target-org',o,'--json']))['result']; \
+	tok=tok.get('accessToken') or tok.get('token'); \
+	open('services/ops-api/.env','w').write(f'SALESFORCE_INSTANCE_URL={url}\nSALESFORCE_ACCESS_TOKEN={tok}\n'); print('Salesforce dev token written for', url)"

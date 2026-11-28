@@ -187,11 +187,29 @@ What happened underneath, all visible in the app and in the control room:
 
 **Operations API**
 - Recurring-fault detection and linking, server-side priority, auto-assignment, supervisor notifications
+- Two-way Salesforce CRM sync: tickets become Cases, Case status flows back
 - POL-REASSIGN-01 policy engine with auto-approval or supervisor approval
 - Bilingual SOP retrieval, permission checks, full audit log including blocked attempts, live event stream, metrics
 
 **Control room**
 - Live tickets with recurring flags, one-click status updates, reassignment approvals, signup approvals, notifications and KPIs
+
+## Salesforce CRM integration
+
+Every voice ticket is mirrored to **Salesforce as a Case**, and status flows back. When a supervisor closes the Case in Salesforce, the worker hears "resolved" the next time they ask.
+
+| KamSathi | Salesforce Case |
+|---|---|
+| MT-1042 | `KamSathi_Ticket_Id__c` (external ID; upserts never duplicate) |
+| Machine, worker, spoken language | `Machine__c`, `Worker_Id__c`, `Spoken_Language__c` |
+| Recurring fault, linked MT-1039 | `Recurring_Fault__c`, `Linked_Tickets__c` |
+| Priority, status | Priority (High/Medium/Low), Status (New/Working/Closed) |
+| Reported by voice | Origin = **Voice** |
+
+- The voice receipt and KamSathi's spoken confirmation include the Salesforce case number.
+- A CRM outage never blocks a worker: the ticket is saved first, sync has a short timeout, and errors are recorded.
+- Metadata (fields, Voice origin, `KamSathi Integration` permission set) lives in [`salesforce/`](salesforce/) and deploys with `make salesforce-deploy`.
+- Auth: OAuth client credentials through a Salesforce External Client App in production; `make salesforce-dev` writes a session token for local development.
 
 ## Architecture
 

@@ -36,6 +36,7 @@ export function ReceiptCard({ receipt: r, lang, compact }: { receipt: Receipt; l
           {!!r.supervisor && <Row k={s.assignedTo} v={r.supervisor} />}
           {r.linked_previous_incident && <Row k={s.linked} v={(r.linked_ticket_ids ?? []).join(', ')} />}
           {!!r.policy_ref && <Row k="Policy" v={r.policy_ref} />}
+          {!!r.salesforce_case && <Row k="Salesforce Case" v={r.salesforce_case} />}
         </View>
       )}
     </View>

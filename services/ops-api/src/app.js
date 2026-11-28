@@ -3,6 +3,7 @@ import cors from 'cors';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { createDomain, DomainError, shape } from './domain.js';
+import { createSalesforce } from './salesforce.js';
 import { createPolicyIndex } from './policies.js';
 import { json } from './db.js';
 
@@ -10,6 +11,7 @@ export function createApp({ db, config }) {
   const events = new EventEmitter();
   events.setMaxListeners(200);
   const domain = createDomain(db, events);
+  const salesforce = createSalesforce(db, config.salesforce);
   const policies = createPolicyIndex(config.policiesDir);
 
   // ---------- auth ----------
@@ -116,13 +118,34 @@ export function createApp({ db, config }) {
     incidents: domain.previousIncidents(req.params.id.toUpperCase(), Number(req.query.days ?? config.recurringWindowDays)),
   })));
 
-  v1.post('/tickets', act('create_maintenance_ticket', (req) => domain.createTicket(req.actor.id, {
-    ...req.body, machine_id: String(req.body?.machine_id ?? '').toUpperCase(), language: req.body?.language ?? req.language,
-  }), { status: 201 }));
+  v1.post('/tickets', act('create_maintenance_ticket', async (req) => {
+    const result = domain.createTicket(req.actor.id, {
+      ...req.body, machine_id: String(req.body?.machine_id ?? '').toUpperCase(), language: req.body?.language ?? req.language,
+    });
+    // Mirror to Salesforce as a Case; a CRM outage never fails the worker's report.
+    const sf = await salesforce.syncTicket(result.ticket, { machineName: result.receipt.machine });
+    if (sf) result.receipt.salesforce_case = sf.case_number;
+    return result;
+  }, { status: 201 }));
   v1.get('/tickets', (req, res) => res.json(domain.listTickets(req.actor, { workerId: req.query.worker_id, status: req.query.status })));
-  v1.get('/tickets/:id', act('get_ticket_status', (req) => domain.getTicket(req.actor, req.params.id)));
-  v1.patch('/tickets/:id', act('update_ticket_status', (req) =>
-    domain.updateTicketStatus(req.actor, req.params.id.toUpperCase(), req.body?.status, req.body?.note)));
+  v1.get('/tickets/:id', act('get_ticket_status', async (req) => {
+    const ticket = domain.getTicket(req.actor, req.params.id);
+    const sf = await salesforce.pullStatus(ticket.id);
+    if (sf?.local_status && sf.local_status !== ticket.status && !['resolved', 'closed'].includes(ticket.status)) {
+      // The Case was progressed in Salesforce: reflect it locally so the worker hears the truth.
+      db.prepare('UPDATE tickets SET status = ?, updated_at = ? WHERE id = ?').run(sf.local_status, new Date().toISOString(), ticket.id);
+      db.prepare('INSERT INTO ticket_events (ticket_id,status,note,actor_id,at) VALUES (?,?,?,?,?)')
+        .run(ticket.id, sf.local_status, `Updated in Salesforce (Case ${sf.case_number}: ${sf.case_status})`, 'salesforce', new Date().toISOString());
+      return { ...domain.getTicket(req.actor, req.params.id), salesforce_case: sf.case_number, salesforce_status: sf.case_status };
+    }
+    return sf ? { ...ticket, salesforce_case: sf.case_number, salesforce_status: sf.case_status } : ticket;
+  }));
+  v1.patch('/tickets/:id', act('update_ticket_status', async (req) => {
+    const updated = domain.updateTicketStatus(req.actor, req.params.id.toUpperCase(), req.body?.status, req.body?.note);
+    await salesforce.syncTicket(updated, { machineName: updated.machine_name });
+    return updated;
+  }));
+  v1.get('/integrations/salesforce', requireRole('supervisor', 'technician'), async (_req, res) => res.json(await salesforce.health()));
 
   v1.post('/reassignments', act('request_machine_reassignment', (req) => domain.requestReassignment(req.actor.id, {
     ...req.body,

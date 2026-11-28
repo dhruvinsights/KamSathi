@@ -31,6 +31,7 @@ export type Receipt = {
   awaiting?: string | null;
   policy_ref?: string;
   worker_confirmed?: boolean;
+  salesforce_case?: string;
 };
 
 export type Ticket = {

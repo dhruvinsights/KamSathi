@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>KamSathi_Ticket_Id__c</fullName>
+    <label>KamSathi Ticket ID</label>
+    <type>Text</type>
+    <length>20</length>
+    <externalId>true</externalId>
+    <unique>true</unique>
+    <caseSensitive>false</caseSensitive>
+    <required>false</required>
+    <description>Voice ticket reference (e.g. MT-1042). Used as the upsert key.</description>
+</CustomField>

@@ -1,3 +1,4 @@
+import { salesforceConfig } from './salesforce.js';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 
@@ -10,4 +11,5 @@ export const config = {
   // Shared secret the agent service uses to act on behalf of an authenticated worker.
   serviceKey: process.env.OPS_SERVICE_KEY ?? 'dev-service-key',
   recurringWindowDays: Number(process.env.RECURRING_WINDOW_DAYS ?? 7),
+  salesforce: salesforceConfig(),
 };
