@@ -427,6 +427,6 @@ export function createDomain(store, events) {
     signupOptions, signup, listSignups, decideSignup,
     getWorker, resolveMachine, machineStatus, previousIncidents, workerContext, createTicket,
     getTicket, listTickets, updateTicketStatus, applyTicketStatus, requestReassignment, decideReassignment,
-    listReassignments, notifySupervisor, listNotifications, computePriority,
+    listReassignments, notifySupervisor, listNotifications, computePriority, notify,
   };
 }

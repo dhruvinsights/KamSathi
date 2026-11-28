@@ -10,6 +10,12 @@ const SYNONYMS = {
   chhutti: ['leave'], 'छुट्टी': ['leave'], shift: ['shift'], machine: ['machine'], 'मशीन': ['machine'],
   dusri: ['another', 'second'], 'दूसरी': ['another', 'second'], baar: ['again', 'recurring', 'times'], 'बार': ['again', 'recurring', 'times'],
   phir: ['again', 'recurring'], 'फिर': ['again', 'recurring'], move: ['reassignment', 'moved'], transfer: ['reassignment'], reassign: ['reassignment'],
+  salary: ['salary', 'wage', 'pay'], tankha: ['salary', 'wage'], tankhwah: ['salary', 'wage'], 'तनख्वाह': ['salary', 'wage'], pagar: ['salary', 'wage'], 'वेतन': ['salary', 'wage'],
+  payslip: ['payslip', 'salary'], pf: ['provident', 'pf'], esi: ['esi', 'insurance'], advance: ['advance', 'loan'], bonus: ['bonus'], overtime: ['overtime', 'ot'],
+  shikayat: ['complaint', 'grievance'], 'शिकायत': ['complaint', 'grievance'], complaint: ['complaint', 'grievance'], harassment: ['harassment', 'posh'],
+  canteen: ['canteen', 'food', 'lunch'], khana: ['canteen', 'food'], 'खाना': ['canteen', 'food'], bus: ['bus', 'transport'], gaadi: ['transport'],
+  holiday: ['holiday'], chutti: ['leave', 'holiday'], 'अवकाश': ['leave', 'holiday'], hazri: ['attendance'], 'हाजिरी': ['attendance'], attendance: ['attendance'],
+  doctor: ['medical', 'first', 'aid'], dawai: ['medical'], uniform: ['uniform', 'ppe'], joota: ['shoes', 'ppe'], helmet: ['helmet', 'ppe'],
   repair: ['maintenance'], theek: ['repair', 'maintenance'], 'ठीक': ['repair', 'maintenance'], lock: ['lockout'], tag: ['tagout'],
 };
 
@@ -50,19 +56,87 @@ export function loadPolicies(dir) {
   return chunks;
 }
 
-export function createPolicyIndex(dir) {
-  const chunks = loadPolicies(dir);
-  const docs = chunks.map((c) => tokens(`${c.title} ${c.section} ${c.text}`));
-  const df = new Map();
-  for (const d of docs) for (const t of new Set(d)) df.set(t, (df.get(t) ?? 0) + 1);
-  const avgLen = docs.reduce((s, d) => s + d.length, 0) / Math.max(docs.length, 1);
-  const N = docs.length;
+/** Minimal RFC 4180 CSV parser (quoted fields, escaped quotes, CRLF). */
+export function parseCsv(text) {
+  const rows = []; let row = []; let cell = ''; let q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.map((r) => r.map((v) => v.trim())).filter((r) => r.some(Boolean));
+}
 
-  /** BM25 over SOP chunks. Returns [] (never invented text) when nothing is relevant. */
-  function search(query, { site = 'ALL', limit = 3, minScore = 1.2 } = {}) {
+const MAX_CHUNK = 900;
+
+/** Splits an uploaded company document into searchable chunks (FAQ rows, headings, then paragraphs). */
+export function chunkDocument(doc) {
+  const base = { doc_id: doc.id, title: doc.title, version: String(doc.version ?? '1'), site: 'ALL', language: doc.language ?? 'en',
+    category: doc.category ?? 'other', company_id: doc.company_id ?? 'ALL' };
+  const out = [];
+  if (doc.format === 'csv') {
+    const [head, ...rows] = parseCsv(doc.text);
+    if (!head) return out;
+    const lower = head.map((h) => h.toLowerCase());
+    const qi = lower.findIndex((h) => /question|query|sawal|topic/.test(h));
+    const ai = lower.findIndex((h) => /answer|reply|jawab|details/.test(h));
+    for (const r of rows) {
+      if (qi >= 0 && ai >= 0) out.push({ ...base, section: r[qi], text: r[ai] });
+      else out.push({ ...base, section: r[0], text: head.map((h, i) => `${h}: ${r[i] ?? ''}`).join('\n') });
+    }
+    return out.filter((c) => c.section && c.text);
+  }
+  let section = doc.title; let buf = [];
+  const flush = () => {
+    const text = buf.join('\n').trim(); buf = [];
+    if (!text) return;
+    // Long sections are cut at paragraph boundaries so each chunk stays focused.
+    let cur = '';
+    for (const para of text.split(/\n\s*\n/)) {
+      if (cur && cur.length + para.length > MAX_CHUNK) { out.push({ ...base, section, text: cur.trim() }); cur = ''; }
+      cur += `${para}\n\n`;
+      while (cur.length > MAX_CHUNK * 1.6) { out.push({ ...base, section, text: cur.slice(0, MAX_CHUNK).trim() }); cur = cur.slice(MAX_CHUNK); }
+    }
+    if (cur.trim()) out.push({ ...base, section, text: cur.trim() });
+  };
+  for (const line of String(doc.text).split('\n')) {
+    const h = /^#{1,3}\s+(.*)/.exec(line);
+    if (h) { flush(); section = h[1].trim(); } else buf.push(line);
+  }
+  flush();
+  return out;
+}
+
+/**
+ * Search over the built-in SOPs plus every company's uploaded knowledge. Uploaded documents are
+ * only returned to workers of the company that uploaded them.
+ */
+export function createPolicyIndex(dir) {
+  const builtin = loadPolicies(dir).map((c) => ({ ...c, category: 'sop', company_id: 'ALL' }));
+  let chunks = [], docs = [], df = new Map(), avgLen = 1, N = 0;
+
+  function build(extra = []) {
+    chunks = [...builtin, ...extra];
+    docs = chunks.map((c) => tokens(`${c.title} ${c.section} ${c.text}`));
+    df = new Map();
+    for (const d of docs) for (const t of new Set(d)) df.set(t, (df.get(t) ?? 0) + 1);
+    avgLen = docs.reduce((s, d) => s + d.length, 0) / Math.max(docs.length, 1);
+    N = docs.length;
+  }
+  build();
+
+  /** BM25. Returns [] (never invented text) when nothing is relevant. */
+  function search(query, { site = 'ALL', company = null, limit = 3, minScore = 1.2 } = {}) {
     const qt = [...new Set(tokens(query))];
     const scored = docs.map((d, i) => {
-      if (chunks[i].site !== 'ALL' && site !== 'ALL' && chunks[i].site !== site) return { i, score: 0 };
+      const c = chunks[i];
+      if (c.site !== 'ALL' && site !== 'ALL' && c.site !== site) return { i, score: 0 };
+      if (c.company_id !== 'ALL' && c.company_id !== company) return { i, score: 0 };
       const tf = new Map();
       for (const t of d) tf.set(t, (tf.get(t) ?? 0) + 1);
       let score = 0;
@@ -78,10 +152,16 @@ export function createPolicyIndex(dir) {
     return scored
       .filter((s) => s.score >= minScore)
       .sort((a, b) => b.score - a.score)
-      .filter((s) => { const k = `${chunks[s.i].doc_id}:${chunks[s.i].section}`; if (seen.has(k)) return false; seen.add(k); return true; })
+      .filter((s) => { const c = chunks[s.i]; const k = `${c.doc_id}:${c.section}:${c.text.slice(0, 40)}`; if (seen.has(k)) return false; seen.add(k); return true; })
       .slice(0, limit)
-      .map((s) => ({ ...chunks[s.i], score: Number(s.score.toFixed(2)) }));
+      .map((s) => { const { company_id: _c, ...rest } = chunks[s.i]; return { ...rest, score: Number(s.score.toFixed(2)) }; });
   }
 
-  return { search, size: chunks.length, documents: [...new Map(chunks.map((c) => [c.doc_id, { id: c.doc_id, title: c.title, version: c.version, language: c.language }])).values()] };
+  return {
+    search,
+    /** Replaces all uploaded chunks (called at start-up and after every upload or delete). */
+    setUploaded: (extra) => build(extra),
+    get size() { return chunks.length; },
+    documents: [...new Map(builtin.map((c) => [c.doc_id, { id: c.doc_id, title: c.title, version: c.version, language: c.language }])).values()],
+  };
 }

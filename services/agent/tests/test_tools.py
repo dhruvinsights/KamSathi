@@ -51,10 +51,28 @@ async def test_cannot_read_other_workers_ticket(ramesh):
 async def test_policy_grounding(ramesh):
     r = await tools.search_workplace_policy("machine dusri baar band, kya karu", tool_context=ramesh)
     assert r["found"] and r["results"][0]["doc_id"] == "SOP-MNT-01"
-    none = await tools.search_workplace_policy("salary hike kab hoga", tool_context=ramesh)
+    none = await tools.search_workplace_policy("promotion exam kab hai", tool_context=ramesh)
     assert none["found"] is False
 
 
 async def test_emergency_escalation_needs_no_confirmation(ramesh):
     r = await tools.notify_supervisor("Fire near Packaging Line 2", "emergency", False, tool_context=ramesh)
     assert r["ok"] and r["receipt"]["severity"] == "emergency"
+
+
+async def test_hr_by_voice(ramesh):
+    info = await tools.get_my_hr_info(tool_context=ramesh)
+    assert info["ok"] and info["leave_balance"]["casual"] == 5 and info["latest_payslip"]["net"] > 0
+    unconfirmed = await tools.apply_leave("casual", "2099-01-05", "2099-01-06", "shaadi", False, tool_context=ramesh)
+    assert not unconfirmed["ok"] and unconfirmed["error"] == "confirmation_required"
+    too_many = await tools.apply_leave("casual", "2099-01-05", "2099-01-20", "gaon", True, tool_context=ramesh)
+    assert not too_many["ok"] and too_many["error"] == "insufficient_balance"
+    ok = await tools.apply_leave("casual", "2099-01-05", "2099-01-06", "shaadi", True, tool_context=ramesh)
+    assert ok["ok"] and ok["receipt"]["request_id"].startswith("HR-") and ok["request"]["status"] == "pending"
+    mine = await tools.get_my_requests(tool_context=ramesh)
+    assert any(r["id"] == ok["receipt"]["request_id"] for r in mine["hr_requests"])
+
+
+async def test_anonymous_complaint_by_voice(ramesh):
+    r = await tools.file_complaint("facilities", "Washroom near line 2 has no water since morning", True, True, tool_context=ramesh)
+    assert r["ok"] and r["receipt"]["anonymous"] is True and r["receipt"]["complaint_id"].startswith("GRV-")

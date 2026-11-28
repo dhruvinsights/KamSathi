@@ -64,10 +64,12 @@ async def get_worker_context(tool_context: ToolContext) -> dict[str, Any]:
 
 
 async def search_workplace_policy(query: str, tool_context: ToolContext) -> dict[str, Any]:
-    """Searches approved workplace SOPs and policies (safety, maintenance, reassignment, shifts, leave).
+    """Searches the company's knowledge: safety SOPs, maintenance and reassignment rules, HR policy (leave, salary,
+    overtime, advance, attendance), and everything the company uploaded (canteen, bus, holidays, benefits, PF/ESI, FAQs).
 
     Args:
-      query: What the worker wants to know, in English keywords or their own words.
+      query: What the worker wants to know. Pass short English keywords even if the worker spoke another language,
+        e.g. "canteen lunch timings", "overtime pay rate", "salary pay day".
 
     Answer ONLY from the returned passages and cite the document id. If found is false, say you
     could not find an approved policy and offer to ask the supervisor. Never invent policy.
@@ -350,6 +352,100 @@ async def crm_add_note(record_type: str, record_id: str, text: str, worker_confi
         return _crm_fail(e)
 
 
+# ---------------- HR, leave and complaints ----------------
+
+async def get_my_hr_info(tool_context: ToolContext) -> dict[str, Any]:
+    """Gets the worker's own HR details: leave balance, latest payslip (gross, deductions, net, paid on),
+    attendance this month, open HR requests, upcoming company holidays and the HR contact.
+    Use for "meri kitni chhutti bachi hai", "is mahine ki salary kitni aayi", "PF kitna kata", "agli chhutti kab hai".
+    Read money the Indian way ("unnees hazaar"). Only share this worker's own data.
+    """
+    try:
+        return {"ok": True, **await ops_client.call("GET", "/v1/me/hr", **_ctx(tool_context))}
+    except OpsError as e:
+        return _fail(e)
+
+
+async def apply_leave(leave_type: str, from_date: str, to_date: str, reason: str, worker_confirmed: bool,
+                      tool_context: ToolContext) -> dict[str, Any]:
+    """Applies for leave on the worker's behalf. The supervisor approves it later.
+
+    Convert spoken dates ("kal", "parso", "next Monday", "15 tarikh") to YYYY-MM-DD using today's date from your
+    instructions. Before calling with worker_confirmed=true, read back the leave type, dates and number of days and get a yes.
+    After ok=true say the request number and that it is waiting for the supervisor; never say it is approved.
+
+    Args:
+      leave_type: "casual", "sick" or "earned". Ask if unclear (sickness means "sick").
+      from_date: First day of leave, YYYY-MM-DD.
+      to_date: Last day of leave, YYYY-MM-DD (same as from_date for one day).
+      reason: Short reason in the worker's words.
+      worker_confirmed: True only after the worker explicitly confirmed the read-back.
+    """
+    try:
+        data = await ops_client.call("POST", "/v1/hr/leave", body={
+            "leave_type": leave_type, "from_date": from_date, "to_date": to_date or from_date, "reason": reason,
+            "worker_confirmed": worker_confirmed}, **_ctx(tool_context))
+        return {"ok": True, "receipt": data["receipt"], "request": data["request"]}
+    except OpsError as e:
+        if e.code == "insufficient_balance":
+            return {"ok": False, "error": e.code, "message": e.message,
+                    "instruction": "Tell the worker how many days are left and offer a different leave type or fewer days."}
+        return _fail(e)
+
+
+async def raise_hr_request(request_type: str, details: str, worker_confirmed: bool, tool_context: ToolContext) -> dict[str, Any]:
+    """Raises any HR request other than leave, for the HR team or supervisor to act on.
+
+    Args:
+      request_type: One of "payslip" (salary wrong or missing), "attendance" (missed punch, wrong absent mark),
+        "salary_advance", "shift_change", "document" (experience letter, salary certificate), "pf_esi",
+        "uniform_ppe" (uniform, safety shoes, helmet), "other".
+      details: What the worker needs, in their own words, with dates or amounts they mentioned.
+      worker_confirmed: True only after reading the request back and getting a yes.
+    """
+    try:
+        data = await ops_client.call("POST", "/v1/hr/requests", body={
+            "type": request_type, "details": details, "worker_confirmed": worker_confirmed}, **_ctx(tool_context))
+        return {"ok": True, "receipt": data["receipt"], "request": data["request"]}
+    except OpsError as e:
+        return _fail(e)
+
+
+async def file_complaint(category: str, details: str, anonymous: bool, worker_confirmed: bool,
+                         tool_context: ToolContext) -> dict[str, Any]:
+    """Files a complaint or grievance. Ask once whether the worker wants it anonymous; their name is then hidden
+    from supervisors. Be calm and supportive; never argue, judge or ask for names of others unless offered.
+
+    Args:
+      category: One of "safety", "harassment", "wages", "facilities" (water, washroom, rest area), "canteen",
+        "transport", "behaviour", "discrimination", "other".
+      details: What happened, in the worker's words (where, when, what).
+      anonymous: True if the worker does not want their name shown.
+      worker_confirmed: True only after reading back the complaint (and whether it is anonymous) and getting a yes.
+    """
+    try:
+        data = await ops_client.call("POST", "/v1/complaints", body={
+            "category": category, "details": details, "anonymous": anonymous,
+            "worker_confirmed": worker_confirmed}, **_ctx(tool_context))
+        return {"ok": True, "receipt": data["receipt"]}
+    except OpsError as e:
+        return _fail(e)
+
+
+async def get_my_requests(tool_context: ToolContext) -> dict[str, Any]:
+    """Lists the worker's own HR requests (leave, advance, attendance...) and complaints with their status.
+    Use for "meri chhutti approve hui?", "complaint ka kya hua?". Mention only the most relevant one or two.
+    """
+    try:
+        c = _ctx(tool_context)
+        hr = await ops_client.call("GET", "/v1/hr/requests", **c)
+        complaints = await ops_client.call("GET", "/v1/complaints", **c)
+        return {"ok": True, "hr_requests": hr[:6] if isinstance(hr, list) else hr,
+                "complaints": complaints[:6] if isinstance(complaints, list) else complaints}
+    except OpsError as e:
+        return _fail(e)
+
+
 def _blocking(fn) -> FunctionTool:
     # Actions must finish before the model speaks again, so it can never claim an unconfirmed result.
     tool = FunctionTool(fn)
@@ -358,7 +454,8 @@ def _blocking(fn) -> FunctionTool:
 
 
 ACTION_TOOLS = {"create_maintenance_ticket", "request_machine_reassignment", "notify_supervisor",
-                "crm_create_record", "crm_update_record", "crm_add_note"}
+                "crm_create_record", "crm_update_record", "crm_add_note",
+                "apply_leave", "raise_hr_request", "file_complaint"}
 
 ALL_TOOLS = [
     _blocking(get_worker_context),
@@ -375,4 +472,9 @@ ALL_TOOLS = [
     _blocking(crm_create_record),
     _blocking(crm_update_record),
     _blocking(crm_add_note),
+    _blocking(get_my_hr_info),
+    _blocking(apply_leave),
+    _blocking(raise_hr_request),
+    _blocking(file_complaint),
+    _blocking(get_my_requests),
 ]

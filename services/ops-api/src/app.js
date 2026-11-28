@@ -9,6 +9,7 @@ import { firebaseAuth, looksLikeJwt } from './auth/firebase.js';
 import { hashPin, verifyPin } from './auth/pin.js';
 import { createPolicyIndex } from './policies.js';
 import { createChatAlerts, formatAlert, isChatWebhook, URGENT } from './workspace/chat.js';
+import { createWorkplace } from './workplace.js';
 
 const ACTIONS = ['create_maintenance_ticket', 'request_machine_reassignment', 'notify_supervisor'];
 
@@ -19,6 +20,8 @@ export function createApp({ store, config }) {
   const crm = createCrm({ store: storeLinkStore(store), env: config.env ?? process.env });
   const policies = createPolicyIndex(config.policiesDir);
   const chat = config.chat ?? createChatAlerts({ env: config.env ?? process.env });
+  const workplace = createWorkplace({ store, domain, policies, events });
+  const knowledgeReady = workplace.reindex().catch((e) => console.warn(`knowledge index: ${e.message}`));
 
   // Urgent notifications are also posted to the company's Google Chat space (never blocks the action).
   events.on('notification', async (n) => {
@@ -106,7 +109,7 @@ export function createApp({ store, config }) {
   // ---------- audit ----------
   async function audit(req, action, input, outcome, result, latency) {
     const row = {
-      at: new Date().toISOString(), session_id: req.sessionId ?? null, worker_id: req.actor?.id ?? null,
+      at: new Date().toISOString(), session_id: req.auditAnonymous ? null : req.sessionId ?? null, worker_id: req.auditAnonymous ? null : req.actor?.id ?? null,
       actor: req.via ?? 'app', action, input: input ?? null, outcome, result: result ?? null, latency_ms: latency, language: req.language ?? null,
     };
     const id = await store.add('audit', row);
@@ -120,6 +123,10 @@ export function createApp({ store, config }) {
     const input = { ...req.params, ...req.query, ...(req.body ?? {}) };
     delete input.token;
     if (input.google_chat_webhook) input.google_chat_webhook = '[hidden]'; // webhook URLs carry a secret key
+    // Uploaded documents are summarised, not copied, into the audit log.
+    if (Array.isArray(input.documents)) input.documents = input.documents.slice(0, 50).map((d) => ({ title: d?.title, chars: String(d?.text ?? '').length }));
+    // Anonymous complaints: the audit log (visible to supervisors) must not say who filed it.
+    if (input.anonymous === true) { delete input.details; req.auditAnonymous = true; }
     try {
       const result = await fn(req);
       await audit(req, action, input, 'success', result?.receipt ?? null, Math.round(performance.now() - t0));
@@ -133,7 +140,9 @@ export function createApp({ store, config }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(cors());
-  app.use(express.json({ limit: '100kb' }));
+  const smallJson = express.json({ limit: '100kb' });
+  const bulkJson = express.json({ limit: '12mb' }); // knowledge uploads (many documents at once)
+  app.use((req, res, next) => (req.path === '/v1/knowledge' && req.method === 'POST' ? bulkJson : smallJson)(req, res, next));
 
   app.get('/health', (_req, res) => res.json({
     ok: true, service: 'kamsathi-ops-api', policies: policies.size, store: store.kind,
@@ -343,10 +352,29 @@ export function createApp({ store, config }) {
   v1.get('/notifications', h((req) => domain.listNotifications(req.actor)));
 
   v1.get('/policies', (_req, res) => res.json(policies.documents));
-  v1.get('/policies/search', act('search_workplace_policy', (req) => {
-    const results = policies.search(String(req.query.q ?? ''), { site: req.actor.site_id, limit: Number(req.query.limit ?? 3) });
+  v1.get('/policies/search', act('search_workplace_policy', async (req) => {
+    await knowledgeReady;
+    const company = (await companyOf(req.actor.id))?.id ?? null;
+    const results = policies.search(String(req.query.q ?? ''), { site: req.actor.site_id, company, limit: Math.min(Number(req.query.limit ?? 4), 8) });
     return { query: req.query.q, found: results.length > 0, results };
   }));
+
+  // ---------- HR, complaints and company knowledge ----------
+  const supervisorOnly = requireRole('supervisor');
+  v1.get('/workplace/options', (_req, res) => res.json(workplace.options));
+  v1.get('/me/hr', h((req) => workplace.myHr(req.actor.id)));
+  v1.post('/hr/leave', act('apply_leave', (req) => workplace.applyLeave(req.actor.id, { ...req.body, language: req.language }), { status: 201 }));
+  v1.post('/hr/requests', act('raise_hr_request', (req) => workplace.raiseHrRequest(req.actor.id, { ...req.body, language: req.language }), { status: 201 }));
+  v1.get('/hr/requests', h((req) => workplace.listHr(req.actor, { status: req.query.status })));
+  v1.post('/hr/requests/:id/decision', supervisorOnly, act('decide_hr_request', (req) => workplace.decideHr(req.actor, req.params.id.toUpperCase(), { approve: req.body?.approve === true, note: req.body?.note })));
+  v1.post('/complaints', act('file_complaint', (req) => workplace.fileComplaint(req.actor.id, { ...req.body, language: req.language }), { status: 201 }));
+  v1.get('/complaints', h((req) => workplace.listComplaints(req.actor)));
+  v1.patch('/complaints/:id', supervisorOnly, act('update_complaint', (req) => workplace.updateComplaint(req.actor, req.params.id.toUpperCase(), req.body ?? {})));
+  v1.get('/knowledge', requireRole('supervisor', 'technician'), h((req) => workplace.listKnowledge(req.actor)));
+  v1.post('/knowledge', supervisorOnly, act('add_knowledge', (req) => workplace.addKnowledge(req.actor, req.body), { status: 201 }));
+  v1.delete('/knowledge/:id', supervisorOnly, act('remove_knowledge', (req) => workplace.deleteKnowledge(req.actor, req.params.id)));
+  v1.get('/company/profile', h((req) => workplace.getProfile(req.actor)));
+  v1.put('/company/profile', supervisorOnly, act('update_company_profile', (req) => workplace.setProfile(req.actor, req.body ?? {})));
 
   // Session lifecycle events from the agent (session start, language switch, end) for metrics.
   v1.post('/sessions/events', async (req, res, next) => {
@@ -403,7 +431,7 @@ export function createApp({ store, config }) {
       if (!isSupervisor && data.worker_id !== req.actor.id && data.to_worker_id !== req.actor.id) return;
       res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
     };
-    const handlers = Object.fromEntries(['ticket', 'reassignment', 'notification', 'audit'].map((t) => [t, send(t)]));
+    const handlers = Object.fromEntries(['ticket', 'reassignment', 'notification', 'audit', 'hr', 'complaint', 'knowledge'].map((t) => [t, send(t)]));
     for (const [t, fn] of Object.entries(handlers)) events.on(t, fn);
     const ping = setInterval(() => res.write(': ping\n\n'), 20_000);
     req.on('close', () => {
@@ -423,5 +451,5 @@ export function createApp({ store, config }) {
     res.status(500).json({ error: 'internal_error', message: 'Unexpected server error' });
   });
 
-  return { app, domain, policies, events };
+  return { app, domain, policies, events, workplace };
 }
