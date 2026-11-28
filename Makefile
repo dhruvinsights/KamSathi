@@ -59,9 +59,10 @@ salesforce-deploy: ## Deploy KamSathi Case fields, Voice origin and permission s
 	cd salesforce && sf project deploy start --target-org $(SF_ORG) --source-dir force-app --wait 10
 	sf org assign permset --name KamSathi_Integration --target-org $(SF_ORG) || true
 
-salesforce-dev: ## Write a fresh Salesforce session token for local dev into services/ops-api/.env
-	@python3 -c "import json,subprocess as s; o='$(SF_ORG)'; \
+salesforce-dev: ## Refresh the Salesforce session token for local dev in services/ops-api/.env (other settings kept)
+	@python3 -c "import json,re,os,subprocess as s; o='$(SF_ORG)'; p='services/ops-api/.env'; \
 	url=json.loads(s.check_output(['sf','org','display','--target-org',o,'--json']))['result']['instanceUrl']; \
-	tok=json.loads(s.check_output(['sf','org','auth','show-access-token','--target-org',o,'--json']))['result']; \
-	tok=tok.get('accessToken') or tok.get('token'); \
-	open('services/ops-api/.env','w').write(f'SALESFORCE_INSTANCE_URL={url}\nSALESFORCE_ACCESS_TOKEN={tok}\n'); print('Salesforce dev token written for', url)"
+	t=json.loads(s.check_output(['sf','org','auth','show-access-token','--target-org',o,'--json']))['result']; t=t.get('accessToken') or t.get('token'); \
+	env=open(p).read() if os.path.exists(p) else ''; \
+	env=re.sub(r'(?m)^SALESFORCE_(INSTANCE_URL|ACCESS_TOKEN)=.*\n?','',env).rstrip('\n'); \
+	open(p,'w').write((env+'\n' if env else '')+f'SALESFORCE_INSTANCE_URL={url}\nSALESFORCE_ACCESS_TOKEN={t}\n'); print('Salesforce dev token refreshed for', url)"

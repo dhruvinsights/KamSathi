@@ -3,7 +3,7 @@ import cors from 'cors';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { createDomain, DomainError, shape } from './domain.js';
-import { createSalesforce } from './salesforce.js';
+import { createCrm, sqliteLinkStore, CRM_PROVIDERS } from './crm/index.js';
 import { createPolicyIndex } from './policies.js';
 import { json } from './db.js';
 
@@ -11,7 +11,16 @@ export function createApp({ db, config }) {
   const events = new EventEmitter();
   events.setMaxListeners(200);
   const domain = createDomain(db, events);
-  const salesforce = createSalesforce(db, config.salesforce);
+  // Companies choose their CRM; sites belong to a company.
+  db.exec(`CREATE TABLE IF NOT EXISTS companies (id TEXT PRIMARY KEY, name TEXT NOT NULL, crm_provider TEXT NOT NULL DEFAULT 'none')`);
+  if (!db.prepare('PRAGMA table_info(sites)').all().some((c) => c.name === 'company_id')) db.exec('ALTER TABLE sites ADD COLUMN company_id TEXT');
+  if (!db.prepare('SELECT 1 FROM companies LIMIT 1').get()) {
+    db.prepare('INSERT INTO companies (id, name, crm_provider) VALUES (?,?,?)').run('COMP-01', 'Chakan Industries', CRM_PROVIDERS[config.defaultCrm] ? config.defaultCrm : 'none');
+  }
+  db.exec("UPDATE sites SET company_id = 'COMP-01' WHERE company_id IS NULL");
+  const companyOf = (workerId) => db.prepare(`SELECT c.* FROM companies c JOIN sites s ON s.company_id = c.id
+    JOIN workers w ON w.site_id = s.id WHERE w.id = ?`).get(workerId) ?? null;
+  const crm = createCrm({ store: sqliteLinkStore(db), env: config.env ?? process.env });
   const policies = createPolicyIndex(config.policiesDir);
 
   // ---------- auth ----------
@@ -122,30 +131,45 @@ export function createApp({ db, config }) {
     const result = domain.createTicket(req.actor.id, {
       ...req.body, machine_id: String(req.body?.machine_id ?? '').toUpperCase(), language: req.body?.language ?? req.language,
     });
-    // Mirror to Salesforce as a Case; a CRM outage never fails the worker's report.
-    const sf = await salesforce.syncTicket(result.ticket, { machineName: result.receipt.machine });
-    if (sf) result.receipt.salesforce_case = sf.case_number;
+    // Mirror to the company's CRM; a CRM outage never fails the worker's report.
+    const link = await crm.syncTicket(companyOf(req.actor.id), { ...result.ticket, machine_name: result.receipt.machine });
+    if (link) result.receipt.crm_record = { provider: link.provider, label: link.label, number: link.external_number };
     return result;
   }, { status: 201 }));
   v1.get('/tickets', (req, res) => res.json(domain.listTickets(req.actor, { workerId: req.query.worker_id, status: req.query.status })));
   v1.get('/tickets/:id', act('get_ticket_status', async (req) => {
     const ticket = domain.getTicket(req.actor, req.params.id);
-    const sf = await salesforce.pullStatus(ticket.id);
-    if (sf?.local_status && sf.local_status !== ticket.status && !['resolved', 'closed'].includes(ticket.status)) {
-      // The Case was progressed in Salesforce: reflect it locally so the worker hears the truth.
-      db.prepare('UPDATE tickets SET status = ?, updated_at = ? WHERE id = ?').run(sf.local_status, new Date().toISOString(), ticket.id);
+    const r = await crm.pullStatus(companyOf(ticket.worker_id), ticket.id);
+    const crmRecord = r && { provider: r.provider, label: r.label, number: r.external_number, status: r.external_status };
+    if (r?.local_status && r.local_status !== ticket.status && !['resolved', 'closed'].includes(ticket.status)) {
+      // The record was progressed in the CRM: reflect it locally so the worker hears the truth.
+      const now = new Date().toISOString();
+      db.prepare('UPDATE tickets SET status = ?, updated_at = ? WHERE id = ?').run(r.local_status, now, ticket.id);
       db.prepare('INSERT INTO ticket_events (ticket_id,status,note,actor_id,at) VALUES (?,?,?,?,?)')
-        .run(ticket.id, sf.local_status, `Updated in Salesforce (Case ${sf.case_number}: ${sf.case_status})`, 'salesforce', new Date().toISOString());
-      return { ...domain.getTicket(req.actor, req.params.id), salesforce_case: sf.case_number, salesforce_status: sf.case_status };
+        .run(ticket.id, r.local_status, `Updated in ${r.label} ${r.external_number}: ${r.external_status}`, r.provider, now);
+      return { ...domain.getTicket(req.actor, req.params.id), crm_record: crmRecord };
     }
-    return sf ? { ...ticket, salesforce_case: sf.case_number, salesforce_status: sf.case_status } : ticket;
+    return crmRecord ? { ...ticket, crm_record: crmRecord } : ticket;
   }));
   v1.patch('/tickets/:id', act('update_ticket_status', async (req) => {
     const updated = domain.updateTicketStatus(req.actor, req.params.id.toUpperCase(), req.body?.status, req.body?.note);
-    await salesforce.syncTicket(updated, { machineName: updated.machine_name });
+    await crm.syncTicket(companyOf(updated.worker_id), updated);
     return updated;
   }));
-  v1.get('/integrations/salesforce', requireRole('supervisor', 'technician'), async (_req, res) => res.json(await salesforce.health()));
+
+  // Company CRM choice: supervisors pick Salesforce, ServiceNow or none for their company.
+  v1.get('/company/crm', requireRole('supervisor', 'technician'), async (req, res) => {
+    const company = companyOf(req.actor.id);
+    res.json({ company: company && { id: company.id, name: company.name }, ...(await crm.health(company)),
+      options: ['none', ...crm.providers].map((p) => crm.describe(p)) });
+  });
+  v1.put('/company/crm', requireRole('supervisor'), act('set_crm_provider', async (req) => {
+    const provider = String(req.body?.provider ?? '');
+    if (provider !== 'none' && !crm.providers.includes(provider)) throw new DomainError(400, 'invalid_input', `provider must be one of none, ${crm.providers.join(', ')}`);
+    const company = companyOf(req.actor.id);
+    db.prepare('UPDATE companies SET crm_provider = ? WHERE id = ?').run(provider, company.id);
+    return { receipt: { action: 'crm_provider_changed', provider }, ...(await crm.health({ ...company, crm_provider: provider })) };
+  }));
 
   v1.post('/reassignments', act('request_machine_reassignment', (req) => domain.requestReassignment(req.actor.id, {
     ...req.body,

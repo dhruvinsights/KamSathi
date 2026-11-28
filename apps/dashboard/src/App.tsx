@@ -206,7 +206,9 @@ function Board({ token, onLogout }: { token: string; onLogout: () => void }) {
         </section>
 
         <section className="col">
-          <h2>Approvals <span className="count">{pending.length}</span></h2>
+          <CrmPanel token={token} />
+
+          <h2 style={{ marginTop: 28 }}>Approvals <span className="count">{pending.length}</span></h2>
           {pending.length === 0 && <p className="muted">Nothing waiting.</p>}
           {pending.map((r) => (
             <article key={r.id} className="approval">
@@ -253,5 +255,48 @@ function Kpi({ label, value, small, accent }: { label: string; value: string | n
       <div className={`v ${small ? 'sm' : ''} ${accent ?? ''}`}>{value}</div>
       <div className="l">{label}</div>
     </div>
+  );
+}
+
+type CrmInfo = {
+  company: { id: string; name: string } | null; provider: string; label: string; record: string | null;
+  enabled: boolean; configured?: boolean; ok?: boolean; error?: string; api_requests_remaining?: number | null;
+  available: Record<string, boolean>; options: { provider: string; label: string; record: string | null }[];
+};
+
+/** Which CRM this company records tickets in, its health, and a switch for supervisors. */
+function CrmPanel({ token }: { token: string }) {
+  const [info, setInfo] = useState<CrmInfo | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const load = useCallback(() => { call<CrmInfo>(token, '/v1/company/crm').then(setInfo).catch((e) => setErr((e as Error).message)); }, [token]);
+  useEffect(() => { load(); const t = window.setInterval(load, 30000); return () => window.clearInterval(t); }, [load]);
+  const choose = async (provider: string) => {
+    setBusy(true); setErr(null);
+    try { await call(token, '/v1/company/crm', { method: 'PUT', body: JSON.stringify({ provider }) }); load(); }
+    catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  const state = !info ? '…' : info.provider === 'none' ? 'Not connected' : info.ok ? 'Connected' : info.configured === false ? 'Credentials missing' : 'Error';
+  return (
+    <>
+      <h2>CRM integration</h2>
+      <article className="approval">
+        <div className="row"><strong>{info?.company?.name ?? 'Company'}</strong>
+          <span className={`pill ${info?.ok ? 's-resolved' : info?.provider === 'none' ? '' : 's-open'}`}>{state}</span></div>
+        <p className="muted small">
+          {info?.provider === 'none' ? 'Tickets stay in KamSathi only.' : `Voice tickets are recorded as ${info?.label ?? ''}s.`}
+          {info?.api_requests_remaining != null && ` · ${info.api_requests_remaining.toLocaleString()} API calls left today`}
+        </p>
+        <div className="row" style={{ justifyContent: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
+          {info?.options.map((o) => (
+            <button key={o.provider} className={`small-btn ${info.provider === o.provider ? 'ok' : ''}`} disabled={busy || info.provider === o.provider}
+              onClick={() => choose(o.provider)} title={o.provider !== 'none' && !info.available[o.provider] ? 'Add credentials in the server environment first' : ''}>
+              {o.label}{o.provider !== 'none' && !info.available[o.provider] ? ' (not set up)' : ''}
+            </button>
+          ))}
+        </div>
+        {(err || info?.error) && <p className="error small">{err ?? info?.error}</p>}
+      </article>
+    </>
   );
 }
