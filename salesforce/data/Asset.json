@@ -1,0 +1,76 @@
+{
+ "records": [
+  {
+   "attributes": {
+    "type": "Asset",
+    "referenceId": "Ast1"
+   },
+   "Name": "Packaging Line 1",
+   "SerialNumber": "CI-PKG-2019-001",
+   "Status": "Installed",
+   "InstallDate": "2020-05-03",
+   "AccountId": "@AccPlant",
+   "Description": "KamSathi machine id PKG-L1"
+  },
+  {
+   "attributes": {
+    "type": "Asset",
+    "referenceId": "Ast2"
+   },
+   "Name": "Packaging Line 2",
+   "SerialNumber": "CI-PKG-2019-002",
+   "Status": "Installed",
+   "InstallDate": "2020-05-23",
+   "AccountId": "@AccPlant",
+   "Description": "KamSathi machine id PKG-L2"
+  },
+  {
+   "attributes": {
+    "type": "Asset",
+    "referenceId": "Ast3"
+   },
+   "Name": "Packaging Line 3",
+   "SerialNumber": "CI-PKG-2022-003",
+   "Status": "Installed",
+   "InstallDate": "2023-05-08",
+   "AccountId": "@AccPlant",
+   "Description": "KamSathi machine id PKG-L3"
+  },
+  {
+   "attributes": {
+    "type": "Asset",
+    "referenceId": "Ast4"
+   },
+   "Name": "Filling Machine 1",
+   "SerialNumber": "CI-FIL-2020-001",
+   "Status": "Installed",
+   "InstallDate": "2021-02-27",
+   "AccountId": "@AccPlant",
+   "Description": "KamSathi machine id FIL-01"
+  },
+  {
+   "attributes": {
+    "type": "Asset",
+    "referenceId": "Ast5"
+   },
+   "Name": "Labeler 2",
+   "SerialNumber": "CI-LBL-2021-002",
+   "Status": "Installed",
+   "InstallDate": "2022-04-03",
+   "AccountId": "@AccPlant",
+   "Description": "KamSathi machine id LBL-02"
+  },
+  {
+   "attributes": {
+    "type": "Asset",
+    "referenceId": "Ast6"
+   },
+   "Name": "Conveyor 4",
+   "SerialNumber": "CI-CNV-2018-004",
+   "Status": "Installed",
+   "InstallDate": "2018-12-20",
+   "AccountId": "@AccPlant",
+   "Description": "KamSathi machine id CNV-04"
+  }
+ ]
+}

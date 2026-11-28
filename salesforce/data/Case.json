@@ -1,0 +1,146 @@
+{
+ "records": [
+  {
+   "attributes": {
+    "type": "Case",
+    "referenceId": "Case1"
+   },
+   "Subject": "[MT-0987] Packaging Line 2: sealing jaw overheating",
+   "Description": "Jaw temperature alarm, line stopped twice in shift A.",
+   "Status": "Closed",
+   "Priority": "High",
+   "Origin": "Voice",
+   "Type": "Problem",
+   "AccountId": "@AccPlant",
+   "ContactId": "@Con2",
+   "Machine__c": "Packaging Line 2",
+   "Recurring_Fault__c": false,
+   "KamSathi_Ticket_Id__c": "MT-0987",
+   "Worker_Id__c": "W-101"
+  },
+  {
+   "attributes": {
+    "type": "Case",
+    "referenceId": "Case2"
+   },
+   "Subject": "[MT-1003] Conveyor 4: belt slipping",
+   "Description": "Belt slipping under load near the labeler.",
+   "Status": "Closed",
+   "Priority": "Medium",
+   "Origin": "Voice",
+   "Type": "Problem",
+   "AccountId": "@AccPlant",
+   "ContactId": "@Con2",
+   "Machine__c": "Conveyor 4",
+   "Recurring_Fault__c": false,
+   "KamSathi_Ticket_Id__c": "MT-1003",
+   "Worker_Id__c": "W-103"
+  },
+  {
+   "attributes": {
+    "type": "Case",
+    "referenceId": "Case3"
+   },
+   "Subject": "[MT-1018] Filling Machine 1: nozzle drip",
+   "Description": "Nozzle 3 dripping after changeover.",
+   "Status": "Closed",
+   "Priority": "Low",
+   "Origin": "Voice",
+   "Type": "Problem",
+   "AccountId": "@AccPlant",
+   "ContactId": "@Con1",
+   "Machine__c": "Filling Machine 1",
+   "Recurring_Fault__c": false,
+   "KamSathi_Ticket_Id__c": "MT-1018",
+   "Worker_Id__c": "W-103"
+  },
+  {
+   "attributes": {
+    "type": "Case",
+    "referenceId": "Case4"
+   },
+   "Subject": "[MT-1027] Packaging Line 2: motor overload trip",
+   "Description": "Main drive tripped on overload; reset by technician.",
+   "Status": "Closed",
+   "Priority": "High",
+   "Origin": "Voice",
+   "Type": "Problem",
+   "AccountId": "@AccPlant",
+   "ContactId": "@Con1",
+   "Machine__c": "Packaging Line 2",
+   "Recurring_Fault__c": true,
+   "KamSathi_Ticket_Id__c": "MT-1027",
+   "Worker_Id__c": "W-101"
+  },
+  {
+   "attributes": {
+    "type": "Case",
+    "referenceId": "Case5"
+   },
+   "Subject": "Pouch seal strength below spec in batch 2611",
+   "Description": "Customer reports weak side seals on 2 cartons.",
+   "Status": "Working",
+   "Priority": "High",
+   "Origin": "Email",
+   "Type": "Problem",
+   "AccountId": "@AccSahyadri",
+   "ContactId": "@Con4"
+  },
+  {
+   "attributes": {
+    "type": "Case",
+    "referenceId": "Case6"
+   },
+   "Subject": "Request: revised curd lid artwork proof",
+   "Description": "Needs proof by Friday for festive run.",
+   "Status": "New",
+   "Priority": "Medium",
+   "Origin": "Phone",
+   "Type": "Problem",
+   "AccountId": "@AccDeccan",
+   "ContactId": "@Con6"
+  },
+  {
+   "attributes": {
+    "type": "Case",
+    "referenceId": "Case7"
+   },
+   "Subject": "Shrink sleeve misprint on 500 units",
+   "Description": "Colour shift on the summer batch.",
+   "Status": "Closed",
+   "Priority": "Medium",
+   "Origin": "Web",
+   "Type": "Problem",
+   "AccountId": "@AccNarmada",
+   "ContactId": "@Con8"
+  },
+  {
+   "attributes": {
+    "type": "Case",
+    "referenceId": "Case8"
+   },
+   "Subject": "Servo drive replacement for Packaging Line 2",
+   "Description": "Spare servo ordered after repeat trips.",
+   "Status": "Working",
+   "Priority": "High",
+   "Origin": "Phone",
+   "Type": "Problem",
+   "AccountId": "@AccIndus",
+   "ContactId": "@Con10"
+  },
+  {
+   "attributes": {
+    "type": "Case",
+    "referenceId": "Case9"
+   },
+   "Subject": "Film roll delivery delayed",
+   "Description": "PE film rolls delayed by 3 days.",
+   "Status": "New",
+   "Priority": "Medium",
+   "Origin": "Email",
+   "Type": "Problem",
+   "AccountId": "@AccVardhan",
+   "ContactId": "@Con9"
+  }
+ ]
+}

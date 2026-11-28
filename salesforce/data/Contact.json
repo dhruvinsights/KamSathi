@@ -1,0 +1,148 @@
+{
+ "records": [
+  {
+   "attributes": {
+    "type": "Contact",
+    "referenceId": "Con1"
+   },
+   "FirstName": "Meena",
+   "LastName": "Kulkarni",
+   "Title": "Production Supervisor",
+   "AccountId": "@AccPlant",
+   "Email": "meena.kulkarni@kamsathi.demo",
+   "Phone": "+91 9807654321"
+  },
+  {
+   "attributes": {
+    "type": "Contact",
+    "referenceId": "Con2"
+   },
+   "FirstName": "Imran",
+   "LastName": "Shaikh",
+   "Title": "Maintenance Technician",
+   "AccountId": "@AccPlant",
+   "Email": "imran.shaikh@kamsathi.demo",
+   "Phone": "+91 9815308642"
+  },
+  {
+   "attributes": {
+    "type": "Contact",
+    "referenceId": "Con3"
+   },
+   "FirstName": "Prakash",
+   "LastName": "Joshi",
+   "Title": "Plant Head",
+   "AccountId": "@AccPlant",
+   "Email": "prakash.joshi@kamsathi.demo",
+   "Phone": "+91 9822962963"
+  },
+  {
+   "attributes": {
+    "type": "Contact",
+    "referenceId": "Con4"
+   },
+   "FirstName": "Neha",
+   "LastName": "Deshmukh",
+   "Title": "Procurement Manager",
+   "AccountId": "@AccSahyadri",
+   "Email": "neha.deshmukh@kamsathi.demo",
+   "Phone": "+91 9830617284"
+  },
+  {
+   "attributes": {
+    "type": "Contact",
+    "referenceId": "Con5"
+   },
+   "FirstName": "Rohit",
+   "LastName": "Patwardhan",
+   "Title": "Quality Head",
+   "AccountId": "@AccSahyadri",
+   "Email": "rohit.patwardhan@kamsathi.demo",
+   "Phone": "+91 9838271605"
+  },
+  {
+   "attributes": {
+    "type": "Contact",
+    "referenceId": "Con6"
+   },
+   "FirstName": "Sanjay",
+   "LastName": "Patil",
+   "Title": "Purchase Officer",
+   "AccountId": "@AccDeccan",
+   "Email": "sanjay.patil@kamsathi.demo",
+   "Phone": "+91 9845925926"
+  },
+  {
+   "attributes": {
+    "type": "Contact",
+    "referenceId": "Con7"
+   },
+   "FirstName": "Farah",
+   "LastName": "Kazi",
+   "Title": "Founder",
+   "AccountId": "@AccKonkan",
+   "Email": "farah.kazi@kamsathi.demo",
+   "Phone": "+91 9853580247"
+  },
+  {
+   "attributes": {
+    "type": "Contact",
+    "referenceId": "Con8"
+   },
+   "FirstName": "Vikram",
+   "LastName": "Chouhan",
+   "Title": "Supply Chain Lead",
+   "AccountId": "@AccNarmada",
+   "Email": "vikram.chouhan@kamsathi.demo",
+   "Phone": "+91 9861234568"
+  },
+  {
+   "attributes": {
+    "type": "Contact",
+    "referenceId": "Con9"
+   },
+   "FirstName": "Anil",
+   "LastName": "Mehta",
+   "Title": "Key Account Manager",
+   "AccountId": "@AccVardhan",
+   "Email": "anil.mehta@kamsathi.demo",
+   "Phone": "+91 9868888889"
+  },
+  {
+   "attributes": {
+    "type": "Contact",
+    "referenceId": "Con10"
+   },
+   "FirstName": "Kavita",
+   "LastName": "Rao",
+   "Title": "Service Engineer",
+   "AccountId": "@AccIndus",
+   "Email": "kavita.rao@kamsathi.demo",
+   "Phone": "+91 9876543210"
+  },
+  {
+   "attributes": {
+    "type": "Contact",
+    "referenceId": "Con11"
+   },
+   "FirstName": "Suresh",
+   "LastName": "Nair",
+   "Title": "Sales Manager",
+   "AccountId": "@AccIndus",
+   "Email": "suresh.nair@kamsathi.demo",
+   "Phone": "+91 9884197531"
+  },
+  {
+   "attributes": {
+    "type": "Contact",
+    "referenceId": "Con12"
+   },
+   "FirstName": "Ganesh",
+   "LastName": "Pawar",
+   "Title": "Proprietor",
+   "AccountId": "@AccGanesh",
+   "Email": "ganesh.pawar@kamsathi.demo",
+   "Phone": "+91 9891851852"
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+{
+ "records": [
+  {
+   "attributes": {
+    "type": "Opportunity",
+    "referenceId": "Opp1"
+   },
+   "Name": "Sahyadri FY27 laminated pouch contract",
+   "StageName": "Negotiate",
+   "CloseDate": "2026-12-28",
+   "Amount": 42000000,
+   "AccountId": "@AccSahyadri"
+  },
+  {
+   "attributes": {
+    "type": "Opportunity",
+    "referenceId": "Opp2"
+   },
+   "Name": "Deccan Dairy curd cup lids",
+   "StageName": "Propose",
+   "CloseDate": "2027-01-12",
+   "Amount": 18500000,
+   "AccountId": "@AccDeccan"
+  },
+  {
+   "attributes": {
+    "type": "Opportunity",
+    "referenceId": "Opp3"
+   },
+   "Name": "Narmada summer shrink sleeves",
+   "StageName": "Closed Won",
+   "CloseDate": "2026-11-08",
+   "Amount": 26000000,
+   "AccountId": "@AccNarmada"
+  },
+  {
+   "attributes": {
+    "type": "Opportunity",
+    "referenceId": "Opp4"
+   },
+   "Name": "Konkan festive gift pack",
+   "StageName": "Meet & Present",
+   "CloseDate": "2027-01-27",
+   "Amount": 3200000,
+   "AccountId": "@AccKonkan"
+  },
+  {
+   "attributes": {
+    "type": "Opportunity",
+    "referenceId": "Opp5"
+   },
+   "Name": "Sahyadri new snack line pilot",
+   "StageName": "Qualify",
+   "CloseDate": "2027-02-11",
+   "Amount": 7800000,
+   "AccountId": "@AccSahyadri"
+  },
+  {
+   "attributes": {
+    "type": "Opportunity",
+    "referenceId": "Opp6"
+   },
+   "Name": "Deccan Dairy milk pouch renewal",
+   "StageName": "Closed Won",
+   "CloseDate": "2026-10-14",
+   "Amount": 61000000,
+   "AccountId": "@AccDeccan"
+  }
+ ]
+}

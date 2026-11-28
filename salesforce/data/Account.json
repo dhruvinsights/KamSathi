@@ -1,0 +1,132 @@
+{
+ "records": [
+  {
+   "attributes": {
+    "type": "Account",
+    "referenceId": "AccPlant"
+   },
+   "Name": "Chakan Industries Pvt Ltd",
+   "Type": "Customer - Direct",
+   "Industry": "Manufacturing",
+   "BillingCity": "Chakan",
+   "BillingState": "Maharashtra",
+   "BillingCountry": "India",
+   "NumberOfEmployees": 420,
+   "AnnualRevenue": 1850000000,
+   "Description": "KamSathi pilot plant: flexible packaging lines for FMCG brands.",
+   "Phone": "+91 20 40013579"
+  },
+  {
+   "attributes": {
+    "type": "Account",
+    "referenceId": "AccSahyadri"
+   },
+   "Name": "Sahyadri Foods Ltd",
+   "Type": "Customer - Direct",
+   "Industry": "Food & Beverage",
+   "BillingCity": "Pune",
+   "BillingState": "Maharashtra",
+   "BillingCountry": "India",
+   "NumberOfEmployees": 1200,
+   "AnnualRevenue": 9800000000,
+   "Description": "Snack brand; buys laminated pouches from Chakan Industries.",
+   "Phone": "+91 20 40027158"
+  },
+  {
+   "attributes": {
+    "type": "Account",
+    "referenceId": "AccDeccan"
+   },
+   "Name": "Deccan Dairy Co-operative",
+   "Type": "Customer - Direct",
+   "Industry": "Food & Beverage",
+   "BillingCity": "Kolhapur",
+   "BillingState": "Maharashtra",
+   "BillingCountry": "India",
+   "NumberOfEmployees": 2600,
+   "AnnualRevenue": 14500000000,
+   "Description": "Dairy co-operative; milk and curd pouches.",
+   "Phone": "+91 20 40040737"
+  },
+  {
+   "attributes": {
+    "type": "Account",
+    "referenceId": "AccKonkan"
+   },
+   "Name": "Konkan Spices & Masala",
+   "Type": "Customer - Channel",
+   "Industry": "Food & Beverage",
+   "BillingCity": "Ratnagiri",
+   "BillingState": "Maharashtra",
+   "BillingCountry": "India",
+   "NumberOfEmployees": 180,
+   "AnnualRevenue": 950000000,
+   "Description": "Spice blends; small-batch zipper pouches.",
+   "Phone": "+91 20 40054316"
+  },
+  {
+   "attributes": {
+    "type": "Account",
+    "referenceId": "AccNarmada"
+   },
+   "Name": "Narmada Beverages Pvt Ltd",
+   "Type": "Customer - Direct",
+   "Industry": "Food & Beverage",
+   "BillingCity": "Indore",
+   "BillingState": "Madhya Pradesh",
+   "BillingCountry": "India",
+   "NumberOfEmployees": 640,
+   "AnnualRevenue": 4200000000,
+   "Description": "Juice and energy drinks; shrink sleeves and labels.",
+   "Phone": "+91 20 40067895"
+  },
+  {
+   "attributes": {
+    "type": "Account",
+    "referenceId": "AccVardhan"
+   },
+   "Name": "Vardhan Polymers",
+   "Type": "Other",
+   "Industry": "Chemicals",
+   "BillingCity": "Aurangabad",
+   "BillingState": "Maharashtra",
+   "BillingCountry": "India",
+   "NumberOfEmployees": 310,
+   "AnnualRevenue": 2100000000,
+   "Description": "Supplier of BOPP and PE packaging film.",
+   "Phone": "+91 20 40081474"
+  },
+  {
+   "attributes": {
+    "type": "Account",
+    "referenceId": "AccIndus"
+   },
+   "Name": "Indus Automation Systems",
+   "Type": "Other",
+   "Industry": "Engineering",
+   "BillingCity": "Chakan",
+   "BillingState": "Maharashtra",
+   "BillingCountry": "India",
+   "NumberOfEmployees": 95,
+   "AnnualRevenue": 640000000,
+   "Description": "Supplier of PLCs, servo drives and sealing-jaw spares.",
+   "Phone": "+91 20 40095053"
+  },
+  {
+   "attributes": {
+    "type": "Account",
+    "referenceId": "AccGanesh"
+   },
+   "Name": "Shree Ganesh Engineering Services",
+   "Type": "Other",
+   "Industry": "Engineering",
+   "BillingCity": "Bhosari",
+   "BillingState": "Maharashtra",
+   "BillingCountry": "India",
+   "NumberOfEmployees": 60,
+   "AnnualRevenue": 180000000,
+   "Description": "Annual maintenance contractor for packaging lines.",
+   "Phone": "+91 20 40108632"
+  }
+ ]
+}

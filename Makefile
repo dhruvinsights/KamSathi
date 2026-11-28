@@ -4,7 +4,7 @@ export JAVA_HOME ?= /opt/homebrew/opt/openjdk@17
 export ANDROID_HOME ?= $(HOME)/Library/Android/sdk
 export PATH := $(JAVA_HOME)/bin:$(ANDROID_HOME)/platform-tools:$(PATH)
 
-.PHONY: setup dev ops agent dashboard mobile android ios test seed lan-ip gradle-local salesforce-dev salesforce-deploy firebase-config
+.PHONY: setup dev ops agent dashboard mobile android ios test seed lan-ip gradle-local salesforce-dev salesforce-deploy firebase-config salesforce-sample-data
 
 setup: ## Install all dependencies
 	cd services/ops-api && npm ci
@@ -76,3 +76,6 @@ firebase-config: ## Write the Firebase web config into apps/mobile/.env and apps
 	ks=('apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId'); \
 	[open(f,'w').write(re.sub(rf'(?m)^{pre}[A-Z_]+=.*\n?','',open(f).read() if os.path.exists(f) else '')+''.join(f'{pre}{up(k)}={c[k]}\n' for k in ks)) for f,pre in (('apps/mobile/.env','EXPO_PUBLIC_FIREBASE_'),('apps/dashboard/.env','VITE_FIREBASE_'))]; \
 	print('Firebase config written for', p)"
+
+salesforce-sample-data: ## Load fictional accounts, contacts, deals, machine assets and cases into the Salesforce org
+	cd salesforce/data && sf data import tree --plan plan.json --target-org $(SF_ORG)
