@@ -8,6 +8,7 @@ import { WRITABLE } from './crm/operations.js';
 import { firebaseAuth, looksLikeJwt } from './auth/firebase.js';
 import { hashPin, verifyPin } from './auth/pin.js';
 import { createPolicyIndex } from './policies.js';
+import { createChatAlerts, formatAlert, isChatWebhook, URGENT } from './workspace/chat.js';
 
 const ACTIONS = ['create_maintenance_ticket', 'request_machine_reassignment', 'notify_supervisor'];
 
@@ -17,6 +18,16 @@ export function createApp({ store, config }) {
   const domain = createDomain(store, events);
   const crm = createCrm({ store: storeLinkStore(store), env: config.env ?? process.env });
   const policies = createPolicyIndex(config.policiesDir);
+  const chat = config.chat ?? createChatAlerts({ env: config.env ?? process.env });
+
+  // Urgent notifications are also posted to the company's Google Chat space (never blocks the action).
+  events.on('notification', async (n) => {
+    if (!URGENT.has(n.severity)) return;
+    try {
+      const to = await store.get('workers', n.to_worker_id);
+      await chat.send(await companyOf(n.to_worker_id), formatAlert(n, to?.name));
+    } catch { /* logged by chat.send */ }
+  });
 
   /** Company of a worker (via their site); companies choose their CRM. */
   async function companyOf(workerId) {
@@ -108,6 +119,7 @@ export function createApp({ store, config }) {
     const t0 = performance.now();
     const input = { ...req.params, ...req.query, ...(req.body ?? {}) };
     delete input.token;
+    if (input.google_chat_webhook) input.google_chat_webhook = '[hidden]'; // webhook URLs carry a secret key
     try {
       const result = await fn(req);
       await audit(req, action, input, 'success', result?.receipt ?? null, Math.round(performance.now() - t0));
@@ -178,6 +190,8 @@ export function createApp({ store, config }) {
   v1.post('/signups/:id/decision', requireRole('supervisor'), act('decide_signup', (req) =>
     domain.decideSignup(req.actor, req.params.id.toUpperCase(), req.body?.approve === true)));
 
+  v1.get('/workers', requireRole('supervisor', 'technician'), h(async (req) =>
+    (await store.query('workers', [['site_id', '==', req.actor.site_id]])).map(shape.worker).sort((a, b) => a.id.localeCompare(b.id))));
   v1.get('/me/context', act('get_worker_context', (req) => domain.workerContext(req.actor.id)));
   v1.get('/machines', requireRole('supervisor', 'technician'), h(async (req) =>
     (await store.query('machines', [['site_id', '==', req.actor.site_id]])).sort((a, b) => (a.id < b.id ? -1 : 1)).map(shape.machine)));
@@ -226,6 +240,31 @@ export function createApp({ store, config }) {
     const company = await companyOf(req.actor.id);
     await store.update('companies', company.id, { crm_provider: provider });
     return { receipt: { action: 'crm_provider_changed', provider }, ...(await crm.health({ ...company, crm_provider: provider })) };
+  }));
+
+  // Google Workspace: Chat alerts are sent by the server; Calendar, Sheets and Gmail run in the
+  // supervisor's browser with their own Google sign-in, so the server never holds Google tokens.
+  v1.get('/company/workspace', requireRole('supervisor', 'technician'), h(async (req) => {
+    const company = await companyOf(req.actor.id);
+    return { company: company && { id: company.id, name: company.name }, ...chat.status(company) };
+  }));
+  v1.put('/company/workspace', requireRole('supervisor'), act('set_workspace_chat', async (req) => {
+    const url = req.body?.google_chat_webhook;
+    if (url !== null && !isChatWebhook(url)) {
+      throw new DomainError(400, 'invalid_input', 'Paste the incoming webhook URL from Google Chat (https://chat.googleapis.com/v1/spaces/…)');
+    }
+    const company = await companyOf(req.actor.id);
+    if (!company) throw new DomainError(404, 'not_found', 'No company for this account');
+    await store.update('companies', company.id, { google_chat_webhook: url });
+    return { receipt: { action: url ? 'chat_connected' : 'chat_disconnected' }, ...chat.status({ ...company, google_chat_webhook: url }) };
+  }));
+  v1.post('/company/workspace/test', requireRole('supervisor'), h(async (req) => {
+    const company = await companyOf(req.actor.id);
+    const w = chat.webhookFor(company);
+    if (!w) throw new DomainError(409, 'chat_not_connected', 'Connect a Google Chat space first');
+    try { await chat.test(w.url, `✅ KamSathi is connected to this space. Urgent alerts from ${company?.name ?? 'the plant'} will appear here.`); }
+    catch (e) { throw new DomainError(502, 'chat_error', e.message); }
+    return { sent: true };
   }));
 
   // ---------- voice CRM: search, overview, lists, create, update, notes ----------
