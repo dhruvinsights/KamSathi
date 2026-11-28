@@ -14,6 +14,9 @@ export type Receipt = {
   action: string;
   ticket_id?: string;
   request_id?: string;
+  complaint_id?: string;
+  anonymous?: boolean;
+  type?: string;
   notification_id?: number;
   machine?: string;
   from_machine?: string;

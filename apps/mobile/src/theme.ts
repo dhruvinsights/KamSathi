@@ -1,31 +1,34 @@
 import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
 /**
- * Flat, professional light theme: warm grey canvas, white glass surfaces, burnt orange for actions
- * and purple for anything "AI". No colour gradients. Every screen reads from here.
+ * Clean light theme: cool off-white canvas, white glass surfaces, glossy indigo for actions and the
+ * voice (it matches the orb), and safety orange used only for SOS. Every screen reads from here.
  */
 export const colors = {
-  bg: '#F6F4F1',
-  bgTint: '#EFEBE6',
+  bg: '#F7F8FC',
+  bgTint: '#EEF0F6',
   surface: '#FFFFFF',
-  surfaceAlt: '#EFEBE6',
-  surfaceHi: '#EFEBE6',
-  border: '#E6E1DB',
-  borderStrong: '#C9C2BA',
-  text: '#26221F',
-  textSoft: '#4A433D',
-  muted: '#756D65',
-  placeholder: '#A39B93',
+  surfaceAlt: '#EEF0F5',
+  surfaceHi: '#EEF0F6',
+  border: '#E5E8EF',
+  borderStrong: '#C9CEDA',
+  text: '#1F2230',
+  textSoft: '#4A4F63',
+  muted: '#7A8094',
+  placeholder: '#A3A8B8',
 
-  primary: '#C94A14',
-  primaryPressed: '#A63C0E',
-  primarySoft: '#FADFD0',
+  primary: '#4F5BF0', // indigo: actions, voice, links
+  primaryPressed: '#3E49D6',
+  primarySoft: '#E8EAFE',
   onPrimary: '#FFFFFF',
 
+  orange: '#FF6B1F', // safety orange: SOS only
+  orangeSoft: '#FFEDE2',
+
   // Accent stops (old names kept so existing components keep working).
-  g1: '#C94A14', // orange
-  g2: '#6B4FBB', // purple
-  g3: '#54399C', // deep purple
+  g1: '#4F5BF0',
+  g2: '#7C6CF2',
+  g3: '#5A4BD1',
 
   gBlue: '#4285F4',
   gRed: '#EA4335',
@@ -40,17 +43,25 @@ export const colors = {
   dangerBg: '#FCE8E6',
 
   // Legacy aliases still read by older components.
-  accent: '#C94A14',
+  accent: '#4F5BF0',
   accentInk: '#FFFFFF',
-  agent: '#6B4FBB',
-  overlay: 'rgba(38,34,31,0.32)',
+  agent: '#4F5BF0',
+  overlay: 'rgba(31,34,48,0.32)',
+};
+
+/** Glossy "3D glass" fills: top-to-bottom gradient, light rim, top highlight and a glow of the same colour. */
+export const gloss = {
+  indigo: { fill: ['#7682FF', '#4553EC'] as const, glow: '#4F5BF0' },
+  orange: { fill: ['#FFA060', '#FF6A1F'] as const, glow: '#FF7A2E' },
+  danger: { fill: ['#F0625C', '#C5221F'] as const, glow: '#C5221F' },
+  glass: { fill: ['#FFFFFF', '#EEF0F6'] as const, glow: '#8C93B0' },
 };
 
 // Every stop is the same colour, so <LinearGradient> call sites render flat.
 const flat = (c: string) => [c, c] as const;
 export const gradients = {
   gemini: flat(colors.g2),
-  geminiSoft: flat('#E9E3F7'),
+  geminiSoft: flat('#ECEBFD'),
   screen: [colors.bg, colors.bg, colors.bg] as const,
   primary: flat(colors.primary),
 };
@@ -84,10 +95,15 @@ const shadow = (y: number, blur: number, opacity: number, elevation: number): Vi
   }) as ViewStyle;
 
 export const shadows = {
-  card: shadow(6, 20, 0.07, 2),
-  raised: shadow(10, 24, 0.12, 6),
-  button: { ...shadow(8, 18, 0.3, 6), shadowColor: colors.primary } as ViewStyle,
+  card: { ...shadow(8, 24, 0.07, 2), shadowColor: '#5B6280' } as ViewStyle,
+  raised: { ...shadow(10, 28, 0.12, 6), shadowColor: '#5B6280' } as ViewStyle,
+  button: { ...shadow(8, 16, 0.42, 6), shadowColor: colors.primary } as ViewStyle,
+  glass: { ...shadow(6, 14, 0.16, 3), shadowColor: '#5B6280' } as ViewStyle,
 };
+
+/** Soft coloured glow under a glossy control (iOS); Android falls back to elevation. */
+export const glow = (color: string, strength = 0.42): ViewStyle =>
+  Platform.select({ ios: { shadowColor: color, shadowOpacity: strength, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }, default: { elevation: 6 } }) as ViewStyle;
 
 export const priorityColor: Record<string, string> = {
   critical: colors.danger,

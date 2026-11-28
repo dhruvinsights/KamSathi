@@ -33,6 +33,27 @@ export type SignupInput = {
   preferred_language: Lang; pin?: string;
 };
 
+export type HrRequest = {
+  id: string; type: string; type_label: string; leave_type: string | null; from_date: string | null; to_date: string | null;
+  days: number | null; details: string; status: string; decision_note: string | null; created_at: string;
+};
+export type Payslip = { month: string; gross: number; basic: number; deductions: Record<string, number>; net: number; paid_on: string };
+export type MyHr = {
+  leave_balance: Record<'casual' | 'sick' | 'earned', number> | null;
+  latest_payslip: Payslip | null;
+  attendance_this_month: { month: string; present: number; absent: number; late: number; overtime_hours: number } | null;
+  open_requests: HrRequest[]; recent_requests: HrRequest[];
+  upcoming_holidays: { date: string; name: string }[]; hr_contact: string | null;
+};
+export type Complaint = {
+  id: string; category: string; category_label: string; details: string; anonymous: boolean; priority: string;
+  status: string; resolution: string | null; created_at: string;
+};
+export type CompanyProfile = {
+  company: { id: string; name: string } | null;
+  profile: Partial<Record<'about' | 'address' | 'hr_contact' | 'emergency_numbers' | 'canteen' | 'transport' | 'medical' | 'pay_day', string>> & { holidays?: { date: string; name: string }[] };
+};
+
 export const api = {
   signupOptions: () => request<SignupOptions>('/v1/auth/signup-options'),
   signup: (input: SignupInput, token?: string) =>
@@ -45,5 +66,11 @@ export const api = {
   tickets: (token: string) => request<Ticket[]>('/v1/tickets', { token }),
   ticket: (token: string, id: string) => request<Ticket>(`/v1/tickets/${id}`, { token }),
   reassignments: (token: string) => request<{ id: string; status: string; from_machine_id: string; to_machine_id: string | null; created_at: string }[]>('/v1/reassignments', { token }),
+  myHr: (token: string) => request<MyHr>('/v1/me/hr', { token }),
+  hrRequests: (token: string) => request<HrRequest[]>('/v1/hr/requests', { token }),
+  complaints: (token: string) => request<Complaint[]>('/v1/complaints', { token }),
+  companyProfile: (token: string) => request<CompanyProfile>('/v1/company/profile', { token }),
+  sos: (token: string, message: string) =>
+    request<{ receipt: { notification_id: string; supervisor: string } }>('/v1/escalations', { method: 'POST', token, body: JSON.stringify({ message, severity: 'emergency' }) }),
   notifications: (token: string) => request<{ id: number; message: string; severity: string; created_at: string; ref_id: string | null }[]>('/v1/notifications', { token }),
 };

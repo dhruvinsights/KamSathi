@@ -26,6 +26,22 @@ from pydantic import BaseModel
 from kamsathi_agent import ops_client
 from kamsathi_agent.agent import build_agent, build_tour_agent
 from kamsathi_agent.config import settings
+
+
+class _RedactTokens(logging.Filter):
+    """The live socket carries the sign-in token in its URL; never write it to the access log."""
+    _pattern = __import__("re").compile(r"(token=)[^&\s\"']+")
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.args:
+            record.args = tuple(self._pattern.sub(r"\1[redacted]", a) if isinstance(a, str) else a for a in record.args)
+        if isinstance(record.msg, str):
+            record.msg = self._pattern.sub(r"\1[redacted]", record.msg)
+        return True
+
+
+for _name in ("uvicorn.access", "uvicorn.error", "uvicorn"):
+    logging.getLogger(_name).addFilter(_RedactTokens())
 from kamsathi_agent.ops_client import OpsError
 from kamsathi_agent.prompt import profile_summary
 from kamsathi_agent.safety import EMERGENCY_STEPS, detect_emergency, detect_language

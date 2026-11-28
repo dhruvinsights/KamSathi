@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, BackHandler, Easing, StyleSheet } from 'react-native';
+import { Animated, BackHandler, Easing, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
@@ -14,6 +14,9 @@ import { WelcomeScreen } from './src/screens/WelcomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { SignupScreen } from './src/screens/SignupScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { ComplaintsPanel, CompanyPanel, HrPanel, SosPanel } from './src/screens/WorkPanels';
+import { SideMenu, type MenuItem } from './src/components/SideMenu';
+import { strings } from './src/i18n';
 import { VoiceChatScreen } from './src/screens/VoiceChatScreen';
 import { RequestsScreen } from './src/screens/RequestsScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
@@ -119,7 +122,7 @@ export default function App() {
   );
 }
 
-type Route = 'home' | 'voice' | 'requests' | 'profile' | 'language' | 'tour';
+type Route = 'home' | 'voice' | 'requests' | 'profile' | 'language' | 'tour' | 'hr' | 'complaints' | 'company' | 'sos';
 
 type MainProps = Auth & { deviceLang: Lang | null; onLanguage: (l: Lang) => void; onSignOut: () => void };
 
@@ -127,6 +130,7 @@ function Main({ token, worker, deviceLang, onLanguage, onSignOut }: MainProps) {
   const initial: Lang = deviceLang ?? worker.preferred_language ?? 'hi';
   const session = useLiveSession(token, initial);
   const [route, setRoute] = useState<Route>('home');
+  const [menu, setMenu] = useState(false);
 
   // First sign-in on this device: KamSathi gives the voice tour before anything else.
   useEffect(() => {
@@ -150,32 +154,49 @@ function Main({ token, worker, deviceLang, onLanguage, onSignOut }: MainProps) {
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (menu) { setMenu(false); return true; }
       if (route === 'home') return false;
       setRoute('home');
       return true;
     });
     return () => sub.remove();
-  }, [route]);
+  }, [route, menu]);
 
   const home = () => setRoute('home');
-  const signOut = async () => { await session.stop(); onSignOut(); };
+  const signOut = async () => { setMenu(false); await session.stop(); onSignOut(); };
+  // Panel buttons hand the request to KamSathi, so every feature works the same way: by voice or typing.
+  const ask = (text: string) => { session.startWith(text); setRoute('voice'); };
+  const pick = (item: MenuItem) => {
+    setMenu(false);
+    if (item === 'language' && session.active) return;
+    setRoute(item);
+  };
+  const t = strings(session.language);
+  const common = { token, lang: session.language, onBack: home, onAsk: ask };
 
   return (
-    <Transition key={route}>
-      {route === 'home' && (
-        <HomeScreen worker={worker} machine={ctx.machine} shift={ctx.shift} recent={recent} session={session}
-          onVoice={() => setRoute('voice')} onRequests={() => setRoute('requests')} onProfile={() => setRoute('profile')}
-          onLanguage={() => { if (!session.active) setRoute('language'); }} />
-      )}
-      {route === 'voice' && <VoiceChatScreen session={session} onBack={home} />}
-      {route === 'requests' && <RequestsScreen token={token} lang={session.language} refreshKey={session.receipts.length} onBack={home} />}
-      {route === 'profile' && (
-        <ProfileScreen worker={worker} lang={session.language} machine={ctx.machine} shift={ctx.shift} site={ctx.site} onBack={home} onSignOut={signOut}
-          onTeach={() => setRoute('tour')} onLanguage={() => setRoute('language')} />
-      )}
-      {route === 'language' && <LanguageScreen initial={session.language} onDone={pickLanguage} />}
-      {route === 'tour' && <TutorialScreen token={token} worker={worker} lang={session.language} onDone={finishTour} />}
-    </Transition>
+    <View style={{ flex: 1 }}>
+      <Transition key={route}>
+        {route === 'home' && (
+          <HomeScreen worker={worker} recent={recent} session={session} onVoice={() => setRoute('voice')} onRequests={() => setRoute('requests')}
+            onMenu={() => setMenu(true)} onSos={() => setRoute('sos')} />
+        )}
+        {route === 'voice' && <VoiceChatScreen session={session} onBack={home} />}
+        {route === 'requests' && <RequestsScreen token={token} lang={session.language} refreshKey={session.receipts.length} onBack={home} />}
+        {route === 'hr' && <HrPanel {...common} />}
+        {route === 'complaints' && <ComplaintsPanel {...common} />}
+        {route === 'company' && <CompanyPanel {...common} />}
+        {route === 'sos' && <SosPanel {...common} />}
+        {route === 'profile' && (
+          <ProfileScreen worker={worker} lang={session.language} machine={ctx.machine} shift={ctx.shift} site={ctx.site} onBack={home} onSignOut={signOut}
+            onTeach={() => setRoute('tour')} onLanguage={() => setRoute('language')} />
+        )}
+        {route === 'language' && <LanguageScreen initial={session.language} onDone={pickLanguage} />}
+        {route === 'tour' && <TutorialScreen token={token} worker={worker} lang={session.language} onDone={finishTour} />}
+      </Transition>
+      <SideMenu open={menu} onClose={() => setMenu(false)} onPick={pick} onSignOut={signOut} worker={worker} t={t}
+        active={(['home', 'voice', 'requests', 'hr', 'complaints', 'company', 'sos', 'language', 'tour', 'profile'] as const).includes(route as MenuItem) ? route as MenuItem : 'home'} />
+    </View>
   );
 }
 

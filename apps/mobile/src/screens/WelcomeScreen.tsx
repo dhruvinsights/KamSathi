@@ -9,11 +9,11 @@ import { colors, space, type } from '../theme';
 /** Mockup screen 1: big orb, name, one-line promise, primary CTA. */
 export function WelcomeScreen({ onSignUp, onSignIn }: { onSignUp: () => void; onSignIn: () => void }) {
   const { width } = useWindowDimensions();
-  const orb = width * 1.05;
+  const orb = width * 0.95; // visible sphere, partly off the top-left like the design
   return (
     <ScreenBg underStatusBar>
       <VideoBackdrop />
-      <View style={[styles.orb, { width: orb * 1.35, height: orb * 1.35, left: -orb * 0.42, top: -orb * 0.5 }]}>
+      <View style={[styles.orb, { left: -width * 0.2, top: -width * 0.16 }]}>
         <Orb size={orb} mood="idle" />
       </View>
       <View style={styles.content}>

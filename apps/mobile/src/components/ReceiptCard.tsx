@@ -10,11 +10,14 @@ const titleFor = (r: Receipt, s: ReturnType<typeof strings>) =>
     reassignment_approved: s.reassignApproved,
     reassignment_pending_supervisor: s.reassignPending,
     supervisor_notified: s.supervisorNotified,
+    leave_applied: s.leaveApplied,
+    hr_request_raised: s.hrRaised,
+    complaint_filed: s.complaintFiled,
   })[r.action] ?? r.action;
 
 export function ReceiptCard({ receipt: r, lang, compact }: { receipt: Receipt; lang: Lang; compact?: boolean }) {
   const s = strings(lang);
-  const ref = r.ticket_id ?? r.request_id ?? (r.notification_id != null ? `N-${r.notification_id}` : '');
+  const ref = r.ticket_id ?? r.request_id ?? r.complaint_id ?? (r.notification_id != null ? `N-${r.notification_id}` : '');
   const status = r.status;
   return (
     <View style={[styles.card, compact && { padding: 14 }]} accessible accessibilityLabel={`${titleFor(r, s)} ${ref}`}>
@@ -28,6 +31,7 @@ export function ReceiptCard({ receipt: r, lang, compact }: { receipt: Receipt; l
         {!!r.severity && <Chip label={r.severity} color={r.severity === 'emergency' ? colors.danger : colors.accent} />}
         <Chip label={`${s.status}: ${status.replace(/_/g, ' ')}`} color={statusColor[status] ?? colors.muted} />
         {r.recurring && <Chip label={s.recurring} color={colors.warn} />}
+        {r.anonymous && <Chip label={s.anonymous} color={colors.primary} />}
       </View>
       {!compact && (
         <View style={styles.rows}>
@@ -52,7 +56,7 @@ const Row = ({ k, v }: { k: string; v: string }) => (
 );
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 18, borderWidth: 1, borderColor: colors.okBg },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 18, borderWidth: 1, borderColor: '#EEF0F5', shadowColor: '#5B6280', shadowOpacity: 0.07, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 2 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   check: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.ok, alignItems: 'center', justifyContent: 'center' },
   checkMark: { color: colors.onPrimary, fontFamily: font.bold, fontSize: 15 },

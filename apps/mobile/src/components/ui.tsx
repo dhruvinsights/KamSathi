@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Eye, EyeOff, type LucideIcon } from 'lucide-react-native';
-import { colors, gradients, radius, shadows, space, type, font } from '../theme';
+import { colors, gloss, glow, gradients, radius, shadows, space, type, font } from '../theme';
 
 /** Soft blue wash at the top of every screen, like the Gemini app. */
 /** `underStatusBar`: the screen's background (video, orb) runs edge to edge; only the content is inset. */
@@ -20,10 +20,31 @@ export function ScreenBg({ children, style, underStatusBar }: { children: ReactN
   );
 }
 
+type Tone = keyof typeof gloss;
+
+/**
+ * Glossy 3D fill: vertical gradient, thin light rim, soft highlight across the top half, and a glow of
+ * its own colour underneath. Used by primary buttons, the mic and send.
+ */
+export function Gloss({ tone = 'indigo', radius: r, style, children }: { tone?: Tone; radius: number; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+  const g = gloss[tone];
+  const glassy = tone === 'glass';
+  return (
+    <View style={[glassy ? shadows.glass : glow(g.glow), { borderRadius: r, backgroundColor: g.fill[1] }, style]}>
+      <LinearGradient colors={g.fill} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }}
+        style={[styles.glossFill, { borderRadius: r, borderColor: glassy ? '#FFFFFF' : 'rgba(255,255,255,0.45)' }]}>
+        <LinearGradient pointerEvents="none" colors={glassy ? ['rgba(255,255,255,0.9)', 'rgba(255,255,255,0)'] : ['rgba(255,255,255,0.32)', 'rgba(255,255,255,0)']}
+          style={[styles.glossShine, { borderTopLeftRadius: r, borderTopRightRadius: r }]} />
+        {children}
+      </LinearGradient>
+    </View>
+  );
+}
+
 type ButtonProps = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'sos';
   disabled?: boolean;
   busy?: boolean;
   icon?: LucideIcon;
@@ -32,42 +53,48 @@ type ButtonProps = {
 
 export function Button({ label, onPress, variant = 'primary', disabled, busy, icon: Icon, style }: ButtonProps) {
   const off = disabled || busy;
-  const fg = variant === 'primary' ? colors.onPrimary : colors.primary;
+  const solid = variant === 'primary' || variant === 'sos';
+  const fg = solid ? colors.onPrimary : colors.text;
+  const content = busy ? <ActivityIndicator color={fg} /> : (
+    <View style={styles.btnInner}>
+      {Icon && <Icon size={20} color={fg} strokeWidth={1.9} />}
+      <Text style={[styles.btnText, { color: fg }]}>{label}</Text>
+    </View>
+  );
   return (
-    <Pressable onPress={onPress} disabled={off} accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }}
-      style={({ pressed }) => [
-        styles.btn,
-        variant === 'primary' && [styles.btnPrimary, shadows.button],
-        variant === 'secondary' && styles.btnSecondary,
-        pressed && { transform: [{ scale: 0.98 }], opacity: 0.92 },
-        off && { opacity: 0.5 },
-        style,
-      ]}>
-      {busy ? <ActivityIndicator color={fg} /> : (
-        <View style={styles.btnInner}>
-          {Icon && <Icon size={20} color={fg} strokeWidth={2} />}
-          <Text style={[styles.btnText, { color: fg }]}>{label}</Text>
-        </View>
-      )}
+    <Pressable onPress={onPress} disabled={off} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!off, busy: !!busy }}
+      style={({ pressed }) => [pressed && { transform: [{ scale: 0.98 }] }, off && { opacity: 0.5 }, style]}>
+      {variant === 'ghost'
+        ? <View style={[styles.btnFill, { height: 48 }]}>{content}</View>
+        : <Gloss tone={variant === 'sos' ? 'orange' : variant === 'secondary' ? 'glass' : 'indigo'} radius={radius.pill}><View style={styles.btnFill}>{content}</View></Gloss>}
     </Pressable>
   );
 }
 
+/** Round control: white glass by default, glossy indigo for the main action. */
 export function IconButton({ icon: Icon, onPress, label, size = 48, tone = 'plain', disabled }: {
   icon: LucideIcon; onPress: () => void; label: string; size?: number; tone?: 'plain' | 'primary' | 'danger'; disabled?: boolean;
 }) {
-  const bg = tone === 'primary' ? colors.primary : 'rgba(255,255,255,0.82)';
   const fg = tone === 'primary' ? colors.onPrimary : tone === 'danger' ? colors.danger : colors.text;
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} hitSlop={8}
-      style={({ pressed }) => [
-        styles.iconBtn, shadows.card,
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: bg },
-        pressed && { transform: [{ scale: 0.94 }] },
-        disabled && { opacity: 0.4 },
-      ]}>
-      <Icon size={size * 0.42} color={fg} strokeWidth={1.9} />
+      style={({ pressed }) => [pressed && { transform: [{ scale: 0.94 }] }, disabled && { opacity: 0.4 }]}>
+      <Gloss tone={tone === 'primary' ? 'indigo' : 'glass'} radius={size / 2}>
+        <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon size={size * 0.4} color={fg} strokeWidth={1.7} />
+        </View>
+      </Gloss>
     </Pressable>
+  );
+}
+
+/** Pressed-in surface (the ask box): slightly darker than the canvas with a soft inner shade at the top. */
+export function Sunken({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[styles.sunken, style]}>
+      <LinearGradient pointerEvents="none" colors={['rgba(31,34,48,0.07)', 'rgba(31,34,48,0)']} style={styles.sunkenShade} />
+      {children}
+    </View>
   );
 }
 
@@ -136,26 +163,27 @@ export function Avatar({ name, size = 48 }: { name: string; size?: number }) {
 }
 
 const styles = StyleSheet.create({
-  btn: { height: 56, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(6), overflow: 'visible' },
-  btnPrimary: { backgroundColor: colors.primary, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)' },
-  btnSecondary: { backgroundColor: 'rgba(255,255,255,0.78)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.95)' },
+  glossFill: { borderWidth: 1, overflow: 'hidden' },
+  glossShine: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%' },
+  btnFill: { height: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(6) },
   btnInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   btnText: { ...type.button },
-  iconBtn: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.95)' },
+  sunken: { backgroundColor: colors.surfaceAlt, borderRadius: radius.lg, borderWidth: 1, borderColor: '#E3E6EE', overflow: 'hidden' },
+  sunkenShade: { position: 'absolute', left: 0, right: 0, top: 0, height: 14 },
   fieldLabel: { ...type.label, color: colors.textSoft },
   field: {
     flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingHorizontal: 16,
-    backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: radius.lg, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.95)',
+    backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border,
   },
   fieldFocused: { borderColor: colors.primary, backgroundColor: colors.surface },
   input: { flex: 1, ...type.body, color: colors.text, paddingVertical: 12 },
   fieldError: { ...type.caption, color: colors.danger },
   chip: {
-    paddingHorizontal: 16, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.8)',
-    borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.95)',
+    paddingHorizontal: 16, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: colors.surface,
+    borderWidth: 1, borderColor: '#EEF0F5', ...shadows.card,
   },
   chipOn: { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft },
   chipText: { ...type.label, color: colors.textSoft },
-  card: { backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: radius.lg, padding: 16 },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16 },
   notice: { borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12 },
 });

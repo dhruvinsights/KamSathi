@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, View } from 'react-native';
 import { art } from '../assets';
-import { colors } from '../theme';
 
 export type OrbMood = 'idle' | 'listening' | 'thinking' | 'speaking' | 'muted' | 'error';
 
@@ -32,18 +31,16 @@ export function Orb({ size, mood = 'idle', level = 0 }: Props) {
     lvl.interpolate({ inputRange: [0, 1], outputRange: [0, 0.14], extrapolate: 'clamp' }),
   );
 
+  // The artwork's sphere fills the middle half of the image, so it is drawn at twice `size`:
+  // `size` is the visible sphere's diameter, and the box leaves room for breathing.
+  const box = size * 1.16;
+  const img = size * 2;
   return (
-    <View style={{ width: size * 1.35, height: size * 1.35, alignItems: 'center', justifyContent: 'center' }} pointerEvents="none">
-      {/* No separate glow layer: the orb artwork carries its own soft halo (a filled disc showed a hard edge). */}
-      {/* Size on a plain View; the animated view carries only native-safe transforms. */}
-      <View style={{ width: size, height: size }}>
-        <Animated.Image source={art.orb} style={[StyleSheet.absoluteFill, { width: size, height: size, transform: [{ scale }] },
-          mood === 'muted' && { opacity: 0.55 }]} accessibilityElementsHidden />
-      </View>
+    <View style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }} pointerEvents="none">
+      <Animated.View style={{ position: 'absolute', width: img, height: img, left: (box - img) / 2, top: (box - img) / 2, transform: [{ scale }] }}>
+        <Animated.Image source={art.orb} style={[{ width: img, height: img }, mood === 'muted' && { opacity: 0.55 }]} accessibilityElementsHidden />
+      </Animated.View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  glow: { position: 'absolute', shadowColor: '#8B73D0', shadowOpacity: 0.6, shadowRadius: 40, shadowOffset: { width: 0, height: 0 }, transform: [{ scale: 0.8 }] },
-});

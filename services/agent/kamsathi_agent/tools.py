@@ -71,8 +71,9 @@ async def search_workplace_policy(query: str, tool_context: ToolContext) -> dict
       query: What the worker wants to know. Pass short English keywords even if the worker spoke another language,
         e.g. "canteen lunch timings", "overtime pay rate", "salary pay day".
 
-    Answer ONLY from the returned passages and cite the document id. If found is false, say you
-    could not find an approved policy and offer to ask the supervisor. Never invent policy.
+    Answer ONLY from the returned passages. Never read document ids or brackets aloud; if it helps, name the
+    source naturally ("company FAQ ke hisaab se"). If found is false, say you could not find it in the company's
+    information and offer to ask the supervisor or HR. Never invent policy, timings or numbers.
     """
     try:
         data = await ops_client.call("GET", "/v1/policies/search", params={"q": query}, **_ctx(tool_context))

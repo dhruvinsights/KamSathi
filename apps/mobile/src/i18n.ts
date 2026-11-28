@@ -1,5 +1,6 @@
 import type { Lang } from './types';
 import { DEVANAGARI_FALLBACK, EXTRA, EXTRA_EN, LANGUAGES } from './i18n-langs';
+import { WORK, WORK_EN } from './i18n-work';
 
 export { LANGUAGES };
 
@@ -143,13 +144,13 @@ const hi: Strings = {
   back: 'वापस',
 };
 
-export type AllStrings = Strings & typeof EXTRA_EN;
+export type AllStrings = Strings & typeof EXTRA_EN & typeof WORK_EN;
 
 /** English base, then Hindi for Devanagari readers, then the language's own strings. */
 export const strings = (lang: Lang): AllStrings => ({
-  ...en, ...EXTRA_EN,
-  ...(lang !== 'en' && DEVANAGARI_FALLBACK.includes(lang) ? { ...hi, ...EXTRA.hi } : {}),
-  ...(EXTRA[lang] ?? {}),
+  ...en, ...EXTRA_EN, ...WORK_EN,
+  ...(lang !== 'en' && DEVANAGARI_FALLBACK.includes(lang) ? { ...hi, ...EXTRA.hi, ...WORK.hi } : {}),
+  ...(EXTRA[lang] ?? {}), ...(WORK[lang] ?? {}),
 } as AllStrings);
 
 /** Tool step labels: Hindi for Devanagari readers, English otherwise. */
@@ -172,4 +173,9 @@ export const toolLabel: Record<string, { en: string; hi: string }> = {
   crm_create_record: { en: 'Creating CRM record', hi: 'CRM में रिकॉर्ड बना रहा है' },
   crm_update_record: { en: 'Updating CRM record', hi: 'CRM रिकॉर्ड अपडेट कर रहा है' },
   crm_add_note: { en: 'Saving note to CRM', hi: 'CRM में नोट सेव कर रहा है' },
+  get_my_hr_info: { en: 'Checked your leave and salary', hi: 'आपकी छुट्टी और सैलरी देखी' },
+  apply_leave: { en: 'Applying for leave', hi: 'छुट्टी की अर्ज़ी भेज रहा है' },
+  raise_hr_request: { en: 'Sending HR request', hi: 'HR रिक्वेस्ट भेज रहा है' },
+  file_complaint: { en: 'Filing complaint', hi: 'शिकायत दर्ज कर रहा है' },
+  get_my_requests: { en: 'Checked your requests', hi: 'आपकी रिक्वेस्ट देखीं' },
 };

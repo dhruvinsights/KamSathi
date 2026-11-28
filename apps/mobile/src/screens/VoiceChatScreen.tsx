@@ -1,21 +1,35 @@
-import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { ChevronLeft, Keyboard, Mic, MicOff, Send, Trash2, X } from 'lucide-react-native';
+import { useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ChevronLeft, MessageSquareText, Mic, Send, Trash2, X } from 'lucide-react-native';
 import { Orb, type OrbMood } from '../components/Orb';
 import { VoiceMic, type MicMood } from '../components/VoiceMic';
 import { Conversation } from '../components/Conversation';
 import { EmergencyBanner } from '../components/EmergencyBanner';
-import { IconButton, ScreenBg } from '../components/ui';
+import { ReceiptCard } from '../components/ReceiptCard';
+import { IconButton, ScreenBg, Sunken } from '../components/ui';
 import { strings } from '../i18n';
-import { colors, gradients, radius, shadows, space, type, font } from '../theme';
+import { colors, space, type, font } from '../theme';
 import type { useLiveSession } from '../hooks/useLiveSession';
 
 export type Session = ReturnType<typeof useLiveSession>;
 
+/** Older words fade back, the newest stay strong, like live captions. */
+function Caption({ text }: { text: string }) {
+  const words = text.trim().split(/\s+/);
+  const cut = words.length > 6 ? Math.floor(words.length * 0.4) : 0;
+  const size = text.length > 180 ? 18 : text.length > 110 ? 20 : 23;
+  return (
+    <Text style={[styles.quote, { fontSize: size, lineHeight: size * 1.38 }]} accessibilityLiveRegion="polite">
+      <Text style={{ color: colors.muted }}>“{words.slice(0, cut).join(' ')}{cut ? ' ' : ''}</Text>
+      <Text>{words.slice(cut).join(' ')}”</Text>
+    </Text>
+  );
+}
+
 export function VoiceChatScreen({ session: s, onBack }: { session: Session; onBack: () => void }) {
   const t = strings(s.language);
-  const [typing, setTyping] = useState(false);
+  const { width } = useWindowDimensions();
+  const [chat, setChat] = useState(false);
   const [draft, setDraft] = useState('');
 
   const status =
@@ -27,66 +41,63 @@ export function VoiceChatScreen({ session: s, onBack }: { session: Session; onBa
 
   const mood: OrbMood = s.phase === 'error' ? 'error' : s.muted && s.active ? 'muted'
     : s.phase === 'connecting' || s.phase === 'thinking' ? 'thinking' : s.phase === 'idle' ? 'idle' : s.phase;
-
-
   const micMood: MicMood = s.phase === 'error' ? 'error' : !s.active ? 'idle' : s.muted ? 'muted'
     : s.phase === 'speaking' ? 'speaking' : s.phase === 'listening' ? 'listening' : 'thinking';
 
   const onMic = () => (s.active ? s.setMuted(!s.muted) : s.start());
   const end = async () => { await s.stop(); onBack(); };
-  const send = () => {
-    if (!draft.trim()) return;
-    s.sendText(draft);
-    setDraft('');
-  };
+  const send = () => { if (!draft.trim()) return; s.sendText(draft); setDraft(''); };
   const hasChat = s.messages.length > 0 || s.receipts.length > 0 || s.timeline.length > 0;
   const confirmDelete = () =>
     Alert.alert(t.deleteChat, t.deleteChatConfirm, [
       { text: t.cancel, style: 'cancel' },
-      { text: t.delete, style: 'destructive', onPress: () => { s.clearChat(); setDraft(''); } },
+      { text: t.delete, style: 'destructive', onPress: () => { s.clearChat(); setDraft(''); setChat(false); } },
     ]);
+
+  const lastAgent = [...s.messages].reverse().find((m) => m.role === 'agent' && m.text.trim());
+  const lastUser = [...s.messages].reverse().find((m) => m.role === 'user' && m.text.trim());
+  const receipt = s.receipts[0];
 
   return (
     <ScreenBg>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.header}>
-          <IconButton icon={ChevronLeft} label={t.back} onPress={onBack} size={44} />
+          <IconButton icon={ChevronLeft} label={t.back} onPress={onBack} size={46} />
           <Text style={styles.headerTitle}>{t.voiceChat}</Text>
-          {hasChat ? <IconButton icon={Trash2} label={t.deleteChat} onPress={confirmDelete} size={44} tone="danger" /> : <View style={{ width: 44 }} />}
+          {hasChat ? <IconButton icon={Trash2} label={t.deleteChat} onPress={confirmDelete} size={46} /> : <View style={{ width: 46 }} />}
         </View>
 
         {s.emergency && (
           <EmergencyBanner steps={s.emergency.steps} call={s.emergency.call} title={t.emergency} callLabel={t.callNow} onDismiss={s.dismissEmergency} />
         )}
 
-        {hasChat ? (
+        {chat ? (
           <>
-            <View style={styles.orbSmall}><Orb size={110} mood={mood} level={s.micLevel} /></View>
+            <View style={styles.orbSmall}><Orb size={64} mood={mood} level={s.micLevel} /></View>
             <Conversation messages={s.messages} timeline={s.timeline} receipts={s.receipts} lang={s.language} placeholder={t.greeting} />
+            <Sunken style={styles.typeBar}>
+              <TextInput autoCorrect={false} spellCheck={false} value={draft} onChangeText={setDraft} placeholder={t.typeHere} placeholderTextColor={colors.placeholder}
+                style={styles.typeInput} multiline maxLength={500} autoFocus returnKeyType="send" submitBehavior="submit" onSubmitEditing={send}
+                accessibilityLabel={t.typeHere} />
+              <IconButton icon={Send} label={t.send} onPress={send} size={42} tone="primary" disabled={!draft.trim()} />
+            </Sunken>
           </>
         ) : (
-          <View style={styles.hero}>
-            <Orb size={230} mood={mood} level={s.micLevel} />
-            <Text style={styles.quote}>“{t.greeting}”</Text>
-          </View>
+          <ScrollView contentContainerStyle={styles.hero} showsVerticalScrollIndicator={false}>
+            <Orb size={Math.min(250, width * 0.6)} mood={mood} level={s.micLevel} />
+            {!!lastUser && <Text style={styles.you} numberOfLines={2}>{lastUser.text.trim()}</Text>}
+            <Caption text={lastAgent?.text ?? t.greeting} />
+            {!!receipt && <View style={styles.receipt}><ReceiptCard receipt={receipt} lang={s.language} compact /></View>}
+          </ScrollView>
         )}
 
         <Text style={[styles.status, (s.phase === 'error' || s.error === 'mic') && { color: colors.danger }]} accessibilityLiveRegion="polite">
           {status}
         </Text>
 
-        {typing && (
-          <View style={styles.typeBar}>
-            <TextInput autoCorrect={false} spellCheck={false} value={draft} onChangeText={setDraft} placeholder={t.typeHere} placeholderTextColor={colors.placeholder}
-              style={styles.typeInput} multiline maxLength={500} autoFocus returnKeyType="send" submitBehavior="submit" onSubmitEditing={send}
-              accessibilityLabel={t.typeHere} />
-            <IconButton icon={Send} label={t.send} onPress={send} size={44} tone="primary" disabled={!draft.trim()} />
-          </View>
-        )}
-
         <View style={styles.controls}>
-          <IconButton icon={Keyboard} label={t.typeMode} onPress={() => setTyping((v) => !v)} size={56} />
-          <VoiceMic mood={micMood} level={s.micLevel} size={88} onPress={onMic}
+          <IconButton icon={chat ? Mic : MessageSquareText} label={chat ? t.voiceChat : t.typeMode} onPress={() => setChat((v) => !v)} size={56} />
+          <VoiceMic mood={micMood} level={s.micLevel} size={84} onPress={onMic}
             label={s.active ? (s.muted ? t.unmute : t.mute) : t.tapToTalk} />
           <IconButton icon={X} label={t.endSession} onPress={end} size={56} />
         </View>
@@ -97,19 +108,14 @@ export function VoiceChatScreen({ session: s, onBack }: { session: Session; onBa
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space(5), paddingTop: space(2) },
-  headerTitle: { ...type.heading, color: colors.text, fontFamily: font.medium },
-  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(8) },
-  orbSmall: { alignItems: 'center', marginTop: -space(2), marginBottom: -space(4) },
-  quote: { ...type.heading, fontSize: 21, lineHeight: 30, color: colors.text, textAlign: 'center', marginTop: space(6) },
-  status: { ...type.label, color: colors.primary, textAlign: 'center', paddingHorizontal: space(6), marginVertical: space(3) },
-  typeBar: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: space(5), paddingBottom: space(3) },
-  typeInput: {
-    flex: 1, minHeight: 48, maxHeight: 120, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1,
-    borderColor: colors.border, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 13, ...type.body, color: colors.text,
-  },
-  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', paddingBottom: space(4), paddingTop: space(2) },
-  micWrap: { width: 120, height: 120, alignItems: 'center', justifyContent: 'center' },
-  halo: { position: 'absolute', width: 104, height: 104, borderRadius: 52, backgroundColor: colors.g1 },
-  micRing: { width: 112, height: 112, borderRadius: 56, backgroundColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
-  mic: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { ...type.heading, fontSize: 18, color: colors.text, fontFamily: font.medium },
+  hero: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(7), paddingVertical: space(4) },
+  orbSmall: { alignItems: 'center', marginTop: space(1) },
+  you: { ...type.label, color: colors.muted, textAlign: 'center', marginTop: space(5), fontFamily: font.regular },
+  quote: { fontFamily: font.medium, color: colors.text, textAlign: 'center', marginTop: space(3) },
+  receipt: { alignSelf: 'stretch', marginTop: space(5) },
+  status: { ...type.label, color: colors.primary, textAlign: 'center', paddingHorizontal: space(6), marginVertical: space(2) },
+  typeBar: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginHorizontal: space(4), marginBottom: space(1), padding: space(2), paddingLeft: space(4) },
+  typeInput: { flex: 1, minHeight: 42, maxHeight: 120, ...type.body, color: colors.text, paddingTop: 10, paddingBottom: 10 },
+  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', paddingBottom: space(3) },
 });

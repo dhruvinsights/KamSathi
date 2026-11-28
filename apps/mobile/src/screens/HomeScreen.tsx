@@ -1,72 +1,68 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Globe, Mic, Send } from 'lucide-react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Menu, Mic, Plus, Send, Siren } from 'lucide-react-native';
 import { GeminiBadge } from '../components/GeminiBadge';
-import { languageLabel, strings } from '../i18n';
-import { Avatar, IconButton, ScreenBg } from '../components/ui';
-import { VoiceMic } from '../components/VoiceMic';
+import { Orb } from '../components/Orb';
+import { strings } from '../i18n';
+import { Gloss, IconButton, ScreenBg, Sunken } from '../components/ui';
 import { colors, radius, shadows, space, statusColor, type, font } from '../theme';
 import type { Session } from './VoiceChatScreen';
 import type { Ticket, Worker } from '../types';
 
 type Props = {
   worker: Worker;
-  machine?: string;
-  shift?: string;
   recent: Ticket[];
   session: Session;
   onVoice: () => void;
   onRequests: () => void;
-  onProfile: () => void;
-  onLanguage: () => void;
+  onMenu: () => void;
+  onSos: () => void;
 };
 
-/** Voice-first home: one big mic, a few things to try saying, and a box to type if needed. */
-export function HomeScreen({ worker, machine, shift, recent, session: s, onVoice, onRequests, onProfile, onLanguage }: Props) {
+/** Voice-first home: greet, one orb to tap and talk, a few things to try, and a box to type. */
+export function HomeScreen({ worker, recent, session: s, onVoice, onRequests, onMenu, onSos }: Props) {
   const t = strings(s.language);
+  const { width } = useWindowDimensions();
   const [draft, setDraft] = useState('');
   const supervisor = worker.role !== 'operator';
-  const examples = supervisor ? [t.exSup1, t.exSup2, t.exSup3] : [t.ex1, t.ex2, t.ex3];
+  const examples = supervisor ? [t.exSup1, t.exSup2, t.exSup3] : [t.ex1h, t.ex2h, t.ex3h];
 
   const ask = (text: string) => { s.startWith(text); onVoice(); };
   const send = () => { if (!draft.trim()) return; ask(draft.trim()); setDraft(''); };
   const talk = () => { if (!s.active) s.start(); onVoice(); };
+  const orb = Math.min(190, width * 0.46);
 
   return (
     <ScreenBg>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <View style={styles.header}>
-            <Pressable onPress={onProfile} accessibilityRole="button" accessibilityLabel={t.profile}>
-              <Avatar name={worker.name} size={52} />
-            </Pressable>
-            <View style={styles.headerRight}>
-              <Pressable onPress={onLanguage} accessibilityRole="button" accessibilityLabel={t.language}
-                style={({ pressed }) => [styles.pill, shadows.card, pressed && { opacity: 0.85 }]}>
-                <Globe size={16} color={colors.primary} strokeWidth={2} />
-                <Text style={styles.pillText}>{languageLabel[s.language]}</Text>
-              </Pressable>
-              <GeminiBadge />
-            </View>
-          </View>
+        <View style={styles.header}>
+          <IconButton icon={Menu} label={t.menu} onPress={onMenu} size={46} />
+          <Pressable onPress={onSos} accessibilityRole="button" accessibilityLabel={t.sosTitle} hitSlop={8}
+            style={({ pressed }) => pressed && { transform: [{ scale: 0.96 }] }}>
+            <Gloss tone="orange" radius={radius.pill}>
+              <View style={styles.sos}><Siren size={17} color={colors.onPrimary} strokeWidth={2} /><Text style={styles.sosText}>{t.sos}</Text></View>
+            </Gloss>
+          </Pressable>
+        </View>
 
+        <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <Text style={styles.hello}>{t.hello} {worker.name.split(' ')[0]} 👋</Text>
           <Text style={styles.title}>{t.homeTitle}</Text>
-          {!!machine && <Text style={styles.meta}>● {machine}{shift ? ` · ${shift}` : ''}</Text>}
 
-          <View style={styles.micArea}>
-            <VoiceMic mood={s.active ? (s.phase === 'speaking' ? 'speaking' : 'listening') : 'idle'} level={s.micLevel} size={108}
-              label={t.tapAndSpeak} onPress={talk} />
-            <Text style={styles.micLabel}>{t.tapAndSpeak}</Text>
-          </View>
+          <Pressable onPress={talk} accessibilityRole="button" accessibilityLabel={t.tapAndSpeak} style={styles.hero}>
+            <Orb size={orb} mood={s.active ? (s.phase === 'speaking' ? 'speaking' : 'listening') : 'idle'} level={s.micLevel} />
+            <View style={styles.heroLabel}>
+              <Text style={styles.tap}>{t.tapAndSpeak}</Text>
+              <GeminiBadge />
+            </View>
+          </Pressable>
 
           <Text style={styles.section}>{t.trySaying}</Text>
-          <View style={styles.examples}>
+          <View style={styles.chips}>
             {examples.map((e) => (
               <Pressable key={e} onPress={() => ask(e)} accessibilityRole="button"
-                style={({ pressed }) => [styles.example, shadows.card, pressed && { transform: [{ scale: 0.98 }] }]}>
-                <Mic size={16} color={colors.primary} strokeWidth={2} />
-                <Text style={styles.exampleText} numberOfLines={2}>“{e}”</Text>
+                style={({ pressed }) => [styles.chip, pressed && { transform: [{ scale: 0.97 }] }]}>
+                <Text style={styles.chipText} numberOfLines={1}>{e}</Text>
               </Pressable>
             ))}
           </View>
@@ -77,11 +73,11 @@ export function HomeScreen({ worker, machine, shift, recent, session: s, onVoice
                 <Text style={styles.section}>{t.recent}</Text>
                 <Pressable onPress={onRequests} hitSlop={12} accessibilityRole="button"><Text style={styles.seeAll}>{t.seeAll}</Text></Pressable>
               </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space(2) }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recentRow}>
                 {recent.slice(0, 6).map((r) => (
-                  <Pressable key={r.id} onPress={onRequests} style={[styles.chip, shadows.card]}>
+                  <Pressable key={r.id} onPress={onRequests} style={styles.chip}>
                     <View style={[styles.dot, { backgroundColor: statusColor[r.status] ?? colors.muted }]} />
-                    <Text style={styles.chipText}>{r.id} · {r.machine_id}</Text>
+                    <Text style={styles.chipText}>{r.id} · {r.machine_name ?? r.machine_id}</Text>
                   </Pressable>
                 ))}
               </ScrollView>
@@ -89,39 +85,42 @@ export function HomeScreen({ worker, machine, shift, recent, session: s, onVoice
           )}
         </ScrollView>
 
-        <View style={[styles.ask, shadows.raised]}>
+        <Sunken style={styles.ask}>
           <TextInput autoCorrect={false} spellCheck={false} value={draft} onChangeText={setDraft} placeholder={t.askAnything}
-            placeholderTextColor={colors.placeholder} style={styles.askInput} returnKeyType="send" onSubmitEditing={send} accessibilityLabel={t.askAnything} />
-          <IconButton icon={Mic} label={t.tapToTalk} onPress={talk} size={40} />
-          <IconButton icon={Send} label={t.send} onPress={send} size={42} tone="primary" disabled={!draft.trim()} />
-        </View>
+            placeholderTextColor={colors.placeholder} style={styles.askInput} returnKeyType="send" onSubmitEditing={send}
+            accessibilityLabel={t.askAnything} multiline maxLength={500} submitBehavior="submit" />
+          <View style={styles.askRow}>
+            <IconButton icon={Plus} label={t.menu} onPress={onMenu} size={40} />
+            <View style={{ flex: 1 }} />
+            <IconButton icon={Mic} label={t.tapToTalk} onPress={talk} size={40} />
+            <IconButton icon={Send} label={t.send} onPress={send} size={44} tone="primary" disabled={!draft.trim()} />
+          </View>
+        </Sunken>
       </KeyboardAvoidingView>
     </ScreenBg>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: space(5), paddingTop: space(2), paddingBottom: space(4) },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, paddingHorizontal: 12, height: 40, borderRadius: radius.pill },
-  gemini: { backgroundColor: '#EEE9F8' },
-  pillText: { ...type.label, color: colors.primary, fontFamily: font.semibold },
-  hello: { ...type.title, color: colors.text, marginTop: space(6) },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space(5), paddingTop: space(2) },
+  sos: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 16 },
+  sosText: { ...type.label, color: colors.onPrimary, fontFamily: font.semibold, letterSpacing: 0.4 },
+  wrap: { paddingHorizontal: space(5), paddingTop: space(5), paddingBottom: space(4) },
+  hello: { ...type.title, color: colors.text, fontFamily: font.regular },
   title: { ...type.title, color: colors.textSoft, fontFamily: font.regular },
-  meta: { ...type.caption, color: colors.ok, marginTop: space(2) },
-  micArea: { alignItems: 'center', marginTop: space(4) },
-  micLabel: { ...type.bodyStrong, color: colors.text, marginTop: -space(4) },
+  hero: { alignItems: 'center', marginTop: space(4) },
+  heroLabel: { alignItems: 'center', gap: space(2), marginTop: space(2) },
+  tap: { ...type.bodyStrong, fontFamily: font.medium, color: colors.text },
   section: { ...type.heading, fontSize: 17, color: colors.text, marginTop: space(6), marginBottom: space(3) },
   sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   seeAll: { ...type.label, color: colors.textSoft },
-  examples: { gap: space(2) },
-  example: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: colors.surface, borderRadius: radius.md, paddingVertical: 14, paddingHorizontal: 16 },
-  exampleText: { ...type.body, color: colors.text, flex: 1 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: 14, height: 40 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
+  recentRow: { gap: space(2), paddingVertical: 4, paddingHorizontal: 2 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: 16, height: 42,
+    borderWidth: 1, borderColor: '#EEF0F5', ...shadows.card },
+  chipText: { ...type.label, color: colors.text, fontFamily: font.regular },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  chipText: { ...type.label, color: colors.text },
-  ask: { flexDirection: 'row', alignItems: 'center', gap: space(2), marginHorizontal: space(4), marginBottom: space(3), backgroundColor: colors.surfaceAlt,
-    borderRadius: radius.lg, paddingLeft: space(4), paddingRight: space(2), paddingVertical: space(2) },
-  askInput: { flex: 1, ...type.body, color: colors.text, minHeight: 44 },
+  ask: { marginHorizontal: space(4), marginBottom: space(3), paddingTop: space(3), paddingHorizontal: space(3), paddingBottom: space(3), gap: space(2) },
+  askInput: { ...type.body, color: colors.text, minHeight: 36, maxHeight: 110, paddingHorizontal: space(1), paddingVertical: 4 },
+  askRow: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
 });
