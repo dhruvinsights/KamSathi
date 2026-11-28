@@ -5,6 +5,10 @@
  */
 export const WORK_EN = {
   menu: 'Menu',
+  next: 'Next',
+  startUsing: 'Start using KamSathi',
+  listenAgain: 'Listen again',
+  noVoice: 'This phone has no voice for this language yet. Read along, or add it in the phone settings under text-to-speech.',
   chooseAvatar: 'Choose your avatar',
   otherLanguages: 'More languages',
   indianLanguages: 'Indian languages',
@@ -81,7 +85,7 @@ export type WorkStrings = typeof WORK_EN;
 
 export const WORK: Partial<Record<string, Partial<WorkStrings>>> = {
   hi: {
-    menu: 'मेन्यू', chooseAvatar: 'अपना अवतार चुनें', otherLanguages: 'दूसरी भाषाएं', indianLanguages: 'भारतीय भाषाएं', machineTickets: 'मशीन के टिकट', home: 'होम', hrLeave: 'छुट्टी और सैलरी', complaints: 'शिकायतें', companyInfo: 'कंपनी की जानकारी',
+    menu: 'मेन्यू', next: 'आगे', startUsing: 'KamSathi शुरू करें', listenAgain: 'फिर से सुनें', noVoice: 'इस फ़ोन में इस भाषा की आवाज़ नहीं है। पढ़ते रहिए, या फ़ोन की सेटिंग में टेक्स्ट-टू-स्पीच में जोड़ें।', chooseAvatar: 'अपना अवतार चुनें', otherLanguages: 'दूसरी भाषाएं', indianLanguages: 'भारतीय भाषाएं', machineTickets: 'मशीन के टिकट', home: 'होम', hrLeave: 'छुट्टी और सैलरी', complaints: 'शिकायतें', companyInfo: 'कंपनी की जानकारी',
     safetySos: 'सेफ्टी और SOS', appTour: 'ऐप टूर',
     homeAsk: 'बोलिए या लिखिए। KamSathi मशीन की खराबी, छुट्टी, शिकायत या कोई भी सवाल संभाल लेगा।',
     sosTitle: 'इमरजेंसी मदद', sosSub: 'आग, धुआं, चोट, गैस लीक या करंट: पहले सुरक्षित जगह जाएं।',
@@ -106,6 +110,7 @@ export const WORK: Partial<Record<string, Partial<WorkStrings>>> = {
     ex1h: 'लाइन 2 फिर बंद हो गई', ex2h: 'मेरी कितनी छुट्टी बाकी है?', ex3h: 'नाइट शिफ्ट की बस कब है?',
   },
   hinglish: {
+    next: 'Aage', startUsing: 'KamSathi shuru karein', listenAgain: 'Phir se suniye',
     hrLeave: 'Chhutti aur salary', complaints: 'Shikayat', companyInfo: 'Company ki jaankari',
     homeAsk: 'Boliye ya likhiye. KamSathi machine fault, chhutti, shikayat ya koi bhi sawal sambhal lega.',
     askLeave: 'Mujhe chhutti apply karni hai.', askHr: 'Mujhe HR se ek kaam hai.', askSalary: 'Meri pichhli salary slip samjhao.',

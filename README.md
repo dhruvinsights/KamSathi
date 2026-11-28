@@ -84,7 +84,7 @@ back, **does the real work in the company's systems**, and answers with a receip
 
 <table>
 <tr>
-<td align="center" width="25%"><img src="docs/media/app/01-language.png" width="200" /><br/><b>1. Pick a language</b><br/><sub>29 languages, Indian languages first. KamSathi then gives a one-minute voice tour in that language.</sub></td>
+<td align="center" width="25%"><img src="docs/media/app/01-language.png" width="200" /><br/><b>1. Pick a language</b><br/><sub>29 languages, Indian languages first. A five-step tour then plays in that language, spoken by the phone's own voice: instant, free and offline.</sub></td>
 <td align="center" width="25%"><img src="docs/media/android/welcome.png" width="200" /><br/><b>2. Welcome</b><br/><sub>One clear action. The background animation plays only on the outer screens.</sub></td>
 <td align="center" width="25%"><img src="docs/media/android/login.png" width="200" /><br/><b>3. Sign in</b><br/><sub>Firebase email sign-in; new workers sign up and a supervisor approves them.</sub></td>
 <td align="center" width="25%"><img src="docs/media/app/04-home.png" width="200" /><br/><b>4. Home</b><br/><sub>Greeting, one orb to tap and talk, things to try saying, and a box to type.</sub></td>
@@ -172,7 +172,7 @@ ServiceNow, Google Workspace, and HRMS or CMMS adapters next).
 **Worker app (iOS and Android)**
 - One-tap live voice with barge-in, live captions and receipts; type instead of speaking at any time
 - 29 languages: Hindi, English, Hinglish, Marathi, Tamil, Telugu, Gujarati, Bengali, Kannada, Malayalam, Punjabi, Odia, Urdu, Arabic, Chinese, Dutch, French, German, Indonesian, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Thai, Turkish, Vietnamese
-- First-run voice tour in the chosen language; replay any time from the menu
+- First-run tour in the chosen language, read aloud by the phone's built-in voice (no AI call, works offline); replay any time from the menu
 - Machine tickets with full history; leave and salary; complaints (anonymous option); company info; SOS
 - Glossy 3D controls, team-made 3D artwork and avatars, DM Sans, calm brand animation on the outer screens
 

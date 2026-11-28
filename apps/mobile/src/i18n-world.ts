@@ -6,6 +6,7 @@ type Table = Record<string, string>;
 
 const work: Record<string, Table> = {
   mr: {
+    next: 'पुढे', startUsing: 'KamSathi सुरू करा', listenAgain: 'पुन्हा ऐका',
     menu: 'मेनू', machineTickets: 'मशीन तिकिटे', home: 'होम', hrLeave: 'रजा आणि पगार', complaints: 'तक्रारी', companyInfo: 'कंपनीची माहिती',
     safetySos: 'सुरक्षा आणि SOS', appTour: 'ॲप टूर', homeAsk: 'बोला किंवा लिहा. KamSathi मशीनची अडचण, रजा, तक्रार किंवा कोणताही प्रश्न हाताळेल.',
     sosTitle: 'आपत्कालीन मदत', sosSub: 'आग, धूर, जखम, गॅस गळती किंवा विजेचा धक्का: आधी सुरक्षित ठिकाणी जा.',
@@ -23,6 +24,7 @@ const work: Record<string, Table> = {
     back: 'मागे', chooseAvatar: 'तुमचा अवतार निवडा',
   },
   ta: {
+    next: 'அடுத்து', startUsing: 'KamSathi-ஐத் தொடங்கு', listenAgain: 'மீண்டும் கேள்',
     menu: 'மெனு', machineTickets: 'இயந்திர டிக்கெட்டுகள்', home: 'முகப்பு', hrLeave: 'விடுப்பு மற்றும் சம்பளம்', complaints: 'புகார்கள்', companyInfo: 'நிறுவனத் தகவல்',
     safetySos: 'பாதுகாப்பு மற்றும் SOS', appTour: 'ஆப் சுற்றுலா', homeAsk: 'பேசுங்கள் அல்லது எழுதுங்கள். இயந்திரக் கோளாறு, விடுப்பு, புகார் அல்லது எந்தக் கேள்வியையும் KamSathi கவனிக்கும்.',
     sosTitle: 'அவசர உதவி', sosSub: 'தீ, புகை, காயம், எரிவாயு கசிவு அல்லது மின்சார அதிர்ச்சி: முதலில் பாதுகாப்பான இடத்திற்குச் செல்லுங்கள்.',
@@ -40,6 +42,7 @@ const work: Record<string, Table> = {
     back: 'பின்', chooseAvatar: 'உங்கள் அவதாரத்தைத் தேர்ந்தெடுக்கவும்',
   },
   te: {
+    next: 'తర్వాత', startUsing: 'KamSathi ప్రారంభించండి', listenAgain: 'మళ్ళీ వినండి',
     menu: 'మెనూ', machineTickets: 'మెషిన్ టికెట్లు', home: 'హోమ్', hrLeave: 'సెలవు మరియు జీతం', complaints: 'ఫిర్యాదులు', companyInfo: 'కంపెనీ సమాచారం',
     safetySos: 'భద్రత మరియు SOS', appTour: 'యాప్ టూర్', homeAsk: 'మాట్లాడండి లేదా రాయండి. మెషిన్ సమస్య, సెలవు, ఫిర్యాదు లేదా ఏ ప్రశ్ననైనా KamSathi చూసుకుంటుంది.',
     sosTitle: 'అత్యవసర సహాయం', sosSub: 'మంటలు, పొగ, గాయం, గ్యాస్ లీక్ లేదా కరెంట్ షాక్: ముందు సురక్షిత ప్రదేశానికి వెళ్ళండి.',
