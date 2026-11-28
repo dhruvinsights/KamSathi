@@ -46,6 +46,9 @@ for p in python3.12 python3.13 /opt/homebrew/bin/python3.12 /usr/local/bin/pytho
 done
 if [ -z "$PY" ]; then brew install python@3.12; PY=$(brew --prefix python@3.12)/bin/python3.12; fi
 ok "Python $("$PY" --version | cut -d' ' -f2)"
+# Watchman lets the app bundler see code changes instantly (without it, the app can show stale screens).
+command -v watchman >/dev/null || brew install watchman
+ok "Watchman $(watchman --version 2>/dev/null)"
 
 if xcode-select -p >/dev/null 2>&1 && xcodebuild -version >/dev/null 2>&1; then
   ok "$(xcodebuild -version | head -1)"
