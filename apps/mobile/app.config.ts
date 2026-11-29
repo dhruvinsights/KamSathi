@@ -17,6 +17,7 @@ const plugins: ExpoConfig['plugins'] = [
     ['expo-build-properties', { android: { usesCleartextTraffic: !IS_PROD }, ios: { deploymentTarget: '16.4' } }],
   ];
 if (GOOGLE_IOS_URL_SCHEME) plugins.push(['react-native-nitro-google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }]);
+plugins.push('./plugins/with-google-modular-headers');
 
 const config: ExpoConfig = {
   name: 'KamSathi AI',
