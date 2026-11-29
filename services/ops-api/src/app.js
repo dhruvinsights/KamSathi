@@ -190,6 +190,17 @@ export function createApp({ store, config }) {
 
   // Self-signup: creates a pending operator that a supervisor at the same site must approve.
   app.get('/v1/auth/signup-options', h(() => domain.signupOptions()));
+  // A Google-authenticated user can create a new company workspace and becomes its first supervisor.
+  app.post('/v1/auth/supervisor-onboarding', async (req, res, next) => {
+    try {
+      const bearer = bearerOf(req) ?? '';
+      if (!looksLikeJwt(bearer)) throw new DomainError(401, 'unauthorized', 'Sign in with Google first');
+      const identity = await verifyFirebase(bearer);
+      if (!identity.email_verified) throw new DomainError(403, 'email_not_verified', 'Verify your Google email before creating a company workspace');
+      if (await workerForIdentity(identity)) throw new DomainError(409, 'already_registered', 'This Google account already has a KamSathi profile');
+      res.status(201).json({ worker: await domain.createSupervisorCompany(identity, req.body ?? {}) });
+    } catch (e) { next(e); }
+  });
   app.post('/v1/auth/signup', async (req, res, next) => {
     try {
       const bearer = bearerOf(req);

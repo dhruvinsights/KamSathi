@@ -41,30 +41,59 @@ export function App() {
     call<{ worker: Me }>(user.token, '/v1/auth/session').then((r) => {
       if (r.worker.role === 'operator') { setErr('This portal is for supervisors and technicians.'); signOut(auth); return; }
       setMe(r.worker); setErr(null);
-    }).catch((e) => { setErr((e as Error).message); signOut(auth); });
+    }).catch((e) => { setErr((e as Error).message); });
   }, [user?.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const logout = useCallback(() => { forgetGoogle(); signOut(auth).catch(() => {}); }, []);
   if (user === undefined || (user && !me && !err)) return <div className="center muted">Loading…</div>;
-  if (!user || !me) return <Login initialError={err} />;
+  if (!user || !me) return <Login initialError={err} currentUser={user?.u ?? null} token={user?.token ?? null} onSupervisorCreated={setMe} />;
   return <Portal token={user.token} me={me} onLogout={logout} />;
 }
 
-function Login({ initialError }: { initialError: string | null }) {
+function Login({ initialError, currentUser, token, onSupervisorCreated }: {
+  initialError: string | null; currentUser: User | null; token: string | null; onSupervisorCreated: (worker: Me) => void;
+}) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [companyName, setCompanyName] = useState('');
+  const [siteName, setSiteName] = useState('');
+  const [city, setCity] = useState('');
   const [err, setErr] = useState<string | null>(initialError);
   const [busy, setBusy] = useState(false);
+  const createCompany = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true); setErr(null);
+    try {
+      const result = await call<{ worker: Me }>(token, '/v1/auth/supervisor-onboarding', {
+        method: 'POST', body: JSON.stringify({ company_name: companyName, site_name: siteName, city }),
+      });
+      onSupervisorCreated(result.worker);
+    } catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); }
+  };
   useEffect(() => setErr(initialError), [initialError]);
   const go = async (fn: () => Promise<unknown>) => {
     setBusy(true); setErr(null);
     try { await fn(); } catch (e) {
       const code = (e as { code?: string }).code ?? '';
       setErr(code === 'auth/invalid-credential' ? 'Wrong email or password'
-        : code === 'auth/operation-not-allowed' ? 'Google sign-in is not enabled yet. Use email and password.'
+        : code === 'auth/operation-not-allowed' ? 'This sign-in method is not enabled in Firebase Authentication.'
+        : code === 'auth/unauthorized-domain' ? 'Open the portal at http://localhost:5173 or add this host to Firebase Authentication authorized domains.'
         : code === 'auth/popup-closed-by-user' ? null : (e as Error).message);
     } finally { setBusy(false); }
   };
+  if (currentUser && token) return (
+    <div className="login-page"><form className="login" onSubmit={createCompany}>
+      <Brand /><h1>Set up your company</h1>
+      <p className="muted">Signed in as {currentUser.email}. Create a company workspace and this Google account becomes its first supervisor.</p>
+      <label>Company name<input className="input" value={companyName} onChange={(e) => setCompanyName(e.target.value)} required minLength={2} maxLength={80} placeholder="e.g. Acme Manufacturing" /></label>
+      <label>Plant name<input className="input" value={siteName} onChange={(e) => setSiteName(e.target.value)} required minLength={2} maxLength={80} placeholder="e.g. Pune Plant" /></label>
+      <label>City<input className="input" value={city} onChange={(e) => setCity(e.target.value)} required minLength={2} maxLength={80} placeholder="e.g. Pune" /></label>
+      <button type="submit" className="btn wide" disabled={busy}>{busy ? 'Creating workspace…' : 'Create supervisor workspace'}</button>
+      {err && <p className="error">{err}</p>}
+      <button type="button" className="btn ghost wide" onClick={() => signOut(auth)}>Sign out</button>
+    </form></div>
+  );
   return (
     <div className="login-page">
       <form className="login" onSubmit={(e) => { e.preventDefault(); go(() => signInWithEmailAndPassword(auth, email.trim(), password)); }}>
@@ -77,7 +106,7 @@ function Login({ initialError }: { initialError: string | null }) {
         <label>Password<input className="input" value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete="current-password" /></label>
         <button type="submit" className="btn wide" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         {err && <p className="error">{err}</p>}
-        <p className="muted small">Google sign-in works after you link Google under Integrations.</p>
+        <p className="muted small">New company? Continue with Google, then create your company workspace.</p>
       </form>
     </div>
   );

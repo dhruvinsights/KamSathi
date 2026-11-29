@@ -1,4 +1,5 @@
 import { config } from './config.js';
+import { randomUUID } from 'node:crypto';
 
 export class DomainError extends Error {
   constructor(status, code, message, details) {
@@ -433,12 +434,46 @@ export function createDomain(store, events) {
   const LANGS = SUPPORTED_LANGS;
 
   async function signupOptions() {
-    const [sites, shifts, workers] = await Promise.all([store.query('sites'), store.query('shifts'), store.query('workers', [['status', '==', 'active']])]);
+    const [sites, shifts, workers, companies] = await Promise.all([store.query('sites'), store.query('shifts'), store.query('workers', [['status', '==', 'active']]), store.query('companies')]);
+    const companyById = new Map(companies.map((c) => [c.id, c.name]));
     return {
-      sites: sites.sort((a, b) => (a.id < b.id ? -1 : 1)).map(({ id, name, city }) => ({ id, name, city })),
+      sites: sites.sort((a, b) => (a.id < b.id ? -1 : 1)).map(({ id, name, city, company_id }) => ({
+        id, name, city, company_name: companyById.get(company_id) ?? 'Company',
+        supervisors: workers.filter((w) => w.role === 'supervisor' && w.site_id === id)
+          .map(({ id: supervisorId, name: supervisorName }) => ({ id: supervisorId, name: supervisorName })),
+      })),
       shifts: shifts.sort((a, b) => (a.id < b.id ? -1 : 1)).map(({ id, name, starts_at, ends_at }) => ({ id, name, starts_at, ends_at })),
       departments: [...new Set(workers.map((w) => w.department))].sort(),
     };
+  }
+
+  async function createSupervisorCompany(identity, input) {
+    const bad = (message) => { throw new DomainError(400, 'invalid_input', message); };
+    const companyName = String(input.company_name ?? '').trim().replace(/\s+/g, ' ');
+    const siteName = String(input.site_name ?? '').trim().replace(/\s+/g, ' ');
+    const city = String(input.city ?? '').trim().replace(/\s+/g, ' ');
+    if (companyName.length < 2 || companyName.length > 80) bad('Company name should be 2-80 characters');
+    if (siteName.length < 2 || siteName.length > 80) bad('Plant name should be 2-80 characters');
+    if (city.length < 2 || city.length > 80) bad('City should be 2-80 characters');
+    if (!identity?.uid || !identity.email) throw new DomainError(400, 'invalid_identity', 'A Google account with an email is required');
+    const existing = (await store.query('companies')).some((c) => c.name.trim().toLowerCase() === companyName.toLowerCase());
+    if (existing) throw new DomainError(409, 'company_exists', 'A company with this name already exists; ask its supervisor for access');
+    const suffix = randomUUID().replaceAll('-', '').slice(0, 10).toUpperCase();
+    const companyId = `COMP-${suffix}`;
+    const siteId = `SITE-${suffix}`;
+    const supervisorId = `S-${suffix}`;
+    const name = String(identity.name ?? identity.displayName ?? identity.email.split('@')[0]).trim();
+    await store.set('companies', companyId, { name: companyName, crm_provider: 'none', created_by: identity.uid, created_at: nowIso() });
+    await store.set('sites', siteId, { name: siteName, city, company_id: companyId });
+    for (const [id, name, starts_at, ends_at] of [['A', 'Shift A (Morning)', '06:00', '14:00'], ['B', 'Shift B (Afternoon)', '14:00', '22:00'], ['C', 'Shift C (Night)', '22:00', '06:00']]) {
+      if (!(await store.get('shifts', id))) await store.set('shifts', id, { name, starts_at, ends_at });
+    }
+    await store.set('workers', supervisorId, {
+      name, role: 'supervisor', site_id: siteId, department: 'Administration', shift_id: 'A', preferred_language: 'en',
+      spoken_languages: ['en'], skills: [], supervisor_id: null, status: 'active', email: identity.email,
+      firebase_uid: identity.uid, pin_hash: null, phone: null, avatar: null, created_at: nowIso(),
+    });
+    return shape.worker(await store.get('workers', supervisorId));
   }
 
   async function signup(input, identity = null, hashPin = (p) => p) {
@@ -458,24 +493,31 @@ export function createDomain(store, events) {
     if (!LANGS.includes(lang)) bad('Unknown language');
     if (!Array.isArray(spokenLanguages) || spokenLanguages.length === 0 || spokenLanguages.some((l) => !LANGS.includes(l))) bad('Choose at least one supported spoken language');
     if (!spokenLanguages.includes(lang)) bad('The preferred language must be one of the spoken languages');
-    if (!(await store.get('sites', String(input.site_id ?? '')))) bad('Unknown site');
+    const siteId = String(input.site_id ?? '');
+    if (!(await store.get('sites', siteId))) bad('Unknown site');
     if (!(await store.get('shifts', String(input.shift_id ?? '')))) bad('Unknown shift');
     if (await worker(id)) throw new DomainError(409, 'worker_exists', `Worker ID ${id} is already registered`);
+    const supervisors = (await store.query('workers', [['role', '==', 'supervisor']]))
+      .filter((s) => s.site_id === siteId && s.status === 'active');
+    const supervisorId = String(input.supervisor_id ?? '');
+    if (supervisors.length === 0) throw new DomainError(409, 'no_supervisor', 'This plant has no active supervisor yet');
+    if (supervisorId && !supervisors.some((s) => s.id === supervisorId)) bad('Choose a supervisor at this plant');
+    if (!supervisorId && supervisors.length > 1) bad('Choose the supervisor who should review your request');
+    const assignedSupervisor = supervisorId || supervisors[0].id;
 
     await store.set('workers', id, {
-      name, role: 'operator', site_id: input.site_id, department, shift_id: input.shift_id, preferred_language: lang,
+      name, role: 'operator', site_id: siteId, department, shift_id: input.shift_id, preferred_language: lang,
       spoken_languages: [...new Set(spokenLanguages)],
-      skills: [], supervisor_id: null, status: 'pending', phone, created_at: nowIso(), avatar: AVATARS.includes(input.avatar) ? input.avatar : null,
+      skills: [], supervisor_id: assignedSupervisor, status: 'pending', phone, created_at: nowIso(), avatar: AVATARS.includes(input.avatar) ? input.avatar : null,
       // With Firebase sign-in no PIN is stored at all.
       pin_hash: identity ? null : hashPin(pin), email: identity?.email ?? null, firebase_uid: identity?.uid ?? null,
     });
-    const sups = (await store.query('workers', [['role', '==', 'supervisor']])).filter((s) => s.site_id === input.site_id && s.status === 'active');
-    for (const s of sups) await notify({ to: s.id, from: id, severity: 'info', message: `New signup waiting for approval: ${name} (${id}), ${department}`, ref_id: id });
-    return { worker_id: id, status: 'pending' };
+    await notify({ to: assignedSupervisor, from: id, severity: 'info', message: `New signup waiting for approval: ${name} (${id}), ${department}`, ref_id: id });
+    return { worker_id: id, status: 'pending', supervisor_id: assignedSupervisor };
   }
 
   async function listSignups(requester) {
-    return (await store.query('workers', [['status', '==', 'pending']])).filter((w) => w.site_id === requester.site_id)
+    return (await store.query('workers', [['status', '==', 'pending']])).filter((w) => w.site_id === requester.site_id && (!w.supervisor_id || w.supervisor_id === requester.id))
       .sort(byDate('created_at', 'asc'))
       .map(({ id, name, phone, department, shift_id, preferred_language, spoken_languages, created_at, email }) => ({ id, name, phone, department, shift_id, preferred_language, spoken_languages: spoken_languages ?? [preferred_language], created_at, email: email ?? null }));
   }
@@ -483,6 +525,7 @@ export function createDomain(store, events) {
   async function decideSignup(requester, id, approve) {
     const w = await getWorker(id);
     if (w.site_id !== requester.site_id) throw new DomainError(403, 'forbidden', 'Signup belongs to another site');
+    if (w.supervisor_id && w.supervisor_id !== requester.id) throw new DomainError(403, 'forbidden', 'Signup was sent to another supervisor');
     if (w.status !== 'pending') throw new DomainError(409, 'already_decided', `Signup ${id} is already ${w.status}`);
     const status = approve ? 'active' : 'rejected';
     await store.update('workers', id, { status, supervisor_id: approve ? requester.id : null });
@@ -497,7 +540,7 @@ export function createDomain(store, events) {
   }
 
   return {
-    setAvatar, signupOptions, signup, listSignups, decideSignup,
+    setAvatar, signupOptions, signup, createSupervisorCompany, listSignups, decideSignup,
     getWorker, resolveMachine, machineStatus, previousIncidents, workerContext, createTicket,
     getTicket, listTickets, updateTicketStatus, applyTicketStatus, requestReassignment, decideReassignment,
     listReassignments, notifySupervisor, listNotifications, computePriority, notify,

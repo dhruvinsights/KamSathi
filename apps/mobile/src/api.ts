@@ -22,12 +22,12 @@ async function request<T>(path: string, init: RequestInit & { token?: string } =
 }
 
 export type SignupOptions = {
-  sites: { id: string; name: string; city: string }[];
+  sites: { id: string; name: string; city: string; company_name: string; supervisors: { id: string; name: string }[] }[];
   shifts: { id: string; name: string; starts_at: string; ends_at: string }[];
   departments: string[];
 };
 export type SignupInput = {
-  worker_id: string; name: string; phone: string; department: string; site_id: string; shift_id: string;
+  worker_id: string; name: string; phone: string; department: string; site_id: string; supervisor_id?: string; shift_id: string;
   preferred_language: Lang; spoken_languages?: Lang[]; pin?: string; avatar?: 'male' | 'female' | null;
 };
 

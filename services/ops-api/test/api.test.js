@@ -5,11 +5,11 @@ import { seed } from '../src/seed.js';
 import { createApp } from '../src/app.js';
 import { config as baseConfig } from '../src/config.js';
 
-let server, base;
-const config = { ...baseConfig, serviceKey: 'test-key' };
+let server, base, store;
+const config = { ...baseConfig, serviceKey: 'test-key', firebase: { verify: async () => ({ uid: 'new-supervisor-uid', email: 'admin@newco.example', email_verified: true, name: 'Asha Rao' }) } };
 
 before(async () => {
-  const store = memoryStore();
+  store = memoryStore();
   await seed(store);
   const { app } = createApp({ store, config });
   server = app.listen(0);
@@ -119,6 +119,7 @@ test('signup: pending until a supervisor approves, then the worker can sign in',
   const opts = await call('GET', '/v1/auth/signup-options');
   assert.equal(opts.status, 200);
   assert.ok(opts.body.sites.some((s) => s.id === 'PUN-01'));
+  assert.deepEqual(opts.body.sites.find((s) => s.id === 'PUN-01').supervisors, [{ id: 'S-201', name: 'Meena Kulkarni' }]);
   assert.ok(opts.body.departments.includes('Packaging'));
 
   const form = { worker_id: 'w-150', name: 'Kavita Rao', phone: '98765 43210', department: 'Packaging', site_id: 'PUN-01', shift_id: 'B', preferred_language: 'hinglish', spoken_languages: ['hinglish', 'hi', 'mr'], pin: '4321' };
@@ -128,7 +129,7 @@ test('signup: pending until a supervisor approves, then the worker can sign in',
   assert.equal((await call('POST', '/v1/auth/signup', { headers: json, body: { ...form, worker_id: 'W-151', spoken_languages: ['mr'] } })).status, 400);
   const r = await call('POST', '/v1/auth/signup', { headers: json, body: form });
   assert.equal(r.status, 201);
-  assert.deepEqual(r.body, { worker_id: 'W-150', status: 'pending' });
+  assert.deepEqual(r.body, { worker_id: 'W-150', status: 'pending', supervisor_id: 'S-201' });
   assert.equal((await call('POST', '/v1/auth/signup', { headers: json, body: form })).status, 409);
 
   const pending = await call('POST', '/v1/auth/login', { headers: json, body: { worker_id: 'W-150', pin: '4321' } });
@@ -159,6 +160,40 @@ test('signup: pending until a supervisor approves, then the worker can sign in',
   assert.equal((await call('POST', '/v1/auth/signup', { headers: json, body: legacy })).status, 201);
   const workers = await call('GET', '/v1/workers', { headers: { authorization: `Bearer ${sup}` } });
   assert.deepEqual(workers.body.find((w) => w.id === 'W-151').spoken_languages, ['mr']);
+});
+
+test('a Google account can create its own supervisor workspace', async () => {
+  const token = `${'x'.repeat(210)}.payload.signature`;
+  const response = await call('POST', '/v1/auth/supervisor-onboarding', {
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: { company_name: 'Newco Manufacturing', site_name: 'Pune Works', city: 'Pune' },
+  });
+  assert.equal(response.status, 201);
+  assert.equal(response.body.worker.name, 'Asha Rao');
+  assert.equal(response.body.worker.role, 'supervisor');
+  assert.equal(response.body.worker.status, 'active');
+  const options = await call('GET', '/v1/auth/signup-options');
+  assert.ok(options.body.sites.some((s) => s.name === 'Pune Works' && s.supervisors.some((sup) => sup.id === response.body.worker.id)));
+  assert.equal((await call('POST', '/v1/auth/supervisor-onboarding', {
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: { company_name: 'Another Company', site_name: 'Plant 2', city: 'Pune' },
+  })).status, 409);
+});
+
+test('signup requests are visible and actionable only by the selected supervisor', async () => {
+  await store.set('workers', 'S-202', {
+    id: 'S-202', name: 'Anita Joshi', role: 'supervisor', site_id: 'PUN-01', department: 'Administration',
+    shift_id: 'A', preferred_language: 'en', skills: [], supervisor_id: null, status: 'active',
+  });
+  const signup = await call('POST', '/v1/auth/signup', {
+    headers: { 'content-type': 'application/json' },
+    body: { worker_id: 'W-152', name: 'Ravi Shah', phone: '9876543210', department: 'Packaging', site_id: 'PUN-01', supervisor_id: 'S-202', shift_id: 'A', preferred_language: 'hi', spoken_languages: ['hi'], pin: '4321' },
+  });
+  assert.equal(signup.status, 201);
+  assert.equal((await call('GET', '/v1/signups', { headers: asAgent('S-201') })).body.some((w) => w.id === 'W-152'), false);
+  assert.equal((await call('GET', '/v1/signups', { headers: asAgent('S-202') })).body.some((w) => w.id === 'W-152'), true);
+  assert.equal((await call('POST', '/v1/signups/W-152/decision', { headers: { ...asAgent('S-201'), 'content-type': 'application/json' }, body: { approve: true } })).status, 403);
+  assert.equal((await call('POST', '/v1/signups/W-152/decision', { headers: { ...asAgent('S-202'), 'content-type': 'application/json' }, body: { approve: true } })).status, 200);
 });
 
 test('voice CRM: no CRM connected gives a clear answer; operators cannot see deals; writes need a yes', async () => {

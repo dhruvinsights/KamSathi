@@ -10,7 +10,7 @@ export const DEMO_AVATARS = { 'S-201': 'female', 'T-301': 'male', 'W-101': 'male
 
 export const DEMO_EMAILS = {
   'W-101': 'ramesh@kamsathi.demo', 'W-102': 'sunita@kamsathi.demo', 'W-103': 'arjun@kamsathi.demo',
-  'T-301': 'imran@kamsathi.demo', 'S-201': 'meena@kamsathi.demo',
+  'T-301': 'imran@kamsathi.demo', 'S-201': 'kunalgola019@gmail.com',
 };
 
 /**

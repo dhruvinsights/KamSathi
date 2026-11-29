@@ -14,9 +14,9 @@ const KEY = 'kamsathi.google';
 
 export type GoogleSession = { accessToken: string; email: string | null; expiresAt: number };
 
-function provider() {
+function provider(workspace = false) {
   const p = new GoogleAuthProvider();
-  SCOPES.forEach((s) => p.addScope(s));
+  if (workspace) SCOPES.forEach((s) => p.addScope(s));
   p.setCustomParameters({ prompt: 'select_account' });
   return p;
 }
@@ -40,13 +40,15 @@ export const forgetGoogle = () => { try { sessionStorage.removeItem(KEY); } catc
 export const hasGoogleLinked = (u: User | null) => !!u?.providerData.some((p) => p.providerId === 'google.com');
 
 /** Sign-in page: "Continue with Google" (works once the Google account is linked to a KamSathi profile). */
-export const signInWithGoogle = async () => remember(await signInWithPopup(auth, provider()));
+// Account authentication only needs the standard identity scopes. Ask for Workspace scopes
+// only when the user explicitly connects an integration inside the portal.
+export const signInWithGoogle = async () => signInWithPopup(auth, provider());
 
 /** Portal: link Google to the signed-in KamSathi account the first time, then just refresh the token. */
 export async function connectGoogle(): Promise<GoogleSession> {
   const user = auth.currentUser;
   if (!user) throw new Error('Sign in first');
-  return remember(hasGoogleLinked(user) ? await reauthenticateWithPopup(user, provider()) : await linkWithPopup(user, provider()));
+  return remember(hasGoogleLinked(user) ? await reauthenticateWithPopup(user, provider(true)) : await linkWithPopup(user, provider(true)));
 }
 
 async function gapi<T>(url: string, init: RequestInit = {}): Promise<T> {

@@ -241,7 +241,9 @@ ServiceNow, Google Workspace, and HRMS or CMMS adapters next).
 
 **Admin portal**
 - Overview, tickets, approvals, HR requests, complaints, team, knowledge base, voice activity, integrations
-- Google sign-in, Calendar, Sheets and Gmail from the supervisor's own account (tokens never stored on the server)
+- Google sign-in; a new verified Google account can create a company workspace and becomes its first supervisor
+- Workers select their company plant and the supervisor who should review their signup; that supervisor alone sees and decides the request
+- Calendar, Sheets and Gmail from the supervisor's own account (Workspace permissions are requested only when connecting an integration; tokens are not stored on the server)
 
 ---
 

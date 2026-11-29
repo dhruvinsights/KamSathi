@@ -24,6 +24,7 @@ export function SignupScreen({ onBack, onSignIn, initialEmail = '', initialLangu
   const [workerId, setWorkerId] = useState('');
   const [phone, setPhone] = useState('');
   const [site, setSite] = useState('');
+  const [supervisor, setSupervisor] = useState('');
   const [dept, setDept] = useState('');
   const [shift, setShift] = useState('');
   const [lang, setLang] = useState<Lang>(initialLanguage);
@@ -46,7 +47,10 @@ export function SignupScreen({ onBack, onSignIn, initialEmail = '', initialLangu
     setLoadErr(false);
     api.signupOptions().then((o) => {
       setOpts(o);
-      if (o.sites.length === 1) setSite(o.sites[0]!.id);
+      if (o.sites.length === 1) {
+        setSite(o.sites[0]!.id);
+        if (o.sites[0]!.supervisors.length === 1) setSupervisor(o.sites[0]!.supervisors[0]!.id);
+      }
     }).catch(() => setLoadErr(true));
   };
   useEffect(load, []);
@@ -56,6 +60,7 @@ export function SignupScreen({ onBack, onSignIn, initialEmail = '', initialLangu
     workerId: !/^[A-Z0-9][A-Z0-9-]{2,15}$/.test(workerId.trim()) ? 'Use the ID on your company card, e.g. W-150' : null,
     phone: !/^\+?\d{10,13}$/.test(phone.replace(/[\s-]/g, '')) ? 'Enter a 10-digit mobile number' : null,
     site: !site ? 'Choose your plant' : null,
+    supervisor: (opts?.sites.find((s) => s.id === site)?.supervisors.length ?? 0) > 1 && !supervisor ? 'Choose your supervisor' : null,
     dept: !dept ? 'Choose your department' : null,
     shift: !shift ? 'Choose your shift' : null,
     spokenLanguages: spokenLanguages.length ? null : 'Choose at least one language',
@@ -87,7 +92,7 @@ export function SignupScreen({ onBack, onSignIn, initialEmail = '', initialLangu
         ? existing : (await createUserWithEmailAndPassword(auth, email.trim(), pin)).user;
       const r = await api.signup({
         worker_id: workerId.trim(), name: name.trim(), phone: phone.replace(/[\s-]/g, ''), department: dept,
-        site_id: site, shift_id: shift, preferred_language: lang, spoken_languages: spokenLanguages, avatar,
+        site_id: site, supervisor_id: supervisor || undefined, shift_id: shift, preferred_language: lang, spoken_languages: spokenLanguages, avatar,
       }, await user.getIdToken());
       await GoogleOneTapSignIn.signOut().catch(() => {});
       await signOut(auth); // cannot use the app until approved
@@ -140,9 +145,16 @@ export function SignupScreen({ onBack, onSignIn, initialEmail = '', initialLangu
             )}
             {opts && (
               <>
-                {opts.sites.length > 1 && (
-                  <Group label="Plant" error={show('site')}>
-                    {opts.sites.map((s) => <Chip key={s.id} label={`${s.name}, ${s.city}`} selected={site === s.id} onPress={() => setSite(s.id)} />)}
+                {opts.sites.length > 0 && (
+                  <Group label="Company / plant" error={show('site')}>
+                    {opts.sites.map((s) => <Chip key={s.id} label={`${s.company_name} · ${s.name}, ${s.city}`} selected={site === s.id} onPress={() => {
+                      setSite(s.id); setSupervisor(s.supervisors.length === 1 ? s.supervisors[0]!.id : '');
+                    }} />)}
+                  </Group>
+                )}
+                {(opts.sites.find((s) => s.id === site)?.supervisors.length ?? 0) > 1 && (
+                  <Group label="Supervisor who will review your request" error={show('supervisor')}>
+                    {opts.sites.find((s) => s.id === site)!.supervisors.map((s) => <Chip key={s.id} label={s.name} selected={supervisor === s.id} onPress={() => setSupervisor(s.id)} />)}
                   </Group>
                 )}
                 <Group label="Department" error={show('dept')}>

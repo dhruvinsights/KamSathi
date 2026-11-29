@@ -31,7 +31,7 @@ export function firebaseAuth(projectId) {
     /** Returns { uid, email, email_verified } or throws. */
     async verify(idToken) {
       const d = await auth.verifyIdToken(idToken, withCreds);
-      return { uid: d.uid, email: d.email?.toLowerCase() ?? null, email_verified: !!d.email_verified };
+      return { uid: d.uid, email: d.email?.toLowerCase() ?? null, email_verified: !!d.email_verified, name: d.name ?? null };
     },
     auth,
   };
