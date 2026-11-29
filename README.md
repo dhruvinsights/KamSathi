@@ -19,7 +19,11 @@
 <img src="https://img.shields.io/badge/Expo-SDK%2058-000020?style=flat-square&logo=expo&logoColor=white" alt="Expo SDK 58" />
 <a href="https://github.com/dhruvinsights/KamSathi/actions/workflows/ci.yml"><img src="https://github.com/dhruvinsights/KamSathi/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
 
-Built by <b>Team Googlu</b> · <a href="#-team-googlu">meet the team</a>
+Built by <b>Team Googlu</b> · <a href="#team-googlu">meet the team</a>
+
+<br/>
+
+<img src="docs/media/deck/06-just-say-it.jpg" width="860" alt="Just say it: Hey Google, open KamSathi, and KamSathi does the rest" />
 
 <br/>
 
@@ -32,7 +36,7 @@ Built by <b>Team Googlu</b> · <a href="#-team-googlu">meet the team</a>
 
 ---
 
-## 🌐 Website
+## Website
 
 <p align="center"><img src="docs/media/web/landing-hero.png" width="760" alt="KamSathi website" /></p>
 
@@ -40,16 +44,16 @@ The product site lives in [`apps/web`](apps/web): plain HTML and CSS in the app'
 
 ---
 
-## 🎙️ What is KamSathi?
+## What is KamSathi?
 
 Factory, warehouse and plant workers have the hardest jobs and the worst software. Forms are in English, apps assume
 a desk, and a simple question ("how much leave do I have?") means finding a supervisor.
 
-**KamSathi turns the worker's own voice into the interface.** A worker taps one button and speaks naturally, in Hindi,
+**KamSathi turns the worker's own voice into the interface.** A worker says *"Hey Google, open KamSathi"* (or taps one button) and speaks naturally, in Hindi,
 Tamil, Marathi, Hinglish or any of 29 languages. KamSathi understands, asks only for what is missing, reads the details
 back, **does the real work in the company's systems**, and answers with a receipt number.
 
-| 🛠️ Machines | 🗓️ HR | 📣 Complaints | 📚 Company knowledge | 🚨 Safety |
+| Machines | HR | Complaints | Company knowledge | Safety |
 |---|---|---|---|---|
 | Report a breakdown; repeat faults are linked automatically; move to another machine | Leave balance, payslip, attendance; apply for leave; advance, missed punch, letters | Water, washroom, canteen, bus, wages, harassment; **anonymous** if wanted | Canteen and bus timings, PF, holidays, policies; answers only from company documents | SOS, emergency steps, instant supervisor alert |
 
@@ -57,13 +61,36 @@ back, **does the real work in the company's systems**, and answers with a receip
 
 ---
 
-## ✨ Powered by Gemini and Google
+## The pitch in slides
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/deck/02-problem.jpg" alt="The problem" /><br/><b>The floor is locked out of its software.</b> 2.7 B deskless workers, 10.6% of India speaks English.</td>
+<td width="50%"><img src="docs/media/deck/03-solution.jpg" alt="The solution" /><br/><b>Speak once, the work gets done.</b> One sentence becomes a ticket, a link to the earlier fault and an alert.</td>
+</tr>
+<tr>
+<td><img src="docs/media/deck/07-zero-taps.jpg" alt="Zero taps" /><br/><b>Zero taps.</b> Open with "Hey Google", talk, confirm, and close with "Bye KamSathi".</td>
+<td><img src="docs/media/deck/08-real-records.jpg" alt="Real CRM records" /><br/><b>Real records.</b> The same ticket in Salesforce and ServiceNow, routed to the technician.</td>
+</tr>
+<tr>
+<td><img src="docs/media/deck/11-tech-stack.jpg" alt="Tech stack" /><br/><b>Google powers every layer.</b> Gemini Live, ADK, Firebase, Cloud Run, Workspace.</td>
+<td><img src="docs/media/deck/16-launch.jpg" alt="Launch ready" /><br/><b>A real platform.</b> Website, worker app, supervisor portal and two CRMs, working together.</td>
+</tr>
+<tr>
+<td><img src="docs/media/deck/10-architecture.jpg" alt="Architecture" /><br/><b>Gemini talks; typed services act.</b> The model never touches the database.</td>
+<td><img src="docs/media/deck/14-cost.jpg" alt="Cost" /><br/><b>About $2.40 per worker per month</b> to run on Google Cloud.</td>
+</tr>
+</table>
+
+---
+
+## Powered by Gemini and Google
 
 <table>
 <tr>
 <td align="center" width="16%"><img src="https://img.shields.io/badge/-Gemini%20Live-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white" /><br/><sub>Real-time voice in and out, 29 languages, barge-in, transcription</sub></td>
 <td align="center" width="16%"><img src="https://img.shields.io/badge/-Gemini%20Flash-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white" /><br/><sub>Typed chat with the same agent and tools</sub></td>
-<td align="center" width="16%"><img src="https://img.shields.io/badge/-Google%20ADK-34A853?style=for-the-badge&logo=google&logoColor=white" /><br/><sub>Agent runtime, 19 typed tools, live streaming</sub></td>
+<td align="center" width="16%"><img src="https://img.shields.io/badge/-Google%20ADK-34A853?style=for-the-badge&logo=google&logoColor=white" /><br/><sub>Agent runtime, 20 typed tools, live streaming</sub></td>
 <td align="center" width="16%"><img src="https://img.shields.io/badge/-Firebase-FFCA28?style=for-the-badge&logo=firebase&logoColor=black" /><br/><sub>Sign-in (email, Google) and Firestore database</sub></td>
 <td align="center" width="16%"><img src="https://img.shields.io/badge/-Cloud%20Run-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white" /><br/><sub>Containerised agent and API, ready to deploy</sub></td>
 <td align="center" width="16%"><img src="https://img.shields.io/badge/-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" /><br/><sub>Native app, tested on a Motorola Edge 40 Neo</sub></td>
@@ -90,7 +117,7 @@ back, **does the real work in the company's systems**, and answers with a receip
 
 ---
 
-## 📱 The worker's journey, step by step
+## The worker's journey, step by step
 
 <table>
 <tr>
@@ -126,11 +153,11 @@ back, **does the real work in the company's systems**, and answers with a receip
 </p>
 </details>
 
-### 🗣️ Things a worker can say
+### Things a worker can say
 
 | Need | They say | KamSathi does |
 |---|---|---|
-| Hands-free | *"Hey Siri / Hey Google, open KamSathi"* | Opens straight into a live conversation, no tap needed |
+| Hands-free | *"Hey Google, open KamSathi"* (or *"Hey Siri, KamSathi"*) | Opens straight into a live conversation, no tap needed |
 | Machine fault | *"Line 2 phir band ho gayi"* | Finds yesterday's MT-1039, reads back, creates **MT-1042** as a recurring high-priority fault, assigns the technician |
 | Move machines | *"Can I work on another machine?"* | Checks policy POL-REASSIGN-01, approves **RA-2001** or sends it to the supervisor |
 | Leave | *"परसों और उसके अगले दिन casual leave चाहिए"* | Turns "parso" into real dates, checks the balance, files **HR-2003** for approval |
@@ -139,10 +166,11 @@ back, **does the real work in the company's systems**, and answers with a receip
 | Company question | *"కాంటీన్ ఎప్పుడు తెరుస్తారు?"* (Telugu) | Answers from the company's uploaded FAQ |
 | Emergency | *"Aag lag gayi!"* | Emergency steps on screen at once and an emergency alert to the supervisor and Google Chat |
 | Status | *"मेरी complaint का क्या हुआ?"* | Reads the live status of the worker's own requests |
+| Done | *"Bye KamSathi"* | Says goodbye, switches the mic off and closes the app (Android) |
 
 ---
 
-## 🧑‍💼 The supervisor's admin portal
+## The supervisor's admin portal
 
 <p align="center"><img src="docs/media/portal/portal-01-overview.png" width="900" alt="Admin portal overview" /></p>
 
@@ -154,16 +182,16 @@ back, **does the real work in the company's systems**, and answers with a receip
 
 <p align="center"><img src="docs/media/portal/portal-08-integrations.png" width="900" alt="Integrations" /><br/><sub><b>Integrations</b>: choose the company CRM (Salesforce or ServiceNow), optionally copy every ticket to the other one too, connect a Google Chat space, and sign in with Google for Calendar, Sheets and Gmail.</sub></p>
 
-### 🔗 Every voice ticket lands in the company CRM
+### Every voice ticket lands in the company CRM
 
 A worker says *"Line 2 ki motor kharab hai"*. KamSathi files **MT-1044**, and the same ticket appears as a Salesforce Case and a ServiceNow Incident, each tagged `[MT-1044]`. Closing it in either CRM resolves it in KamSathi and in the other CRM, and the worker hears it the next time they ask.
 
-<p align="center"><img src="docs/media/crm/salesforce-cases.png" width="900" alt="Salesforce Cases created by voice" /><br/><sub><b>Salesforce</b>: Case 00001018, Origin "Voice", priority set by KamSathi.</sub></p>
-<p align="center"><img src="docs/media/crm/servicenow-incidents.png" width="900" alt="ServiceNow Incidents created by voice" /><br/><sub><b>ServiceNow</b>: Incident INC0010017 for the same ticket, written by the API-only <code>kamsathi.integration</code> user; INC0010016 was resolved from Salesforce.</sub></p>
+<p align="center"><img src="docs/media/crm/salesforce-voice-cases.png" width="900" alt="Salesforce Cases created by voice" /><br/><sub><b>Salesforce</b>: Cases created by voice, Origin "Voice", priority set by KamSathi; the newest is owned by the technician.</sub></p>
+<p align="center"><img src="docs/media/crm/servicenow-voice-incidents.png" width="900" alt="ServiceNow Incidents created by voice" /><br/><sub><b>ServiceNow</b>: the same tickets as Incidents, in the Plant Maintenance group and assigned to Imran Shaikh, written by the API-only <code>kamsathi.integration</code> user.</sub></p>
 
 ---
 
-## 🏭 Who can use KamSathi
+## Who can use KamSathi
 
 Any organisation where people work with their hands, on shifts, and away from a desk.
 
@@ -185,18 +213,19 @@ ServiceNow, Google Workspace, and HRMS or CMMS adapters next).
 
 ---
 
-## 🧩 Features
+## Features
 
 **Worker app (iOS and Android)**
 - One-tap live voice with barge-in, live captions and receipts; type instead of speaking at any time
-- Hands-free start: say **"Hey Siri, open KamSathi"** or **"Hey Google, open KamSathi"** and KamSathi is already listening when it opens, like an assistant; no tap needed. Switch it off from the home screen
+- Hands-free from start to finish: **"Hey Google, open KamSathi"** (Android) opens it already listening; on iPhone a Siri Shortcut that opens `kamsathi://talk` does the same (**"Hey Siri, KamSathi"**). A tap on the icon opens the home screen as usual. **"Bye KamSathi"** ends the conversation and closes the app
+- "Learn KamSathi" on the home screen replays the voice tour, labelled in every app language
 - 29 languages: Hindi, English, Hinglish, Marathi, Tamil, Telugu, Gujarati, Bengali, Kannada, Malayalam, Punjabi, Odia, Urdu, Arabic, Chinese, Dutch, French, German, Indonesian, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Thai, Turkish, Vietnamese
 - First-run tour in the chosen language, read aloud by the phone's built-in voice (no AI call, works offline); replay any time from the menu
 - Machine tickets with full history; leave and salary; complaints (anonymous option); company info; SOS
 - Glossy 3D controls, team-made 3D artwork and avatars, DM Sans, calm brand animation on the outer screens
 
 **Agent (Google ADK + Gemini Live)**
-- 19 typed tools across machines, HR, complaints, knowledge, CRM and escalation
+- 20 typed tools across machines, HR, complaints, knowledge, CRM and escalation
 - Slot filling, read-back confirmation, correction handling, today's date for spoken dates ("parso", "next Monday")
 - Language and emergency detection in every supported language, running alongside the model
 - Key pool with failover; text endpoint for evaluation
@@ -214,7 +243,7 @@ ServiceNow, Google Workspace, and HRMS or CMMS adapters next).
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -226,7 +255,7 @@ flowchart LR
   WS(["WebSocket /ws/live"]) <--> AG
   subgraph Agent["🤖 Agent service"]
     AG["Google ADK run_live"] <--> GL["Gemini Live<br/>gemini-3.8-live"]
-    AG --> TG["19 typed tools<br/>BLOCKING"]
+    AG --> TG["20 typed tools<br/>BLOCKING"]
     AG --> SAFE[Language + emergency detectors]
   end
   TG -->|service key + worker id| OPS
@@ -258,7 +287,7 @@ The model never touches the database. It calls typed tools, and the Operations A
 
 ---
 
-## 🛡️ Built to be trusted
+## Built to be trusted
 
 - **No false completion.** Action tools are `BLOCKING`; KamSathi cannot claim success before the backend answers.
 - **Confirmation before consequence.** Tickets, leave, complaints and escalations need a clear yes; the API rejects anything unconfirmed (and audits the attempt).
@@ -273,7 +302,7 @@ The model never touches the database. It calls typed tools, and the Operations A
 
 ---
 
-## 🚀 Run it
+## Run it
 
 **Teammates:** follow [docs/QUICKSTART.md](docs/QUICKSTART.md). One setup command, one run command.
 
@@ -293,7 +322,7 @@ make test                         # all test suites
 
 ---
 
-## 🛣️ Coming next
+## Coming next
 
 | | Feature |
 |---|---|
@@ -309,7 +338,7 @@ make test                         # all test suites
 
 ---
 
-## 📁 Repository
+## Repository
 
 ```
 apps/mobile        Expo worker app (iOS + Android)
@@ -323,7 +352,7 @@ docs/              Quickstart, evaluation, UI spec, screenshots
 
 ---
 
-## 👥 Team Googlu
+## Team Googlu
 
 <div align="center">
 
