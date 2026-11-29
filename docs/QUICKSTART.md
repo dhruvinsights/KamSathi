@@ -59,13 +59,13 @@ Values go in `services/ops-api/.env` (git-ignored). Restart `run.sh` after chang
 
 | Integration | What to add | Notes |
 |---|---|---|
-| Salesforce | `SALESFORCE_INSTANCE_URL`, `SALESFORCE_ACCESS_TOKEN` | `make salesforce-dev` fills both from the Salesforce CLI; the token lasts about 2 hours |
+| Salesforce | `SALESFORCE_INSTANCE_URL`, `SALESFORCE_CLIENT_ID`, `SALESFORCE_CLIENT_SECRET` | From the **KamSathi Ops API** External Client App (Setup → External Client App Manager), client-credentials flow; tokens renew themselves. `make salesforce-dev` (2-hour session token) is only a fallback |
 | ServiceNow | `SERVICENOW_INSTANCE_URL`, `SERVICENOW_USERNAME`, `SERVICENOW_PASSWORD` | Use the `kamsathi.integration` user (API-only, `itil` role). `make servicenow-sample-data` loads sample Incidents |
 | Google Chat alerts | a Chat space webhook | Paste it in the portal: Integrations → Google Chat alerts |
 | Google sign-in on mobile | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in `apps/mobile/.env`; iOS also needs the reversed iOS client ID as `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME`. `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` is an optional explicit override. | Enable Google in Firebase Authentication. Register the Android package with its debug/release SHA-1 fingerprints. Rebuild the native app after adding the OAuth settings. |
 | Google Calendar, Sheets, Gmail in the portal | nothing in `.env` | Enable Google in Firebase console → Authentication → Sign-in method |
 
-Then pick the CRM in the portal under **Integrations → CRM**.
+Then pick the CRM in the portal under **Integrations → CRM**. To record every ticket in both CRMs, tick **Also copy every ticket to** there (or set `CRM_MIRRORS=servicenow` before seeding). The first CRM stays the one voice search and notes use; status changes in either CRM reach the other.
 
 ### Optional semantic workplace search
 

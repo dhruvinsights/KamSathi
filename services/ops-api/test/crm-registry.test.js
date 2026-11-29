@@ -36,3 +36,25 @@ test('a CRM failure never throws and is recorded', async () => {
   assert.equal(await crm.syncTicket({ id: 'A', crm_provider: 'salesforce' }, ticket), null);
   assert.match((await store.get('MT-1042', 'salesforce')).last_error, /down/);
 });
+
+test('a company with mirrors gets the ticket in every CRM', async () => {
+  const links = storeLinkStore(memoryStore());
+  const crm = createCrm({ store: links, env: {}, providers });
+  const co = { id: 'A', crm_provider: 'salesforce', crm_mirrors: ['servicenow', 'salesforce'] };
+  const r = await crm.syncTicket(co, ticket);
+  assert.equal(r.provider, 'salesforce');
+  assert.deepEqual(r.all.map((l) => l.provider), ['salesforce', 'servicenow']);
+  assert.equal((await links.get('MT-1042', 'servicenow')).external_number, 'SERVICENOW-001');
+  assert.equal((await crm.pullStatus(co, 'MT-1042')).provider, 'salesforce');
+  const h = await crm.health(co);
+  assert.deepEqual(h.mirrors.map((m) => m.provider), ['servicenow']);
+});
+
+test('one CRM failing does not stop the mirror', async () => {
+  const links = storeLinkStore(memoryStore());
+  const broken = { ...providers, salesforce: { ...providers.salesforce, create: () => fakeProvider('salesforce', { upsert: async () => { throw new Error('down'); } }) } };
+  const crm = createCrm({ store: links, env: {}, providers: broken });
+  const r = await crm.syncTicket({ id: 'A', crm_provider: 'salesforce', crm_mirrors: ['servicenow'] }, ticket);
+  assert.equal(r.provider, 'servicenow');
+  assert.match((await links.get('MT-1042', 'salesforce')).last_error, /down/);
+});

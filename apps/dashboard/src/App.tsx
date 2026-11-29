@@ -404,6 +404,7 @@ type CrmInfo = {
   company: { id: string; name: string } | null; provider: string; label: string; record: string | null;
   enabled: boolean; configured?: boolean; ok?: boolean; error?: string; api_requests_remaining?: number | null;
   available: Record<string, boolean>; options: { provider: string; label: string; record: string | null }[];
+  crm_mirrors?: string[]; mirrors?: { provider: string; label: string; ok?: boolean; configured?: boolean; error?: string }[];
 };
 
 /** Which CRM this company records tickets in, its health, and a switch for supervisors. */
@@ -413,11 +414,19 @@ function CrmPanel({ token, canEdit }: { token: string; canEdit: boolean }) {
   const [err, setErr] = useState<string | null>(null);
   const load = useCallback(() => { call<CrmInfo>(token, '/v1/company/crm').then(setInfo).catch((e) => setErr((e as Error).message)); }, [token]);
   useEffect(() => { load(); const t = window.setInterval(load, 30000); return () => window.clearInterval(t); }, [load]);
-  const choose = async (provider: string) => {
+  const save = async (body: { provider?: string; mirrors?: string[] }) => {
     setBusy(true); setErr(null);
-    try { await call(token, '/v1/company/crm', { method: 'PUT', body: JSON.stringify({ provider }) }); load(); }
+    try { await call(token, '/v1/company/crm', { method: 'PUT', body: JSON.stringify(body) }); load(); }
     catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
+  const choose = (provider: string) => save({ provider });
+  const mirrorSet = new Set(info?.crm_mirrors ?? []);
+  const toggleMirror = (p: string) => {
+    const next = new Set(mirrorSet);
+    if (next.has(p)) next.delete(p); else next.add(p);
+    save({ mirrors: [...next] });
+  };
+  const mirrorOptions = (info?.options ?? []).filter((o) => o.provider !== 'none' && o.provider !== info?.provider);
   const state = !info ? '…' : info.provider === 'none' ? 'Not connected' : info.ok ? 'Connected' : info.configured === false ? 'Credentials missing' : 'Error';
   return (
     <section className="card">
@@ -435,6 +444,22 @@ function CrmPanel({ token, canEdit }: { token: string; canEdit: boolean }) {
           </button>
         ))}
       </div>
+      {info && info.provider !== 'none' && mirrorOptions.length > 0 && (
+        <div className="mirrors">
+          <p className="muted small">Also copy every ticket to:</p>
+          {mirrorOptions.map((o) => {
+            const h = info.mirrors?.find((m) => m.provider === o.provider);
+            return (
+              <label key={o.provider} className="small">
+                <input type="checkbox" checked={mirrorSet.has(o.provider)} disabled={busy || !canEdit || !info.available[o.provider]}
+                  onChange={() => toggleMirror(o.provider)} />{' '}
+                {o.label} {o.record ? `${o.record}s` : ''}
+                {!info.available[o.provider] ? ' (not set up)' : h ? (h.ok ? ' · connected' : ` · ${h.error ?? 'error'}`) : ''}
+              </label>
+            );
+          })}
+        </div>
+      )}
       {(err || info?.error) && <p className="error">{err ?? info?.error}</p>}
       <p className="muted small">Server: {OPS_URL}</p>
     </section>

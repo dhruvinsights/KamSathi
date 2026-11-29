@@ -13,6 +13,8 @@ export const config = {
   serviceKey: process.env.OPS_SERVICE_KEY ?? 'dev-service-key',
   recurringWindowDays: Number(process.env.RECURRING_WINDOW_DAYS ?? 7),
   defaultCrm: process.env.CRM_PROVIDER ?? 'none',
+  // Extra CRMs every ticket is also copied to, comma-separated (e.g. CRM_MIRRORS=servicenow).
+  defaultCrmMirrors: (process.env.CRM_MIRRORS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   firebaseProjectId: process.env.FIREBASE_PROJECT_ID ?? null,
   knowledgeEmbeddings: process.env.ENABLE_KNOWLEDGE_EMBEDDINGS === 'true',
   googleCloudProject: process.env.GOOGLE_CLOUD_PROJECT ?? process.env.FIREBASE_PROJECT_ID ?? null,

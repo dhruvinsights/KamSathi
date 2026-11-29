@@ -176,3 +176,6 @@ textarea.input { resize: vertical; min-height: 80px; line-height: 1.5; }
 .s-rejected { background: var(--danger-bg); color: var(--danger); }
 .s-under_review { background: var(--ai-soft); color: var(--ai); }
 @media (max-width: 820px) { .draft { grid-template-columns: 1fr 1fr; } .form-grid { grid-template-columns: 1fr; } .form-grid .span2 { grid-column: auto; } }
+
+.mirrors { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.mirrors label { display: flex; align-items: center; gap: 6px; }

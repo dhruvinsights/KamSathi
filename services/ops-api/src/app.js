@@ -228,7 +228,10 @@ export function createApp({ store, config }) {
     });
     // Mirror to the company's CRM; a CRM outage never fails the worker's report.
     const link = await crm.syncTicket(await companyOf(req.actor.id), { ...result.ticket, machine_name: result.receipt.machine });
-    if (link) result.receipt.crm_record = { provider: link.provider, label: link.label, number: link.external_number };
+    if (link) {
+      result.receipt.crm_record = { provider: link.provider, label: link.label, number: link.external_number };
+      result.receipt.crm_records = link.all.map((l) => ({ provider: l.provider, label: l.label, number: l.external_number }));
+    }
     return result;
   }, { status: 201 }));
   v1.get('/tickets', h((req) => domain.listTickets(req.actor, { workerId: req.query.worker_id, status: req.query.status })));
@@ -239,7 +242,10 @@ export function createApp({ store, config }) {
     if (r?.local_status && r.local_status !== ticket.status && !['resolved', 'closed'].includes(ticket.status)) {
       // The record was progressed in the CRM: reflect it locally so the worker hears the truth.
       await domain.applyTicketStatus(ticket.id, r.local_status, `Updated in ${r.label} ${r.external_number}: ${r.external_status}`, r.provider);
-      return { ...(await domain.getTicket(req.actor, req.params.id)), crm_record: crmRecord };
+      const fresh = await domain.getTicket(req.actor, req.params.id);
+      // Carry the change to the company's other CRMs so every record agrees.
+      await crm.syncTicket(await companyOf(ticket.worker_id), fresh);
+      return { ...fresh, crm_record: crmRecord };
     }
     return crmRecord ? { ...ticket, crm_record: crmRecord } : ticket;
   }));
@@ -252,15 +258,24 @@ export function createApp({ store, config }) {
   // Company CRM choice: supervisors pick Salesforce, ServiceNow or none for their company.
   v1.get('/company/crm', requireRole('supervisor', 'technician'), h(async (req) => {
     const company = await companyOf(req.actor.id);
-    return { company: company && { id: company.id, name: company.name }, ...(await crm.health(company)),
+    return { company: company && { id: company.id, name: company.name }, crm_mirrors: company?.crm_mirrors ?? [], ...(await crm.health(company)),
       options: ['none', ...crm.providers].map((p) => crm.describe(p)) };
   }));
   v1.put('/company/crm', requireRole('supervisor'), act('set_crm_provider', async (req) => {
-    const provider = String(req.body?.provider ?? '');
-    if (provider !== 'none' && !crm.providers.includes(provider)) throw new DomainError(400, 'invalid_input', `provider must be one of none, ${crm.providers.join(', ')}`);
     const company = await companyOf(req.actor.id);
-    await store.update('companies', company.id, { crm_provider: provider });
-    return { receipt: { action: 'crm_provider_changed', provider }, ...(await crm.health({ ...company, crm_provider: provider })) };
+    const provider = String(req.body?.provider ?? company?.crm_provider ?? 'none');
+    if (provider !== 'none' && !crm.providers.includes(provider)) throw new DomainError(400, 'invalid_input', `provider must be one of none, ${crm.providers.join(', ')}`);
+    let mirrors = Array.isArray(company?.crm_mirrors) ? company.crm_mirrors : [];
+    if (req.body?.mirrors !== undefined) {
+      if (!Array.isArray(req.body.mirrors) || req.body.mirrors.some((m) => !crm.providers.includes(m))) {
+        throw new DomainError(400, 'invalid_input', `mirrors must be a list drawn from ${crm.providers.join(', ')}`);
+      }
+      mirrors = req.body.mirrors;
+    }
+    mirrors = [...new Set(mirrors)].filter((m) => m !== provider);
+    await store.update('companies', company.id, { crm_provider: provider, crm_mirrors: mirrors });
+    return { receipt: { action: 'crm_provider_changed', provider, mirrors },
+      ...(await crm.health({ ...company, crm_provider: provider, crm_mirrors: mirrors })) };
   }));
 
   // Google Workspace: Chat alerts are sent by the server; Calendar, Sheets and Gmail run in the

@@ -17,10 +17,12 @@ export const DEMO_EMAILS = {
  * Seeds a realistic demo plant. The story: Packaging Line 2 broke down yesterday (MT-1039),
  * stopped once earlier today, and the operator is about to report it again -> MT-1042.
  */
-export async function seed(store, now = new Date(), { crmProvider = config.defaultCrm } = {}) {
+export async function seed(store, now = new Date(), { crmProvider = config.defaultCrm, crmMirrors = config.defaultCrmMirrors } = {}) {
   if (!(await store.isEmpty('sites'))) return false;
 
-  await store.set('companies', 'COMP-01', { name: 'Chakan Industries', crm_provider: CRM_PROVIDERS[crmProvider] ? crmProvider : 'none' });
+  const primaryCrm = CRM_PROVIDERS[crmProvider] ? crmProvider : 'none';
+  await store.set('companies', 'COMP-01', { name: 'Chakan Industries', crm_provider: primaryCrm,
+    crm_mirrors: [...new Set(crmMirrors)].filter((m) => CRM_PROVIDERS[m] && m !== primaryCrm) });
   await store.set('sites', 'PUN-01', { name: 'Chakan Plant 1', city: 'Pune', company_id: 'COMP-01' });
   for (const [id, name, starts_at, ends_at] of [['A', 'Shift A (Morning)', '06:00', '14:00'], ['B', 'Shift B (Afternoon)', '14:00', '22:00'], ['C', 'Shift C (Night)', '22:00', '06:00']]) {
     await store.set('shifts', id, { name, starts_at, ends_at });

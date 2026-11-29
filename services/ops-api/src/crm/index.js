@@ -1,7 +1,8 @@
 /**
  * CRM layer: each company chooses where KamSathi tickets are recorded.
  *
- *   companies.crm_provider = 'salesforce' | 'servicenow' | 'none'
+ *   companies.crm_provider = 'salesforce' | 'servicenow' | 'none'   (primary: voice CRM tools use it)
+ *   companies.crm_mirrors  = ['servicenow', ...]                    (optional: tickets are copied here too)
  *
  * Credentials never live in the database. They come from the environment (or a secret manager
  * that populates it), optionally per company: CRM_<COMPANY>_SALESFORCE_* overrides SALESFORCE_*.
@@ -61,10 +62,14 @@ export function createCrm({ store, env = process.env, fetchImpl = globalThis.fet
     return def ? { provider: name, label: def.label, record: def.record } : { provider: 'none', label: 'None', record: null };
   }
 
-  /** Mirror a ticket to the company's CRM. Returns the link or null; never throws. */
-  async function syncTicket(company, ticket) {
-    const p = company && provider(company.id, company.crm_provider);
-    if (!p?.configured) return null;
+  /** CRMs a company's tickets go to: its primary CRM first, then any extra mirrors (crm_mirrors). */
+  function targets(company) {
+    if (!company) return [];
+    const names = [company.crm_provider, ...(Array.isArray(company.crm_mirrors) ? company.crm_mirrors : [])];
+    return [...new Set(names)].filter((n) => providers[n]).map((n) => provider(company.id, n)).filter((p) => p?.configured);
+  }
+
+  async function syncOne(p, ticket) {
     try {
       const r = await p.upsert(ticket, await store.get(ticket.id, p.name));
       await store.save(ticket.id, p.name, r);
@@ -75,10 +80,22 @@ export function createCrm({ store, env = process.env, fetchImpl = globalThis.fet
     }
   }
 
-  /** Read the record status back from the CRM the ticket was synced to. */
+  /**
+   * Mirror a ticket to every CRM the company records in. Returns the primary CRM's link (or the
+   * first that succeeded) with `all` listing every successful link, or null; never throws.
+   */
+  async function syncTicket(company, ticket) {
+    const links = (await Promise.all(targets(company).map((p) => syncOne(p, ticket)))).filter(Boolean);
+    if (!links.length) return null;
+    return { ...links[0], all: links };
+  }
+
+  /** Read the record status back, preferring the company's primary CRM when the ticket is there. */
   async function pullStatus(company, ticketId) {
-    const link = await store.latest(ticketId);
-    if (!link || !company) return null;
+    if (!company) return null;
+    const primary = await store.get(ticketId, company.crm_provider);
+    const link = primary?.external_id ? primary : await store.latest(ticketId);
+    if (!link) return null;
     const p = provider(company.id, link.provider);
     if (!p?.configured) return null;
     try {
@@ -90,18 +107,24 @@ export function createCrm({ store, env = process.env, fetchImpl = globalThis.fet
     }
   }
 
-  async function health(company) {
-    const name = company?.crm_provider ?? 'none';
+  async function check(company, name) {
     const base = describe(name);
     const p = company && provider(company.id, name);
-    const available = Object.fromEntries(Object.keys(providers).map((n) => [n, !!provider(company?.id ?? 'default', n)?.configured]));
-    if (!p) return { ...base, enabled: false, available };
-    if (!p.configured) return { ...base, enabled: false, configured: false, available };
+    if (!p) return { ...base, enabled: false };
+    if (!p.configured) return { ...base, enabled: false, configured: false };
     try {
-      return { ...base, enabled: true, configured: true, ok: true, ...(await p.health()), available };
+      return { ...base, enabled: true, configured: true, ok: true, ...(await p.health()) };
     } catch (e) {
-      return { ...base, enabled: true, configured: true, ok: false, error: String(e.message ?? e), available };
+      return { ...base, enabled: true, configured: true, ok: false, error: String(e.message ?? e) };
     }
+  }
+
+  async function health(company) {
+    const name = company?.crm_provider ?? 'none';
+    const available = Object.fromEntries(Object.keys(providers).map((n) => [n, !!provider(company?.id ?? 'default', n)?.configured]));
+    const mirrorNames = [...new Set(Array.isArray(company?.crm_mirrors) ? company.crm_mirrors : [])].filter((n) => providers[n] && n !== name);
+    const mirrors = await Promise.all(mirrorNames.map((n) => check(company, n)));
+    return { ...(await check(company, name)), mirrors, available };
   }
 
   /** Runs a CRM operation (search, overview, list, create, update, note) for the company's provider. */
