@@ -62,6 +62,13 @@ salesforce-deploy: ## Deploy KamSathi Case fields, Voice origin and permission s
 servicenow-sample-data: ## Load sample companies and Incidents into the ServiceNow instance in services/ops-api/.env
 	node --env-file=services/ops-api/.env servicenow/sample-data.mjs
 
+salesforce-production: ## Integration user, people, queue, reports and the KamSathi Operations dashboard in the Salesforce org
+	node --env-file=services/ops-api/.env salesforce/setup-production.mjs
+	node --env-file=services/ops-api/.env salesforce/deploy-dashboard.mjs
+
+servicenow-production: ## People, Plant Maintenance group, KamSathi navigator app and reports (needs SERVICENOW_ADMIN_USERNAME/PASSWORD)
+	node --env-file=services/ops-api/.env servicenow/setup-production.mjs
+
 salesforce-dev: ## Refresh the Salesforce session token for local dev in services/ops-api/.env (other settings kept)
 	@python3 -c "import json,re,os,subprocess as s; o='$(SF_ORG)'; p='services/ops-api/.env'; \
 	url=json.loads(s.check_output(['sf','org','display','--target-org',o,'--json']))['result']['instanceUrl']; \

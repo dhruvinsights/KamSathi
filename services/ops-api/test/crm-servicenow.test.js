@@ -12,10 +12,23 @@ test('servicenow: creates an Incident when none exists for the ticket', async ()
   const r = await createServiceNowProvider(cfg, f).upsert(ticket, null);
   assert.deepEqual(r, { external_id: 'abc', external_number: 'INC0010001', external_status: 'New' });
   assert.match(f.calls[0].url, /correlation_id=MT-1042/);
-  assert.equal(f.calls[1].method, 'POST');
-  const b = JSON.parse(f.calls[1].body);
+  const post = f.calls.find((c) => c.method === 'POST');
+  const b = JSON.parse(post.body);
   assert.equal(b.urgency, '1'); assert.equal(b.correlation_display, 'KamSathi'); assert.match(b.description, /Recurring fault/);
-  assert.match(f.calls[1].headers.authorization, /^Basic /);
+  assert.match(post.headers.authorization, /^Basic /);
+});
+
+test('servicenow: a new Incident goes to the assignment group and the KamSathi technician', async () => {
+  const f = fake((url, init) => {
+    if (init.method !== 'GET') return [201, { result: { sys_id: 'abc', number: 'INC0010002', state: '1' } }];
+    if (url.includes('sys_user_group')) return [200, { result: [{ sys_id: 'grp1' }] }];
+    if (url.includes('sys_user?')) return [200, { result: [{ sys_id: 'usr1' }] }];
+    return [200, { result: [] }];
+  });
+  await createServiceNowProvider(cfg, f).upsert({ ...ticket, assignee_name: 'Imran Shaikh' }, null);
+  const b = JSON.parse(f.calls.find((c) => c.method === 'POST').body);
+  assert.equal(b.assignment_group, 'grp1'); assert.equal(b.assigned_to, 'usr1');
+  assert.ok(f.calls.some((c) => /name%3DPlant%20Maintenance|name=Plant%20Maintenance/.test(c.url)));
 });
 
 test('servicenow: updates the existing Incident and sends close fields when resolved', async () => {

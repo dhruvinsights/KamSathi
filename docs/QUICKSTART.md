@@ -65,6 +65,8 @@ Values go in `services/ops-api/.env` (git-ignored). Restart `run.sh` after chang
 | Google sign-in on mobile | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in `apps/mobile/.env`; iOS also needs the reversed iOS client ID as `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME`. `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` is an optional explicit override. | Enable Google in Firebase Authentication. Register the Android package with its debug/release SHA-1 fingerprints. Rebuild the native app after adding the OAuth settings. |
 | Google Calendar, Sheets, Gmail in the portal | nothing in `.env` | Enable Google in Firebase console → Authentication → Sign-in method |
 
+For a production org, `make salesforce-production` creates the API-only integration user, the supervisor and technician users, the Plant Maintenance queue, the KamSathi reports and the **KamSathi Operations** dashboard; then set the External Client App's Run As user to `kamsathi.integration@…`. `make servicenow-production` (admin login) creates the people, the Plant Maintenance group and a **KamSathi** navigator app with lists and reports. New Cases and Incidents are routed to the technician KamSathi assigned.
+
 Then pick the CRM in the portal under **Integrations → CRM**. To record every ticket in both CRMs, tick **Also copy every ticket to** there (or set `CRM_MIRRORS=servicenow` before seeding). The first CRM stays the one voice search and notes use; status changes in either CRM reach the other.
 
 ### Optional semantic workplace search

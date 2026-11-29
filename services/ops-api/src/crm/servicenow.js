@@ -22,6 +22,8 @@ export function servicenowConfig(env = process.env, prefix = 'SERVICENOW') {
     instanceUrl, username: get('USERNAME'), password: get('PASSWORD'),
     clientId: get('CLIENT_ID'), clientSecret: get('CLIENT_SECRET'),
     timeoutMs: Number(get('TIMEOUT_MS') ?? 4000), closeCode: get('CLOSE_CODE'),
+    // Incidents go to this assignment group; the KamSathi technician becomes assigned_to when they exist as a user.
+    assignmentGroup: get('ASSIGNMENT_GROUP') ?? 'Plant Maintenance',
   };
   cfg.configured = !!instanceUrl && ((!!cfg.username && !!cfg.password) || (!!cfg.clientId && !!cfg.clientSecret));
   return cfg;
@@ -63,6 +65,22 @@ export function createServiceNowProvider(cfg, fetchImpl = globalThis.fetch) {
   }
 
   const FIELDS = 'sys_id,number,state';
+
+  // Names → sys_ids, looked up once per process (a missing group or user just leaves the field empty).
+  const ids = new Map();
+  async function idOf(table, field, value) {
+    if (!value) return null;
+    const key = `${table}:${value}`;
+    if (!ids.has(key)) {
+      const rows = await call('GET', `/table/${table}?sysparm_query=${field}=${encodeURIComponent(value)}^active=true&sysparm_fields=sys_id&sysparm_limit=1`).catch(() => []);
+      ids.set(key, rows?.[0]?.sys_id ?? null);
+    }
+    return ids.get(key);
+  }
+  async function routing(ticket) {
+    const [group, tech] = await Promise.all([idOf('sys_user_group', 'name', cfg.assignmentGroup), idOf('sys_user', 'name', ticket.assignee_name)]);
+    return { ...(group ? { assignment_group: group } : {}), ...(tech ? { assigned_to: tech } : {}) };
+  }
 
   function incidentFields(ticket) {
     const machine = ticket.machine_name ?? ticket.machine_id;
@@ -108,9 +126,10 @@ export function createServiceNowProvider(cfg, fetchImpl = globalThis.fetch) {
         const found = await call('GET', `/table/incident?sysparm_query=correlation_id=${encodeURIComponent(ticket.id)}&sysparm_fields=${FIELDS}&sysparm_limit=1`);
         sysId = found?.[0]?.sys_id;
       }
+      // Routing is set when the Incident is created; later reassignment in ServiceNow is left alone.
       const rec = sysId
         ? await write('PATCH', `/table/incident/${sysId}?sysparm_fields=${FIELDS}`, incidentFields(ticket))
-        : await write('POST', `/table/incident?sysparm_fields=${FIELDS}`, incidentFields(ticket));
+        : await write('POST', `/table/incident?sysparm_fields=${FIELDS}`, { ...incidentFields(ticket), ...(await routing(ticket)) });
       return { external_id: rec.sys_id, external_number: rec.number, external_status: STATE_LABEL[rec.state] ?? rec.state };
     },
 

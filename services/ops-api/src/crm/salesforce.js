@@ -18,6 +18,8 @@ export function salesforceConfig(env = process.env, prefix = 'SALESFORCE') {
   const cfg = {
     instanceUrl, clientId: get('CLIENT_ID'), clientSecret: get('CLIENT_SECRET'), accessToken: get('ACCESS_TOKEN'),
     timeoutMs: Number(get('TIMEOUT_MS') ?? 3500),
+    // New Cases are owned by the KamSathi technician's Salesforce user, else this Case queue (developer name).
+    caseQueue: get('CASE_QUEUE') ?? 'KamSathi_Plant_Maintenance',
   };
   cfg.configured = !!instanceUrl && (!!cfg.accessToken || (!!cfg.clientId && !!cfg.clientSecret));
   return cfg;
@@ -55,6 +57,18 @@ export function createSalesforceProvider(cfg, fetchImpl = globalThis.fetch) {
     return json;
   }
 
+  const owners = new Map();
+  async function ownerFor(ticket) {
+    const key = ticket.assignee_name ?? '';
+    if (!owners.has(key)) {
+      const esc = (v) => String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const pick = async (soql) => (await call('GET', `/query?q=${encodeURIComponent(soql)}`).catch(() => ({ records: [] }))).records?.[0]?.Id ?? null;
+      owners.set(key, (ticket.assignee_name && await pick(`SELECT Id FROM User WHERE Name='${esc(ticket.assignee_name)}' AND IsActive=true LIMIT 1`))
+        ?? (cfg.caseQueue && await pick(`SELECT Id FROM Group WHERE Type='Queue' AND DeveloperName='${esc(cfg.caseQueue)}' LIMIT 1`)) ?? null);
+    }
+    return owners.get(key);
+  }
+
   return {
     ops: salesforceOperations(call),
     name: 'salesforce',
@@ -63,6 +77,7 @@ export function createSalesforceProvider(cfg, fetchImpl = globalThis.fetch) {
 
     /** Upsert; returns { external_id, external_number, external_status }. */
     async upsert(ticket, link) {
+      let owner;
       const res = await call('PATCH', `/sobjects/Case/KamSathi_Ticket_Id__c/${encodeURIComponent(ticket.id)}`, {
         Subject: `[${ticket.id}] ${ticket.machine_name ?? ticket.machine_id}: ${ticket.symptom || 'machine breakdown'}`.slice(0, 255),
         Description: ticketDetails(ticket).slice(0, 32000),
@@ -76,6 +91,8 @@ export function createSalesforceProvider(cfg, fetchImpl = globalThis.fetch) {
         Spoken_Language__c: ticket.language ?? null,
         Recurring_Fault__c: !!ticket.recurring,
         Linked_Tickets__c: (ticket.linked_ticket_ids ?? []).join(', ') || null,
+        // Owner is chosen when the Case is created; reassignment in Salesforce is left alone.
+        ...(!link?.external_id && (owner = await ownerFor(ticket)) ? { OwnerId: owner } : {}),
       });
       const id = res.id ?? link?.external_id;
       const c = await call('GET', `/sobjects/Case/${id}?fields=CaseNumber,Status`);

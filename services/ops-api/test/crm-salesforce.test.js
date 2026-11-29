@@ -16,9 +16,27 @@ test('salesforce: upserts Case by external id and maps fields', async () => {
   const f = fake((url, init) => init.method === 'PATCH' ? [201, { id: '500X' }] : [200, { CaseNumber: '00001004', Status: 'New' }]);
   const r = await createSalesforceProvider(cfg, f).upsert(ticket, null);
   assert.deepEqual(r, { external_id: '500X', external_number: '00001004', external_status: 'New' });
-  assert.match(f.calls[0].url, /\/sobjects\/Case\/KamSathi_Ticket_Id__c\/MT-1042$/);
-  const b = JSON.parse(f.calls[0].body);
+  const up = f.calls.find((c) => c.method === 'PATCH');
+  assert.match(up.url, /\/sobjects\/Case\/KamSathi_Ticket_Id__c\/MT-1042$/);
+  const b = JSON.parse(up.body);
   assert.equal(b.Priority, 'High'); assert.equal(b.Origin, 'Voice'); assert.equal(b.Linked_Tickets__c, 'MT-1039');
+});
+
+test('salesforce: a new Case is owned by the technician, else the maintenance queue; updates keep the owner', async () => {
+  const owner = (records) => fake((url, init) => {
+    if (init.method === 'PATCH') return [201, { id: '500X' }];
+    if (url.includes('/query')) return [200, { records: records(decodeURIComponent(url)) }];
+    return [200, { CaseNumber: '00001004', Status: 'New' }];
+  });
+  let f = owner((u) => (u.includes("Name='Imran Shaikh'") ? [{ Id: '005TECH' }] : [{ Id: '00GQUEUE' }]));
+  await createSalesforceProvider(cfg, f).upsert({ ...ticket, assignee_name: 'Imran Shaikh' }, null);
+  assert.equal(JSON.parse(f.calls.find((c) => c.method === 'PATCH').body).OwnerId, '005TECH');
+  f = owner((u) => (u.includes('FROM Group') ? [{ Id: '00GQUEUE' }] : []));
+  await createSalesforceProvider(cfg, f).upsert({ ...ticket, assignee_name: 'Nobody Here' }, null);
+  assert.equal(JSON.parse(f.calls.find((c) => c.method === 'PATCH').body).OwnerId, '00GQUEUE');
+  f = owner(() => [{ Id: '005TECH' }]);
+  await createSalesforceProvider(cfg, f).upsert({ ...ticket, assignee_name: 'Imran Shaikh' }, { external_id: '500X' });
+  assert.equal(JSON.parse(f.calls.find((c) => c.method === 'PATCH').body).OwnerId, undefined);
 });
 
 test('salesforce: Closed maps back to resolved', async () => {
