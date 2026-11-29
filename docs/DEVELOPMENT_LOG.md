@@ -15,7 +15,7 @@ This is the shared, dated record of project work and decisions. Never add accoun
 - Personal test account/contact details are intentionally omitted from this log. The approved profile contains test contact details and must not be used as production data.
 - The dashboard's local Firebase `authDomain` had an `http://` prefix, producing a malformed Google popup URL. Normalized the ignored local mobile/dashboard config to the Firebase hostname form and updated `make firebase-config` to strip either URL scheme. Reloaded the local dashboard and verified its sign-in page renders; no Google OAuth flow was started because the seeded supervisor has no Firebase login configured.
 - Integration readiness check: local Ops API is `STORE=memory`; the selected company CRM is `none`; ServiceNow is configured but its credential was exposed in the historical handoff, so do not call it until rotated. Salesforce is not configured. Gemini live voice calls remain blocked until its exposed API key is rotated.
-- Current local smoke test: worker home reached after Google sign-in; the Gemini live model indicator is visible. No live microphone/model request or CRM request/write was sent.
+- Current local smoke test: worker home reached after Google sign-in. Voice chat displayed a Gemini response; the local audit shows 3 voice sessions and 0 tool actions. Closed the voice chat and confirmed Android logged microphone recording stopped. Do not make more live calls until the exposed Gemini key is rotated. No CRM request/write was sent.
 
 ## Next
 
@@ -38,4 +38,4 @@ All listed commits use the personal `Gola-K` identity and remain local; nothing 
 
 - Approved the one pending test profile after the user confirmed. The Nothing Phone 2 completed Continue with Google and reached the Hindi home screen.
 - Re-ran checks: Ops API 38/38, agent 11/11, mobile and dashboard typechecks pass. Dashboard config-generation dry-run and local HTTP 200 check pass.
-- Pending manual tests: live Gemini voice (rotate API key first); ServiceNow (rotate integration password first); Salesforce (credentials not configured); supervisor portal login (seeded Meena Firebase identity not configured).
+- Pending manual tests: repeat live Gemini voice (rotate API key first); ServiceNow (rotate integration password first); Salesforce (credentials not configured); supervisor portal login (seeded Meena Firebase identity not configured).
