@@ -19,7 +19,7 @@ This is the shared, dated record of project work and decisions. Never add accoun
 
 ## Next
 
-- Create or link a Firebase supervisor identity before browser admin portal sign-in; the seeded Meena profile has only the demo API PIN path, not usable portal credentials.
+- Firebase already has a Meena/S-201 email-provider account. Its password is unknown. Set a new one with `services/ops-api/scripts/firebase-demo-users.mjs` and the ignored `.demo-users.json` after Google Cloud ADC is available; the user must enter and submit the password. Then complete the browser portal login and inspect HR/integration views.
 - Rotate the Gemini API key and ServiceNow integration password before live model/CRM calls; configure Salesforce credentials before testing that connector.
 - Retest multi-language signup persistence against durable Firestore instead of the local in-memory demo API.
 - Use small local commits with the `git personal` identity. Push only when explicitly requested.
@@ -30,12 +30,26 @@ This is the shared, dated record of project work and decisions. Never add accoun
 - `a4492db` — distributed tracing and optional semantic search
 - `ffe47b5` — supervisor workflow and continuity documentation
 - `905bfd4` — select an available iPhone simulator
+- `891a277` — record local commit history
 - `830a046` — normalize Firebase auth domain for sign-in
+- `7bbf2dd` — record phone sign-in smoke test
+- `d0ead1e` — record voice session audit result
 
-All listed commits use the personal `Gola-K` identity and remain local; nothing was pushed.
+All eight commits use the personal `Gola-K` identity and were pushed to `origin/main` on 2026-11-29. Local `main` and `origin/main` matched at that point.
 
 ## 2026-11-29 follow-up
 
 - Approved the one pending test profile after the user confirmed. The Nothing Phone 2 completed Continue with Google and reached the Hindi home screen.
 - Re-ran checks: Ops API 38/38, agent 11/11, mobile and dashboard typechecks pass. Dashboard config-generation dry-run and local HTTP 200 check pass.
-- Pending manual tests: repeat live Gemini voice (rotate API key first); ServiceNow (rotate integration password first); Salesforce (credentials not configured); supervisor portal login (seeded Meena Firebase identity not configured).
+- Pending manual tests: repeat live Gemini voice (rotate API key first); ServiceNow (rotate integration password first); Salesforce (credentials not configured); supervisor portal login (Meena password reset required).
+
+## 2026-11-29 continuation: admin access, UI toolkit, deployment
+
+- Corrected the earlier portal-account assumption: Firebase Authentication already contains the seeded supervisor email account `meena@kamsathi.demo` using the Email provider. The matching seed profile is S-201, and the API links Firebase identities to a worker by exact email on first session. Its existing password is unknown, so no password change or login was attempted.
+- Firebase Console confirms the account exists, but this Mac has no Google Cloud Application Default Credentials. The repo's `firebase-demo-users.mjs` can create/reset demo logins from the ignored `services/ops-api/.demo-users.json`; updated it to reset only the worker IDs present in that file, so a single S-201 password can be managed without touching other demo users. The file is already git-ignored. The user must choose and enter the new password themselves, then report when ready for the portal login check.
+- The portal is still at `http://127.0.0.1:5173/` awaiting Meena's Firebase email/password. Once signed in, the dashboard uses the Firebase ID token to fetch `/v1/auth/session`, then loads Overview, Tickets, Approvals, HR, Complaints, Team, Knowledge, Activity, and Integrations from the local Ops API.
+- Added project-local Codex skills: Anthropic `frontend-design`, Expo `expo-native-ui`, `expo-ui`, `expo-animation`, and Vercel `vercel-react-native-skills`. Security reports from the installer showed Safe / 0 Socket alerts / Low Risk for the selected packages. Added the technology fit notes to `docs/UI_UX_TOOLKIT.md`; no UI libraries were added to app dependencies.
+- Added `docs/DEPLOYMENT_PLAN.md`: current Dockerfiles can run the Ops API and voice agent on Cloud Run; durable Firestore is already implemented but not used locally; Firebase Hosting can serve the Vite admin app and rewrite `/v1/**` to the API. Current API/agent CORS settings are wildcard and need production allowlists. Voice WebSockets need explicit timeout/reconnect handling.
+- The hackathon page describes the build target as Gemini Enterprise and assigns Gemini Enterprise capability 25%+ of the score; current repo uses Gemini API through ADK. Verify event eligibility/interpretation before final submission claims.
+- Noted the intermittent voice echo loop reported during speaker playback; it still needs a device reproduction and audio capture/playback review.
+- Corrected Git continuity: the eight Gola-K commits through `d0ead1e` were pushed to `origin/main`; `main` is currently aligned with `origin/main`.

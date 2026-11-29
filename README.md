@@ -260,6 +260,8 @@ The model never touches the database. It calls typed tools, and the Operations A
 
 **Project continuity:** see [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) for dated decisions, progress and next steps.
 
+**Design and deployment decisions:** see [docs/UI_UX_TOOLKIT.md](docs/UI_UX_TOOLKIT.md) and [docs/DEPLOYMENT_PLAN.md](docs/DEPLOYMENT_PLAN.md).
+
 ```bash
 ./scripts/setup.sh                # installs everything, keeps existing .env files
 ./scripts/run.sh ios              # backend + app in the iPhone simulator
