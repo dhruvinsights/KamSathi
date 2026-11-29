@@ -20,3 +20,12 @@ This is the shared, dated record of project work and decisions. Never add accoun
 - Test Google sign-in with an approved profile on the Nothing Phone 2.
 - Continue validating the multi-language signup data through the API and admin portal.
 - Use small local commits with the `git personal` identity. Push only when explicitly requested.
+
+## Commits created
+
+- `34c5bdc` — Google sign-in and multilingual worker profiles
+- `a4492db` — distributed tracing and optional semantic search
+- `ffe47b5` — supervisor workflow and continuity documentation
+- `905bfd4` — select an available iPhone simulator
+
+All four commits use the personal `Gola-K` identity and remain local; nothing was pushed.
