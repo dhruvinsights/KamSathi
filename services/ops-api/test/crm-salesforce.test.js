@@ -43,3 +43,17 @@ test('salesforce: Closed maps back to resolved', async () => {
   const f = fake(() => [200, { CaseNumber: '00001004', Status: 'Closed' }]);
   assert.equal((await createSalesforceProvider(cfg, f).fetchStatus({ external_id: '500X' })).local_status, 'resolved');
 });
+
+test('salesforce: a Case is still created when the owner cannot be set', async () => {
+  let tries = 0;
+  const f = fake((url, init) => {
+    if (init.method === 'PATCH') {
+      tries++;
+      return JSON.parse(init.body).OwnerId ? [400, [{ message: 'insufficient access rights on cross-reference id', errorCode: 'INSUFFICIENT_ACCESS_ON_CROSS_REFERENCE_ENTITY' }]] : [201, { id: '500Y' }];
+    }
+    if (url.includes('/query')) return [200, { records: [{ Id: '005TECH' }] }];
+    return [200, { CaseNumber: '00001020', Status: 'New' }];
+  });
+  const r = await createSalesforceProvider(cfg, f).upsert({ ...ticket, assignee_name: 'Imran Shaikh' }, null);
+  assert.equal(tries, 2); assert.equal(r.external_number, '00001020');
+});

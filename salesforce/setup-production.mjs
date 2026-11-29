@@ -51,6 +51,7 @@ await sf('PATCH', `/sobjects/PermissionSet/${ps.Id}`, {
   Description: 'Least privilege for the KamSathi Ops API: mirrors voice tickets to Cases and serves the voice CRM tools.',
   PermissionsApiEnabled: true,
   PermissionsEditTask: true, // Task access is a user permission, not an object permission
+  PermissionsTransferAnyCase: true, // lets a new Case be owned by the technician or the maintenance queue
 });
 const OBJECTS = {
   Case: { R: 1, C: 1, E: 1 }, Account: { R: 1 }, Contact: { R: 1 }, Asset: { R: 1 },
@@ -64,22 +65,19 @@ for (const [obj, p] of Object.entries(OBJECTS)) {
     else await sf('POST', '/sobjects/ObjectPermissions', { ParentId: ps.Id, SobjectType: obj, ...want });
   } catch (e) { log(`object ${obj}: ${e.message.slice(0, 160)}`); }
 }
-const FIELDS = [
-  'Case.KamSathi_Ticket_Id__c', 'Case.Linked_Tickets__c', 'Case.Machine__c', 'Case.Recurring_Fault__c', 'Case.Spoken_Language__c',
-  'Case.Worker_Id__c', 'Case.Description', 'Case.Priority', 'Case.Reason', 'Case.Type', 'Case.Origin',
-  'Opportunity.NextStep', 'Opportunity.Amount', 'Task.Description', 'Task.ActivityDate',
-  'Account.Type', 'Account.Industry', 'Account.Phone', 'Account.Description', 'Account.BillingAddress',
-  'Contact.Title', 'Contact.Phone', 'Contact.Email', 'Asset.SerialNumber', 'Asset.Status',
-];
-const readOnly = (f) => /^(Account|Contact|Asset)\./.test(f);
-for (const field of FIELDS) {
-  const [obj] = field.split('.');
-  const cur = await one(`SELECT Id FROM FieldPermissions WHERE ParentId='${ps.Id}' AND Field='${field}'`);
-  const want = { PermissionsRead: true, PermissionsEdit: !readOnly(field) };
-  try {
-    if (cur) await sf('PATCH', `/sobjects/FieldPermissions/${cur.Id}`, want);
-    else await sf('POST', '/sobjects/FieldPermissions', { ParentId: ps.Id, SobjectType: obj, Field: field, ...want });
-  } catch (e) { if (!/not permissionable|INVALID_FIELD|FIELD_INTEGRITY/.test(e.message)) log(`field ${field}: ${e.message.slice(0, 160)}`); }
+// Field-level security: every permissionable field the voice CRM tools may read on these objects
+// (found by describe, so new KamSathi fields are covered too); edit only where the object is editable.
+const existing = new Map((await q(`SELECT Id, Field FROM FieldPermissions WHERE ParentId='${ps.Id}'`)).map((f) => [f.Field, f.Id]));
+for (const [obj, p] of Object.entries({ ...OBJECTS, Task: { R: 1, E: 1 } })) {
+  const fields = (await sf('GET', `/sobjects/${obj}/describe`)).fields.filter((f) => f.permissionable);
+  for (const f of fields) {
+    const field = `${obj}.${f.name}`;
+    const want = { PermissionsRead: true, PermissionsEdit: !!p.E && f.updateable };
+    try {
+      if (existing.has(field)) await sf('PATCH', `/sobjects/FieldPermissions/${existing.get(field)}`, want);
+      else await sf('POST', '/sobjects/FieldPermissions', { ParentId: ps.Id, SobjectType: obj, Field: field, ...want });
+    } catch (e) { if (!/INVALID_OR_NULL_FOR_RESTRICTED|FIELD_INTEGRITY|not permissionable/.test(e.message)) log(`field ${field}: ${e.message.slice(0, 140)}`); }
+  }
 }
 log('permission set KamSathi_Integration ready');
 

@@ -77,8 +77,8 @@ export function createSalesforceProvider(cfg, fetchImpl = globalThis.fetch) {
 
     /** Upsert; returns { external_id, external_number, external_status }. */
     async upsert(ticket, link) {
-      let owner;
-      const res = await call('PATCH', `/sobjects/Case/KamSathi_Ticket_Id__c/${encodeURIComponent(ticket.id)}`, {
+      const owner = !link?.external_id ? await ownerFor(ticket) : null;
+      const send = (withOwner) => call('PATCH', `/sobjects/Case/KamSathi_Ticket_Id__c/${encodeURIComponent(ticket.id)}`, {
         Subject: `[${ticket.id}] ${ticket.machine_name ?? ticket.machine_id}: ${ticket.symptom || 'machine breakdown'}`.slice(0, 255),
         Description: ticketDetails(ticket).slice(0, 32000),
         Priority: PRIORITY[ticket.priority] ?? 'Medium',
@@ -92,7 +92,12 @@ export function createSalesforceProvider(cfg, fetchImpl = globalThis.fetch) {
         Recurring_Fault__c: !!ticket.recurring,
         Linked_Tickets__c: (ticket.linked_ticket_ids ?? []).join(', ') || null,
         // Owner is chosen when the Case is created; reassignment in Salesforce is left alone.
-        ...(!link?.external_id && (owner = await ownerFor(ticket)) ? { OwnerId: owner } : {}),
+        ...(withOwner && owner ? { OwnerId: owner } : {}),
+      });
+      // Never lose a ticket over routing: if the owner cannot be set, create the Case without it.
+      const res = await send(true).catch((e) => {
+        if (owner && /INSUFFICIENT_ACCESS|cross-reference|insufficient access/i.test(String(e.message))) return send(false);
+        throw e;
       });
       const id = res.id ?? link?.external_id;
       const c = await call('GET', `/sobjects/Case/${id}?fields=CaseNumber,Status`);
@@ -105,8 +110,15 @@ export function createSalesforceProvider(cfg, fetchImpl = globalThis.fetch) {
     },
 
     async health() {
-      const r = await call('GET', '/limits');
-      return { api_requests_remaining: r?.DailyApiRequests?.Remaining ?? null };
+      try {
+        const r = await call('GET', '/limits');
+        return { api_requests_remaining: r?.DailyApiRequests?.Remaining ?? null };
+      } catch (e) {
+        // A least-privilege integration user cannot read org limits; a Case query proves the connection.
+        if (!/salesforce_403/.test(String(e.message))) throw e;
+        await call('GET', `/query?q=${encodeURIComponent('SELECT Id FROM Case LIMIT 1')}`);
+        return { api_requests_remaining: null };
+      }
     },
   };
 }
