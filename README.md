@@ -250,13 +250,15 @@ The model never touches the database. It calls typed tools, and the Operations A
 - **Emergencies first,** in every supported language. KamSathi never operates machinery.
 - **Secrets stay secret.** Webhook keys are masked; sign-in tokens are redacted from logs; Google tokens stay in the browser.
 
-**Tests:** 37 API tests, 11 agent tests, type-checked app and portal, plus a 30-conversation evaluation set in Hindi, English and Hinglish ([docs/EVALUATION.md](docs/EVALUATION.md)).
+**Tests:** 38 API tests, 11 agent tests, type-checked app and portal, plus a 30-conversation evaluation set in Hindi, English and Hinglish ([docs/EVALUATION.md](docs/EVALUATION.md)).
 
 ---
 
 ## 🚀 Run it
 
 **Teammates:** follow [docs/QUICKSTART.md](docs/QUICKSTART.md). One setup command, one run command.
+
+**Project continuity:** see [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) for dated decisions, progress and next steps.
 
 ```bash
 ./scripts/setup.sh                # installs everything, keeps existing .env files

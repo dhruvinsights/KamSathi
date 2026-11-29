@@ -32,7 +32,7 @@ Code changes appear in the app straight away.
 ## 3. Use it
 
 **Worker app**
-1. Pick your language (29 to choose from), then sign in with the worker login from your team lead.
+1. Pick your language (40 to choose from), then sign in with the worker login from your team lead.
 2. A five-step tour plays, read aloud by the phone's own voice. It needs no internet; tap **Skip** to jump ahead.
 3. Tap the orb and speak, or type in the box at the bottom. Try:
    - *"Packaging Line 2 phir se band ho gayi hai"* (machine fault: KamSathi reads it back, you say *"haan"*)
@@ -43,11 +43,14 @@ Code changes appear in the app straight away.
 
 **Admin portal** (supervisor login from your team lead): http://127.0.0.1:5173
 - Overview, tickets, approvals, HR requests, complaints, team, voice activity
+- To approve a worker, sign in with a supervisor account for the same plant, open **Approvals → New signups**, verify the details, then choose **Approve** or **Reject**. A worker can sign in only after approval, using the same method used at signup.
 - **Knowledge base**: drop PDFs, Markdown, text or CSV FAQs; workers can then ask about them by voice
 - **Integrations**: choose the CRM (Salesforce or ServiceNow) and connect Google Workspace
 
 On your Mac the data is in memory: it starts from the same demo plant every time and resets when you stop
 `run.sh`. In the simulator the microphone is your Mac's microphone.
+
+The demo seed names **Meena Kulkarni (S-201)** as supervisor. This is sample data, not a production login. The real supervisor must have an active supervisor profile for the worker's plant and a linked Firebase account; get that account from your team lead.
 
 ## 4. Optional: CRM and Google (team lead's setup)
 
@@ -59,9 +62,18 @@ Values go in `services/ops-api/.env` (git-ignored). Restart `run.sh` after chang
 | Salesforce | `SALESFORCE_INSTANCE_URL`, `SALESFORCE_ACCESS_TOKEN` | `make salesforce-dev` fills both from the Salesforce CLI; the token lasts about 2 hours |
 | ServiceNow | `SERVICENOW_INSTANCE_URL`, `SERVICENOW_USERNAME`, `SERVICENOW_PASSWORD` | Use the `kamsathi.integration` user (API-only, `itil` role). `make servicenow-sample-data` loads sample Incidents |
 | Google Chat alerts | a Chat space webhook | Paste it in the portal: Integrations → Google Chat alerts |
-| Google sign-in, Calendar, Sheets, Gmail | nothing in `.env` | Enable Google in Firebase console → Authentication → Sign-in method |
+| Google sign-in on mobile | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in `apps/mobile/.env`; iOS also needs the reversed iOS client ID as `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME`. `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` is an optional explicit override. | Enable Google in Firebase Authentication. Register the Android package with its debug/release SHA-1 fingerprints. Rebuild the native app after adding the OAuth settings. |
+| Google Calendar, Sheets, Gmail in the portal | nothing in `.env` | Enable Google in Firebase console → Authentication → Sign-in method |
 
 Then pick the CRM in the portal under **Integrations → CRM**.
+
+### Optional semantic workplace search
+
+Operations API knowledge search uses BM25 by default. To add multilingual semantic ranking, give the Operations API a
+Vertex AI service identity with model access, set `ENABLE_KNOWLEDGE_EMBEDDINGS=true`, and set `GOOGLE_CLOUD_PROJECT`
+and `GOOGLE_CLOUD_LOCATION` in `services/ops-api/.env`. This indexes policy chunks and embeds each search query with
+Vertex AI; BM25 remains available if embeddings are disabled or unavailable. Enabling it sends the indexed document
+text and queries to Vertex AI. Keep this off until the organization approves that data flow.
 
 ## If something goes wrong
 

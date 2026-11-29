@@ -1,0 +1,22 @@
+# KamSathi development log
+
+This is the shared, dated record of project work and decisions. Never add account credentials, OAuth secrets, real worker contact details, or test signup identifiers here.
+
+## 2026-11-29
+
+- Synced `main` to Dhruv's `5014ef3` handoff; the previous Codex working tree and its recovery stash are preserved.
+- Built and installed the Android debug app on the Nothing Phone 2 over USB. Cleared inherited macOS SDK/compiler variables for Android native builds.
+- Confirmed Google is enabled in Firebase Authentication for project `kamsathi-googlu`; the mobile Expo config reads the configured Google web client ID. The test signup record is still pending in the local API. No approval or completed Google login has been performed.
+- Approval flow: a supervisor with an active profile for the same plant signs in to the admin portal, then uses **Approvals → New signups** to approve or reject. Pending workers cannot sign in. After approval, the worker uses the same sign-in method as signup.
+- Demo seed supervisor: **Meena Kulkarni (S-201)**. This identifies the local sample profile; it does not provide a live supervisor login. Production access requires the team's active supervisor Firebase account linked to a supervisor profile for the worker's site.
+- The phone is currently connected to the local API configured with an in-memory store. Its pending test signup will be lost if that API process stops; do not treat the seeded supervisor profile as proof of a live Firebase login.
+- Signup language picker was single-select. It now stores all selected spoken languages separately while retaining one preferred language for the app's initial display and speech. Verified multi-select on the Nothing Phone 2 without submitting another signup; the phone is left on the signup screen.
+- Verification: 38 Operations API tests, 11 agent tests, and mobile/dashboard typechecks pass. The API rejects empty, unsupported, and preferred-language-not-in-spoken-list values; older signup clients default to their preferred language.
+- Personal test account/contact details are intentionally omitted from this log. The pending profile was not approved, and no credentials or access changes were made.
+
+## Next
+
+- Confirm the live supervisor account for the worker's site and approve or reject the pending test profile after reviewing its submitted details.
+- Test Google sign-in with an approved profile on the Nothing Phone 2.
+- Continue validating the multi-language signup data through the API and admin portal.
+- Use small local commits with the `git personal` identity. Push only when explicitly requested.
