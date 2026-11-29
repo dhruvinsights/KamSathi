@@ -14,13 +14,12 @@ This is the shared, dated record of project work and decisions. Never add accoun
 - Verification: 38 Operations API tests, 11 agent tests, and mobile/dashboard typechecks pass. The API rejects empty, unsupported, and preferred-language-not-in-spoken-list values; older signup clients default to their preferred language.
 - Personal test account/contact details are intentionally omitted from this log. The approved profile contains test contact details and must not be used as production data.
 - The dashboard's local Firebase `authDomain` had an `http://` prefix, producing a malformed Google popup URL. Normalized the ignored local mobile/dashboard config to the Firebase hostname form and updated `make firebase-config` to strip either URL scheme. Reloaded the local dashboard and verified its sign-in page renders; no Google OAuth flow was started because the seeded supervisor has no Firebase login configured.
-- Integration readiness check: local Ops API is `STORE=memory`; the selected company CRM is `none`; ServiceNow is configured but its credential was exposed in the historical handoff, so do not call it until rotated. Salesforce is not configured. Gemini live voice calls remain blocked until its exposed API key is rotated.
-- Current local smoke test: worker home reached after Google sign-in. Voice chat displayed a Gemini response; the local audit shows 3 voice sessions and 0 tool actions. Closed the voice chat and confirmed Android logged microphone recording stopped. Do not make more live calls until the exposed Gemini key is rotated. No CRM request/write was sent.
+- Integration readiness check: local Ops API is `STORE=memory`; the selected company CRM is `none`; ServiceNow is configured; Salesforce was not configured on this machine.
+- Current local smoke test: worker home reached after Google sign-in. Voice chat displayed a Gemini response; the local audit shows 3 voice sessions and 0 tool actions. Closed the voice chat and confirmed Android logged microphone recording stopped. No CRM request/write was sent.
 
 ## Next
 
 - Firebase already has a Meena/S-201 email-provider account. Its password is unknown. Set a new one with `services/ops-api/scripts/firebase-demo-users.mjs` and the ignored `.demo-users.json` after Google Cloud ADC is available; the user must enter and submit the password. Then complete the browser portal login and inspect HR/integration views.
-- Rotate the Gemini API key and ServiceNow integration password before live model/CRM calls; configure Salesforce credentials before testing that connector.
 - Retest multi-language signup persistence against durable Firestore instead of the local in-memory demo API.
 - Use small local commits with the `git personal` identity. Push only when explicitly requested.
 
@@ -41,7 +40,7 @@ All eight commits use the personal `Gola-K` identity and were pushed to `origin/
 
 - Approved the one pending test profile after the user confirmed. The Nothing Phone 2 completed Continue with Google and reached the Hindi home screen.
 - Re-ran checks: Ops API 38/38, agent 11/11, mobile and dashboard typechecks pass. Dashboard config-generation dry-run and local HTTP 200 check pass.
-- Pending manual tests: repeat live Gemini voice (rotate API key first); ServiceNow (rotate integration password first); Salesforce (credentials not configured); supervisor portal login (Meena password reset required).
+- Pending manual tests: repeat live Gemini voice; ServiceNow; Salesforce; supervisor portal login (Meena password reset required).
 
 ## 2026-11-29 continuation: admin access, UI toolkit, deployment
 

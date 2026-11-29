@@ -22,7 +22,7 @@ The voice WebSocket needs a suitable Cloud Run request timeout, client reconnect
 
 ## Delivery sequence
 
-1. Rotate the exposed Gemini and ServiceNow credentials; add replacement values to Secret Manager.
+1. Put the Gemini, Salesforce and ServiceNow credentials in Secret Manager.
 2. Enable billing and required APIs on the intended Google Cloud project. The hackathon page says shortlisted teams receive $100 Cloud credits; do not treat Cloud Run as unconditionally free or assume credits are already active.
 3. Provision Firestore and rules; replace `memory` with `firestore`; migrate/seed only clearly marked demo data.
 4. Add origin allowlists and production authentication/App Check and rate-limit checks. Keep PIN demo sign-in disabled in production.

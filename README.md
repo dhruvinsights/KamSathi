@@ -70,6 +70,8 @@ back, **does the real work in the company's systems**, and answers with a receip
 </tr>
 </table>
 
+<p align="center"><img src="docs/media/google-ecosystem.png" width="520" alt="KamSathi at the centre of the Google ecosystem: Gemini, Vertex AI, Android, Firebase, Cloud Run, Chat, Calendar, Sheets and Gmail" /></p>
+
 **How Gemini is used**
 
 - **Gemini Live (`gemini-3.8-live`)** streams the worker's speech in and KamSathi's voice out over one WebSocket. The worker can interrupt mid-sentence; the reply follows whatever language they switch to.
@@ -120,6 +122,7 @@ back, **does the real work in the company's systems**, and answers with a receip
 
 | Need | They say | KamSathi does |
 |---|---|---|
+| Hands-free | *"Hey Siri / Hey Google, open KamSathi"* | Opens straight into a live conversation, no tap needed |
 | Machine fault | *"Line 2 phir band ho gayi"* | Finds yesterday's MT-1039, reads back, creates **MT-1042** as a recurring high-priority fault, assigns the technician |
 | Move machines | *"Can I work on another machine?"* | Checks policy POL-REASSIGN-01, approves **RA-2001** or sends it to the supervisor |
 | Leave | *"परसों और उसके अगले दिन casual leave चाहिए"* | Turns "parso" into real dates, checks the balance, files **HR-2003** for approval |
@@ -141,7 +144,14 @@ back, **does the real work in the company's systems**, and answers with a receip
 | <img src="docs/media/portal/portal-04-complaints.png" width="440" /><br/>**Complaints**: review and resolve; anonymous stays anonymous | <img src="docs/media/portal/portal-05-knowledge.png" width="440" /><br/>**Knowledge base**: drop up to 50 PDFs, Markdown, text or CSV FAQs at once; test a question as a worker would ask |
 | <img src="docs/media/portal/portal-06-team.png" width="440" /><br/>**Team**: everyone at the site, their language and status | <img src="docs/media/portal/portal-07-activity.png" width="440" /><br/>**Voice activity**: every tool step, outcome, language and latency, with receipts |
 
-<p align="center"><img src="docs/media/portal/portal-08-integrations.png" width="900" alt="Integrations" /><br/><sub><b>Integrations</b>: choose the company CRM (Salesforce or ServiceNow), connect a Google Chat space, and sign in with Google for Calendar, Sheets and Gmail.</sub></p>
+<p align="center"><img src="docs/media/portal/portal-08-integrations.png" width="900" alt="Integrations" /><br/><sub><b>Integrations</b>: choose the company CRM (Salesforce or ServiceNow), optionally copy every ticket to the other one too, connect a Google Chat space, and sign in with Google for Calendar, Sheets and Gmail.</sub></p>
+
+### 🔗 Every voice ticket lands in the company CRM
+
+A worker says *"Line 2 ki motor kharab hai"*. KamSathi files **MT-1044**, and the same ticket appears as a Salesforce Case and a ServiceNow Incident, each tagged `[MT-1044]`. Closing it in either CRM resolves it in KamSathi and in the other CRM, and the worker hears it the next time they ask.
+
+<p align="center"><img src="docs/media/crm/salesforce-cases.png" width="900" alt="Salesforce Cases created by voice" /><br/><sub><b>Salesforce</b>: Case 00001018, Origin "Voice", priority set by KamSathi.</sub></p>
+<!--SERVICENOW-SHOT-->
 
 ---
 
@@ -171,6 +181,7 @@ ServiceNow, Google Workspace, and HRMS or CMMS adapters next).
 
 **Worker app (iOS and Android)**
 - One-tap live voice with barge-in, live captions and receipts; type instead of speaking at any time
+- Hands-free start: say **"Hey Siri, open KamSathi"** or **"Hey Google, open KamSathi"** and KamSathi is already listening when it opens, like an assistant; no tap needed. Switch it off from the home screen
 - 29 languages: Hindi, English, Hinglish, Marathi, Tamil, Telugu, Gujarati, Bengali, Kannada, Malayalam, Punjabi, Odia, Urdu, Arabic, Chinese, Dutch, French, German, Indonesian, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Thai, Turkish, Vietnamese
 - First-run tour in the chosen language, read aloud by the phone's built-in voice (no AI call, works offline); replay any time from the menu
 - Machine tickets with full history; leave and salary; complaints (anonymous option); company info; SOS
@@ -186,7 +197,7 @@ ServiceNow, Google Workspace, and HRMS or CMMS adapters next).
 - Recurring-fault linking, server-side priority, auto-assignment, notifications, reassignment policy engine
 - HR: leave balances and approvals, payslips, attendance, requests; complaints with anonymity enforced server-side
 - Company knowledge: bulk upload, chunking, Hindi/Hinglish synonym mapping, per-company search
-- CRM: Salesforce Cases and ServiceNow Incidents, chosen per company, two-way status
+- CRM: Salesforce Cases and ServiceNow Incidents, chosen per company (or both at once), two-way status kept in step across them
 - Google Chat alerts for urgent events; full audit log (secrets and anonymous identities redacted); live event stream
 
 **Admin portal**
@@ -311,8 +322,8 @@ docs/              Quickstart, evaluation, UI spec, screenshots
 
 <table>
 <tr>
-<td align="center" width="220"><img src="docs/media/team-dhruv.jpg" width="140" alt="Dhruv Chaturvedi" /><br/><b>Dhruv Chaturvedi</b><br/><sub>Team Lead</sub></td>
-<td align="center" width="220"><img src="docs/media/team-kunal.png" width="140" alt="Kunal Gola" /><br/><b>Kunal Gola</b><br/><sub>Team Member</sub></td>
+<td align="center" width="220"><img src="docs/media/team-dhruv.jpg" width="140" alt="Dhruv Chaturvedi" /><br/><b>Dhruv Chaturvedi</b><br/><sub>Team Lead · Full Stack</sub></td>
+<td align="center" width="220"><img src="docs/media/team-kunal.png" width="140" alt="Kunal Gola" /><br/><b>Kunal Gola</b><br/><sub>Backend &amp; Deployment</sub></td>
 </tr>
 </table>
 
