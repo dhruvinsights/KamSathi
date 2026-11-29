@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, AppState, BackHandler, Easing, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, BackHandler, Easing, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
@@ -18,6 +18,7 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { ComplaintsPanel, CompanyPanel, HrPanel, SosPanel } from './src/screens/WorkPanels';
 import { SideMenu, type MenuItem } from './src/components/SideMenu';
 import { strings } from './src/i18n';
+import { CLOSING } from './src/i18n-langs';
 import { VoiceChatScreen } from './src/screens/VoiceChatScreen';
 import { RequestsScreen } from './src/screens/RequestsScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
@@ -32,7 +33,6 @@ const WORKER_KEY = 'kamsathi.worker';
 const ONBOARDED_KEY = 'kamsathi.onboarded';
 const LANG_KEY = 'kamsathi.lang';
 const TOURED_KEY = 'kamsathi.toured';
-const AUTOTALK_KEY = 'kamsathi.autotalk';
 
 type Auth = { token: string; worker: Worker };
 type GuestRoute = 'language' | 'welcome' | 'login' | 'signup';
@@ -147,10 +147,8 @@ function Main({ token, worker, deviceLang, onLanguage, onSignOut, onWorker }: Ma
   const [menu, setMenu] = useState(false);
 
   // First sign-in on this device: KamSathi gives the voice tour before anything else.
-  // "Hey Siri / Hey Google, open KamSathi": the app opens straight into a live conversation, like
-  // an assistant. Happens on launch and whenever the app comes back from the background.
-  const [autoTalk, setAutoTalk] = useState(true);
-  const toggleAutoTalk = () => setAutoTalk((on) => { SecureStore.setItemAsync(AUTOTALK_KEY, on ? '0' : '1').catch(() => {}); return !on; });
+  // Opened by voice ("Hey Google, open KamSathi" on Android, or the kamsathi://talk link from a Siri
+  // Shortcut): go straight into a live conversation. A tap on the app icon opens the home screen.
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const listenNow = useCallback(() => {
@@ -158,33 +156,31 @@ function Main({ token, worker, deviceLang, onLanguage, onSignOut, onWorker }: Ma
     setMenu(false);
     setRoute('voice');
   }, []);
+  const isTalkLink = (url?: string | null) => !!url && /^kamsathi:\/\/talk\b/i.test(url);
   useEffect(() => {
     (async () => {
-      const [toured, auto] = await Promise.all([SecureStore.getItemAsync(TOURED_KEY), SecureStore.getItemAsync(AUTOTALK_KEY)]);
-      if (auto === '0') setAutoTalk(false);
+      const [toured, url] = await Promise.all([SecureStore.getItemAsync(TOURED_KEY), Linking.getInitialURL()]);
       if (!toured) setRoute('tour');
-      else if (auto !== '0') listenNow();
+      else if (isTalkLink(url)) listenNow();
     })().catch(() => {});
+    const sub = Linking.addEventListener('url', ({ url }) => { if (isTalkLink(url)) listenNow(); });
+    return () => sub.remove();
   }, [listenNow]);
-  // "Bye KamSathi": the conversation ends by voice. Android also closes the app; iOS does not allow
-  // apps to close themselves, so it returns to the home screen with the mic off.
+
+  // "Bye KamSathi": the conversation ends by voice, then a short "Closing KamSathi…" screen.
+  // Android closes the app; iOS does not let apps close themselves, so it returns home.
+  const [closing, setClosing] = useState(false);
   useEffect(() => {
     if (!session.endedByVoice) return;
     setRoute('home');
-    if (Platform.OS === 'android') BackHandler.exitApp();
+    setClosing(true);
+    const t = setTimeout(() => {
+      setClosing(false);
+      if (Platform.OS === 'android') BackHandler.exitApp();
+    }, 5000);
+    return () => clearTimeout(t);
   }, [session.endedByVoice]);
-  const autoRef = useRef(autoTalk);
-  autoRef.current = autoTalk;
-  const routeRef = useRef(route);
-  routeRef.current = route;
-  useEffect(() => {
-    let last = AppState.currentState;
-    const sub = AppState.addEventListener('change', (next) => {
-      if (last === 'background' && next === 'active' && autoRef.current && routeRef.current !== 'tour') listenNow();
-      last = next;
-    });
-    return () => sub.remove();
-  }, [listenNow]);
+
   const finishTour = () => { SecureStore.setItemAsync(TOURED_KEY, '1').catch(() => {}); setRoute('home'); };
   const pickLanguage = (l: Lang) => { session.setLanguage(l); onLanguage(l); setRoute('home'); };
   const [ctx, setCtx] = useState<{ machine?: string; shift?: string; site?: string }>({});
@@ -228,7 +224,7 @@ function Main({ token, worker, deviceLang, onLanguage, onSignOut, onWorker }: Ma
       <Transition key={route}>
         {route === 'home' && (
           <HomeScreen worker={worker} recent={recent} session={session} onVoice={() => setRoute('voice')} onRequests={() => setRoute('requests')}
-            onMenu={() => setMenu(true)} onSos={() => setRoute('sos')} autoTalk={{ on: autoTalk, toggle: toggleAutoTalk }} />
+            onMenu={() => setMenu(true)} onSos={() => setRoute('sos')} onLearn={() => setRoute('tour')} />
         )}
         {route === 'voice' && <VoiceChatScreen session={session} onBack={home} />}
         {route === 'requests' && <RequestsScreen token={token} lang={session.language} refreshKey={session.receipts.length} onBack={home} />}
@@ -243,6 +239,12 @@ function Main({ token, worker, deviceLang, onLanguage, onSignOut, onWorker }: Ma
         {route === 'language' && <LanguageScreen initial={session.language} onDone={pickLanguage} />}
         {route === 'tour' && <TutorialScreen token={token} worker={worker} lang={session.language} onDone={finishTour} />}
       </Transition>
+      {closing && (
+        <View style={styles.closing} accessibilityLiveRegion="polite">
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.closingText}>{CLOSING[session.language] ?? CLOSING.en}</Text>
+        </View>
+      )}
       <SideMenu open={menu} onClose={() => setMenu(false)} onPick={pick} onSignOut={signOut} worker={worker} t={t}
         active={(['home', 'voice', 'requests', 'hr', 'complaints', 'company', 'sos', 'language', 'tour', 'profile'] as const).includes(route as MenuItem) ? route as MenuItem : 'home'} />
     </View>
@@ -264,4 +266,6 @@ function Transition({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: gradients.screen[0] ?? colors.bg },
+  closing: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 16, backgroundColor: 'rgba(247,248,252,0.96)' },
+  closingText: { fontSize: 18, fontFamily: 'DMSans_500Medium', color: colors.text },
 });

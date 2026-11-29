@@ -64,8 +64,6 @@ export const EXTRA_EN = {
   exSup2: 'Give me an overview of Sahyadri Foods',
   exSup3: 'Which cases are still open?',
   poweredBy: 'Powered by Gemini',
-  autoTalkOn: 'Listens as soon as you open KamSathi',
-  autoTalkOff: 'Tap the orb to talk',
 };
 
 type Extra = typeof EXTRA_EN;
@@ -77,7 +75,6 @@ export const EXTRA: Partial<Record<Lang, LangTable>> = {
   hi: {
     chooseLanguage: 'अपनी भाषा चुनें', chooseLanguageSub: 'KamSathi आपसे इसी भाषा में बात करेगा। आप इसे कभी भी बदल सकते हैं।',
     continue: 'आगे बढ़ें', trySaying: 'ऐसे बोलकर देखें', tapAndSpeak: 'दबाएं और बोलें',
-    autoTalkOn: 'खोलते ही KamSathi सुनने लगेगा', autoTalkOff: 'बात करने के लिए गोला दबाएं',
     tourTitle: 'KamSathi आपको बोलकर सिखाएगा', tourSub: 'शुरू करने के लिए 1 मिनट का वॉइस टूर। बस सुनिए और जवाब दीजिए।',
     tourStart: 'वॉइस टूर शुरू करें', skip: 'छोड़ें', done: 'हो गया', teachAgain: 'फिर से सिखाएं',
     ex1: 'मेरी मशीन बंद हो गई है', ex2: 'मेरी शिकायत का क्या हुआ?', ex3: 'गैस लीक का सेफ्टी नियम क्या है?',
@@ -91,7 +88,7 @@ export const EXTRA: Partial<Record<Lang, LangTable>> = {
     greeting: 'Namaste! Machine ki problem bataiye, complaint ka status poochiye, ya safety ka sawaal kijiye.',
     chooseLanguage: 'Apni bhasha chuniye', chooseLanguageSub: 'KamSathi aapse isi bhasha mein baat karega.', continue: 'Aage badhein',
     trySaying: 'Aise bolkar dekhiye', tapAndSpeak: 'Dabaiye aur boliye',
-    autoTalkOn: 'Kholte hi KamSathi sunne lagega', autoTalkOff: 'Baat karne ke liye gola dabaiye', tourTitle: 'KamSathi aapko bolkar sikhayega',
+    tourTitle: 'KamSathi aapko bolkar sikhayega',
     tourSub: '1 minute ka voice tour, aapki bhasha mein.', tourStart: 'Voice tour shuru karein', skip: 'Skip', done: 'Ho gaya',
     teachAgain: 'Phir se sikhao', ex1: 'Meri machine band ho gayi hai', ex2: 'Meri complaint ka kya hua?', ex3: 'Gas leak ka safety rule kya hai?',
     exSup1: 'Pipeline kaisi chal rahi hai?', exSup2: 'Sahyadri Foods ka overview do', exSup3: 'Kaunse cases abhi open hain?',
@@ -190,3 +187,27 @@ export const EXTRA: Partial<Record<Lang, LangTable>> = {
 
 /** Languages whose speakers read Devanagari: fall back to Hindi, others fall back to English. */
 export const DEVANAGARI_FALLBACK: Lang[] = ['hi', 'hinglish', 'mr', 'brx', 'doi', 'mai', 'ne', 'sa'];
+
+/** Short "learn to use KamSathi" label for the home screen, in every app language. */
+export const LEARN: Record<string, string> = {
+  hi: 'KamSathi सीखें', hinglish: 'KamSathi seekhein', en: 'Learn KamSathi', as: 'KamSathi শিকক', bn: 'KamSathi শিখুন',
+  brx: 'KamSathi सोलों', doi: 'KamSathi सिक्खो', gu: 'KamSathi શીખો', kn: 'KamSathi ಕಲಿಯಿರಿ', ks: 'KamSathi ہیچھِو',
+  kok: 'KamSathi शिकात', mai: 'KamSathi सीखू', ml: 'KamSathi പഠിക്കൂ', mni: 'KamSathi তম্বা', mr: 'KamSathi शिका',
+  ne: 'KamSathi सिक्नुहोस्', or: 'KamSathi ଶିଖନ୍ତୁ', pa: 'KamSathi ਸਿੱਖੋ', sa: 'KamSathi शिक्षताम्', sat: 'KamSathi ᱥᱮᱪᱮᱫ',
+  sd: 'KamSathi سکو', ta: 'KamSathi கற்க', te: 'KamSathi నేర్చుకోండి', ur: 'KamSathi سیکھیں', ar: 'تعلّم KamSathi',
+  zh: '学习使用 KamSathi', nl: 'Leer KamSathi', fr: 'Découvrir KamSathi', de: 'KamSathi lernen', id: 'Belajar KamSathi',
+  it: 'Impara KamSathi', ja: 'KamSathiの使い方', ko: 'KamSathi 사용법', pl: 'Poznaj KamSathi', pt: 'Aprenda o KamSathi',
+  ru: 'Как пользоваться KamSathi', es: 'Aprende KamSathi', th: 'เรียนรู้ KamSathi', tr: "KamSathi'yi öğren", vi: 'Học dùng KamSathi',
+};
+
+/** Shown for a few seconds after "Bye KamSathi", before the app closes. */
+export const CLOSING: Record<string, string> = {
+  hi: 'KamSathi बंद हो रहा है…', hinglish: 'KamSathi band ho raha hai…', en: 'Closing KamSathi…', mr: 'KamSathi बंद होत आहे…',
+  gu: 'KamSathi બંધ થઈ રહ્યું છે…', bn: 'KamSathi বন্ধ হচ্ছে…', ta: 'KamSathi மூடப்படுகிறது…', te: 'KamSathi మూసివేయబడుతోంది…',
+  kn: 'KamSathi ಮುಚ್ಚಲಾಗುತ್ತಿದೆ…', ml: 'KamSathi അടയ്ക്കുന്നു…', pa: 'KamSathi ਬੰਦ ਹੋ ਰਿਹਾ ਹੈ…', or: 'KamSathi ବନ୍ଦ ହେଉଛି…',
+  ur: 'KamSathi بند ہو رہا ہے…', ne: 'KamSathi बन्द हुँदैछ…', as: 'KamSathi বন্ধ হৈ আছে…', mai: 'KamSathi बंद भ रहल अछि…',
+  ar: 'جارٍ إغلاق KamSathi…', zh: '正在关闭 KamSathi…', fr: 'Fermeture de KamSathi…', de: 'KamSathi wird geschlossen…',
+  es: 'Cerrando KamSathi…', pt: 'Fechando o KamSathi…', ru: 'KamSathi закрывается…', ja: 'KamSathiを閉じています…',
+  ko: 'KamSathi 종료 중…', id: 'Menutup KamSathi…', it: 'Chiusura di KamSathi…', nl: 'KamSathi wordt gesloten…',
+  pl: 'Zamykanie KamSathi…', th: 'กำลังปิด KamSathi…', tr: 'KamSathi kapatılıyor…', vi: 'Đang đóng KamSathi…',
+};
