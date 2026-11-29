@@ -32,6 +32,14 @@ Built by <b>Team Googlu</b> · <a href="#-team-googlu">meet the team</a>
 
 ---
 
+## 🌐 Website
+
+<p align="center"><img src="docs/media/web/landing-hero.png" width="760" alt="KamSathi website" /></p>
+
+The product site lives in [`apps/web`](apps/web): plain HTML and CSS in the app's own design (glossy 3D buttons, centred glass navbar, real icons), with no build step. Preview it with `python3 -m http.server -d apps/web 4173`, or deploy the folder to any static host such as Firebase Hosting.
+
+---
+
 ## 🎙️ What is KamSathi?
 
 Factory, warehouse and plant workers have the hardest jobs and the worst software. Forms are in English, apps assume
@@ -306,6 +314,7 @@ make test                         # all test suites
 ```
 apps/mobile        Expo worker app (iOS + Android)
 apps/dashboard     Admin portal (Vite + React)
+apps/web           Product website (static HTML + CSS)
 services/agent     ADK agent, Gemini Live bridge, tools, evaluation
 services/ops-api   Operations API: Firestore, HR, complaints, knowledge, CRM, Google Chat, audit
 salesforce/        Salesforce metadata and sample data

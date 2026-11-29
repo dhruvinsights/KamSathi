@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>KamSathi · The voice companion for every frontline worker</title>
+<meta name="description" content="KamSathi lets factory, warehouse and field workers report breakdowns, apply for leave, check pay and raise complaints by voice, in 29 languages. Every request lands in Salesforce, ServiceNow and your HR systems, confirmed before it is filed." />
+<meta property="og:title" content="KamSathi · The voice companion for every frontline worker" />
+<meta property="og:description" content="Speak once, the work gets done. Voice-first workplace actions in 29 languages, built on Google Gemini." />
+<meta name="theme-color" content="#F7F8FC" />
+<link rel="icon" href="assets/app-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- Icon set (Lucide, ISC licence), referenced with <use href="#i-name"> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" x2="22" y1="2" y2="22"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+    <symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1"/><path d="M18.5 4.5 18 5"/><path d="M2 12h1"/><path d="M12 2v1"/><path d="m4.93 4.93.71.71"/></symbol>
+    <symbol id="i-layout" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+    <symbol id="i-languages" viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
+    <symbol id="i-factory" viewBox="0 0 24 24"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+    <symbol id="i-store" viewBox="0 0 24 24"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/></symbol>
+    <symbol id="i-hospital" viewBox="0 0 24 24"><path d="M12 6v4"/><path d="M14 14h-4"/><path d="M14 18h-4"/><path d="M14 8h-4"/><path d="M18 12h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2"/><path d="M18 22V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v18"/></symbol>
+    <symbol id="i-hardhat" viewBox="0 0 24 24"><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/><path d="M14 6a6 6 0 0 1 6 6v3"/><path d="M4 15v-3a6 6 0 0 1 6-6"/><rect x="2" y="15" width="20" height="4" rx="1"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.94 14.06A2 2 0 0 0 8.5 12.6l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 8.5A2 2 0 0 0 9.94 7.06l1.58-6.13a.5.5 0 0 1 .96 0L14.06 7.06A2 2 0 0 0 15.5 8.5l6.13 1.58a.5.5 0 0 1 0 .96L15.5 12.6a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" x2="20" y1="7" y2="7"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="17" y2="17"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-headset" viewBox="0 0 24 24"><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M21 16v2a4 4 0 0 1-4 4h-5"/></symbol>
+  </defs>
+</svg>
+
+<header class="nav-wrap">
+  <nav class="nav glass" aria-label="Main">
+    <a class="brand" href="#top" aria-label="KamSathi home">
+      <img src="assets/app-icon.png" alt="" width="30" height="30" />
+      <span>KamSathi</span>
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#product">Product</a></li>
+      <li><a href="#integrations">Integrations</a></li>
+      <li><a href="#industries">Industries</a></li>
+      <li><a href="#trust">Security</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <div class="nav-cta">
+      <a class="btn btn-ghost btn-sm" href="https://github.com/dhruvinsights/KamSathi" rel="noopener">GitHub</a>
+      <a class="btn btn-primary btn-sm" href="#demo">Book a demo</a>
+    </div>
+    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg class="ic"><use href="#i-menu"/></svg></button>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy reveal">
+        <span class="eyebrow"><svg class="ic"><use href="#i-sparkles"/></svg> Built on Google Gemini Live</span>
+        <h1>Speak once.<br/><span class="grad">The work gets done.</span></h1>
+        <p class="lead">KamSathi is the voice companion for frontline teams. Workers report breakdowns, apply for leave, check their pay and raise complaints by speaking, in their own language. Every request is confirmed, filed in your systems and followed through.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href="#demo"><svg class="ic"><use href="#i-mic"/></svg> Book a demo</a>
+          <a class="btn btn-glass" href="#how"><svg class="ic"><use href="#i-play"/></svg> See how it works</a>
+        </div>
+        <ul class="hero-proof">
+          <li><svg class="ic"><use href="#i-check"/></svg> 29 languages, Indian languages first</li>
+          <li><svg class="ic"><use href="#i-check"/></svg> No taps: open with "Hey Google"</li>
+          <li><svg class="ic"><use href="#i-check"/></svg> Salesforce &amp; ServiceNow in seconds</li>
+        </ul>
+      </div>
+      <div class="hero-visual reveal" aria-hidden="true">
+        <div class="halo"></div>
+        <figure class="phone phone-back"><img src="assets/07-leave-salary.png" alt="" /></figure>
+        <figure class="phone phone-front"><img src="assets/06-voice.png" alt="" /></figure>
+        <div class="float-card fc-1 glass">
+          <span class="fc-ic ok"><svg class="ic"><use href="#i-check"/></svg></span>
+          <div><b>MT-1044 filed</b><small>Salesforce Case 00001018 · ServiceNow INC0010017</small></div>
+        </div>
+        <div class="float-card fc-2 glass">
+          <span class="fc-ic"><svg class="ic"><use href="#i-mic"/></svg></span>
+          <div><b>"Line 2 ki motor kharab hai"</b><small>Line 2's motor is faulty</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Logos / built on -->
+  <section class="strip">
+    <div class="container">
+      <p class="strip-title">Works with the systems your company already runs</p>
+      <ul class="logos">
+        <li><span class="dot" style="--c:#8E75B2"></span>Google Gemini</li>
+        <li><span class="dot" style="--c:#00A1E0"></span>Salesforce</li>
+        <li><span class="dot" style="--c:#62D84E"></span>ServiceNow</li>
+        <li><span class="dot" style="--c:#4285F4"></span>Google Workspace</li>
+        <li><span class="dot" style="--c:#FFCA28"></span>Firebase</li>
+        <li><span class="dot" style="--c:#3DDC84"></span>Android</li>
+        <li><span class="dot" style="--c:#1F2230"></span>iOS</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Problem / numbers -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">The problem</span>
+        <h2>The shop floor is locked out of its own software</h2>
+        <p>Most frontline workers never use a keyboard at work. Forms, portals and English-only apps mean breakdowns go unreported, leave is chased in person and small problems turn into lost shifts.</p>
+      </div>
+      <div class="stats">
+        <div class="stat card reveal"><b>2.7 B</b><span>deskless workers worldwide</span></div>
+        <div class="stat card reveal"><b>10.6%</b><span>of India speaks English</span></div>
+        <div class="stat card reveal"><b>29</b><span>languages KamSathi speaks</span></div>
+        <div class="stat card reveal"><b>0</b><span>forms, taps or screens to read</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="section alt" id="how">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">How it works</span>
+        <h2>Open it by voice. Close it by voice.</h2>
+        <p>Nothing to learn and nothing to type. KamSathi reads the request back, files it only after a clear yes, and tells the worker the reference number the system issued.</p>
+      </div>
+      <ol class="steps">
+        <li class="step card reveal">
+          <span class="step-n">1</span>
+          <span class="step-ic"><svg class="ic"><use href="#i-mic"/></svg></span>
+          <h3>"Hey Google, open KamSathi"</h3>
+          <p>The phone's own assistant opens KamSathi, already listening. On iPhone, "Hey Siri, KamSathi".</p>
+        </li>
+        <li class="step card reveal">
+          <span class="step-n">2</span>
+          <span class="step-ic"><svg class="ic"><use href="#i-languages"/></svg></span>
+          <h3>Speak naturally</h3>
+          <p>"Line 2 phir band ho gayi" in Hinglish, Tamil or Marathi. KamSathi knows the worker, their machine and their shift.</p>
+        </li>
+        <li class="step card reveal">
+          <span class="step-n">3</span>
+          <span class="step-ic"><svg class="ic"><use href="#i-check"/></svg></span>
+          <h3>Confirm with a yes</h3>
+          <p>It reads the details back. Nothing is filed without the worker's confirmation, and nothing is ever announced before the backend has done it.</p>
+        </li>
+        <li class="step card reveal">
+          <span class="step-n">4</span>
+          <span class="step-ic"><svg class="ic"><use href="#i-plug"/></svg></span>
+          <h3>Done, everywhere</h3>
+          <p>The ticket is assigned, the supervisor alerted and the record created in Salesforce and ServiceNow. "Bye KamSathi" closes the app.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Product features -->
+  <section class="section" id="product">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Product</span>
+        <h2>Everything a worker needs, one sentence away</h2>
+      </div>
+      <div class="features">
+        <article class="feature card reveal">
+          <span class="f-ic"><svg class="ic"><use href="#i-wrench"/></svg></span>
+          <h3>Machine breakdowns</h3>
+          <p>Tickets with full history. Recurring faults are linked to earlier incidents, priority is set by the server and the right technician is assigned.</p>
+        </article>
+        <article class="feature card reveal">
+          <span class="f-ic"><svg class="ic"><use href="#i-wallet"/></svg></span>
+          <h3>Pay, explained</h3>
+          <p>"Why is my salary less this month?" KamSathi reads the payslip: gross, PF, ESI, advances and days marked absent, and raises a correction when something is wrong.</p>
+        </article>
+        <article class="feature card reveal">
+          <span class="f-ic"><svg class="ic"><use href="#i-calendar"/></svg></span>
+          <h3>Leave and attendance</h3>
+          <p>Turns "parso aur uske agle din" into real dates, checks the balance and files the request for approval. Missed punches too.</p>
+        </article>
+        <article class="feature card reveal">
+          <span class="f-ic"><svg class="ic"><use href="#i-eyeoff"/></svg></span>
+          <h3>Anonymous complaints</h3>
+          <p>Raise a grievance without a name. Anonymity is enforced on the server, so not even the supervisor or the audit log can see who spoke.</p>
+        </article>
+        <article class="feature card reveal">
+          <span class="f-ic"><svg class="ic"><use href="#i-book"/></svg></span>
+          <h3>Company knowledge</h3>
+          <p>Canteen timings, bus routes, PF rules and safety SOPs, answered only from your own documents. If it is not there, KamSathi says so.</p>
+        </article>
+        <article class="feature card reveal">
+          <span class="f-ic danger"><svg class="ic"><use href="#i-siren"/></svg></span>
+          <h3>SOS and safety</h3>
+          <p>"Aag lag gayi!" shows emergency steps at once and alerts the supervisor and the Google Chat space, in every supported language.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Showcase: worker app -->
+  <section class="section alt">
+    <div class="container split">
+      <div class="split-copy reveal">
+        <span class="kicker">Worker app · iOS and Android</span>
+        <h2>Built for gloves, noise and busy hands</h2>
+        <p>Big targets, few words and a voice that answers back. Workers can also type, in the same conversation, with the same receipts.</p>
+        <ul class="ticks">
+          <li><svg class="ic"><use href="#i-check"/></svg> Live captions, interrupt any time</li>
+          <li><svg class="ic"><use href="#i-check"/></svg> First-run tour spoken by the phone itself, offline</li>
+          <li><svg class="ic"><use href="#i-check"/></svg> Receipts for every action, with the system's reference</li>
+          <li><svg class="ic"><use href="#i-check"/></svg> "Learn KamSathi" in every language, one tap away</li>
+        </ul>
+      </div>
+      <div class="gallery reveal" aria-label="Worker app screens">
+        <figure class="phone sm"><img src="assets/04-home.png" alt="KamSathi home screen in Hindi" loading="lazy" /></figure>
+        <figure class="phone sm raise"><img src="assets/10-voice-complaint.png" alt="Filing a complaint by voice" loading="lazy" /></figure>
+        <figure class="phone sm"><img src="assets/07-leave-salary.png" alt="Leave balance and payslip" loading="lazy" /></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- Showcase: supervisor portal -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Supervisor portal</span>
+        <h2>A live control room for every shift</h2>
+        <p>Open tickets, approvals, recurring faults, HR requests and complaints, updated as workers speak. Every tool step is logged with its outcome, language and latency.</p>
+      </div>
+      <figure class="browser reveal">
+        <div class="browser-bar"><span></span><span></span><span></span><em>KamSathi · Supervisor portal</em></div>
+        <img src="assets/portal-01-overview.png" alt="KamSathi supervisor portal overview" loading="lazy" />
+      </figure>
+    </div>
+  </section>
+
+  <!-- Integrations -->
+  <section class="section alt" id="integrations">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Integrations</span>
+        <h2>One sentence, every system, in seconds</h2>
+        <p>KamSathi writes to the tools your teams already use. A breakdown becomes a Salesforce Case and a ServiceNow Incident, routed to the technician, and a change in either system flows back to the worker.</p>
+      </div>
+      <div class="integrations">
+        <div class="int card reveal">
+          <header><span class="dot lg" style="--c:#00A1E0"></span><h3>Salesforce</h3></header>
+          <p>Cases with machine, worker, language, recurring-fault links and owner. Voice search across accounts, contacts, deals and assets.</p>
+          <img src="assets/salesforce-cases.png" alt="Salesforce Cases created by KamSathi" loading="lazy" />
+        </div>
+        <div class="int card reveal">
+          <header><span class="dot lg" style="--c:#62D84E"></span><h3>ServiceNow</h3></header>
+          <p>Incidents assigned to the Plant Maintenance group and the technician, closed back in KamSathi when they are resolved.</p>
+          <img src="assets/servicenow-incidents.png" alt="ServiceNow Incidents created by KamSathi" loading="lazy" />
+        </div>
+      </div>
+      <ul class="chips reveal">
+        <li><span class="dot" style="--c:#00AC47"></span>Google Chat alerts</li>
+        <li><span class="dot" style="--c:#4285F4"></span>Google Calendar repair slots</li>
+        <li><span class="dot" style="--c:#34A853"></span>Google Sheets exports</li>
+        <li><span class="dot" style="--c:#EA4335"></span>Gmail shift reports</li>
+        <li><span class="dot" style="--c:#FFCA28"></span>Firebase sign-in</li>
+        <li><span class="dot" style="--c:#7A8094"></span>HRMS and CMMS adapters</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Languages -->
+  <section class="section">
+    <div class="container split rev">
+      <div class="split-copy reveal">
+        <span class="kicker">Languages</span>
+        <h2>Speaks the way the floor speaks</h2>
+        <p>All 22 scheduled Indian languages, Hinglish, English and global languages for multinational plants. The worker switches language mid-sentence, KamSathi follows.</p>
+      </div>
+      <ul class="langs reveal" lang="mul">
+        <li>हिन्दी</li><li>Hinglish</li><li>मराठी</li><li>தமிழ்</li><li>తెలుగు</li><li>ગુજરાતી</li><li>বাংলা</li><li>ಕನ್ನಡ</li>
+        <li>മലയാളം</li><li>ਪੰਜਾਬੀ</li><li>ଓଡ଼ିଆ</li><li>اردو</li><li>অসমীয়া</li><li>नेपाली</li><li>English</li><li>Español</li>
+        <li>Português</li><li>Français</li><li>Deutsch</li><li>العربية</li><li>中文</li><li>日本語</li><li>한국어</li><li>Bahasa</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Industries -->
+  <section class="section alt" id="industries">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Who it is for</span>
+        <h2>From one plant to every frontline team</h2>
+      </div>
+      <div class="industries">
+        <div class="ind card reveal"><span class="f-ic"><svg class="ic"><use href="#i-factory"/></svg></span><h3>Manufacturing</h3><p>Breakdowns, recurring faults, machine reassignment, shift handover.</p></div>
+        <div class="ind card reveal"><span class="f-ic"><svg class="ic"><use href="#i-truck"/></svg></span><h3>Warehousing &amp; logistics</h3><p>Dock issues, equipment faults, attendance and overtime questions.</p></div>
+        <div class="ind card reveal"><span class="f-ic"><svg class="ic"><use href="#i-store"/></svg></span><h3>Retail &amp; QSR</h3><p>Store SOPs, payslips, leave and anonymous feedback from the counter.</p></div>
+        <div class="ind card reveal"><span class="f-ic"><svg class="ic"><use href="#i-hospital"/></svg></span><h3>Facilities &amp; healthcare</h3><p>Maintenance requests, safety incidents and staff HR in one voice.</p></div>
+        <div class="ind card reveal"><span class="f-ic"><svg class="ic"><use href="#i-hardhat"/></svg></span><h3>Construction &amp; field</h3><p>Site safety, SOS and equipment downtime reported hands-free.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Trust -->
+  <section class="section" id="trust">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Security and trust</span>
+        <h2>Built to be trusted on the floor and in the boardroom</h2>
+      </div>
+      <div class="trust">
+        <div class="t card reveal"><svg class="ic"><use href="#i-shield"/></svg><h3>No false completion</h3><p>Action tools are blocking: the agent cannot announce a result until the backend has returned it.</p></div>
+        <div class="t card reveal"><svg class="ic"><use href="#i-check"/></svg><h3>Confirm before write</h3><p>Every change is read back and needs a clear yes. Unconfirmed writes are rejected and audited.</p></div>
+        <div class="t card reveal"><svg class="ic"><use href="#i-history"/></svg><h3>Full audit trail</h3><p>Every tool step, outcome, language and latency is logged, with secrets and anonymous identities redacted.</p></div>
+        <div class="t card reveal"><svg class="ic"><use href="#i-lock"/></svg><h3>Least privilege</h3><p>Dedicated API-only integration users in each CRM, with only the objects and fields KamSathi needs.</p></div>
+        <div class="t card reveal"><svg class="ic"><use href="#i-book"/></svg><h3>Grounded answers</h3><p>Company questions are answered only from retrieved passages of your own documents.</p></div>
+        <div class="t card reveal"><svg class="ic"><use href="#i-gauge"/></svg><h3>Resilient by design</h3><p>A CRM outage never fails a worker's report; keys fail over, and every record is re-synced when systems return.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section alt" id="faq">
+    <div class="container narrow">
+      <div class="section-head reveal">
+        <span class="kicker">FAQ</span>
+        <h2>Questions teams ask us</h2>
+      </div>
+      <div class="faq">
+        <details class="card"><summary>Do workers need a smartphone or an account of their own?<svg class="ic"><use href="#i-plus"/></svg></summary><p>Any Android 7+ or iOS 16.4+ phone works. Workers sign in with the login the company gives them or with Google; new workers sign up and a supervisor approves them.</p></details>
+        <details class="card"><summary>What happens if Salesforce or ServiceNow is down?<svg class="ic"><use href="#i-plus"/></svg></summary><p>The worker's report is saved in KamSathi first and confirmed. The CRM record is written as soon as the system is reachable, and its status is read back from then on.</p></details>
+        <details class="card"><summary>Can supervisors see who filed an anonymous complaint?<svg class="ic"><use href="#i-plus"/></svg></summary><p>No. The identity is removed on the server before the complaint is stored, and the audit log redacts it too.</p></details>
+        <details class="card"><summary>Does KamSathi listen all the time?<svg class="ic"><use href="#i-plus"/></svg></summary><p>No. The microphone is on only during a conversation. Hands-free start uses the phone's own assistant ("Hey Google" or Siri) to open KamSathi.</p></details>
+        <details class="card"><summary>How is it priced?<svg class="ic"><use href="#i-plus"/></svg></summary><p>We start with a pilot for one plant. Running KamSathi costs about $2.40 per worker per month on Google Cloud, so it stays affordable at frontline scale.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="section" id="demo">
+    <div class="container">
+      <div class="cta glass reveal">
+        <img class="cta-mascot" src="assets/mascot-wave.png" alt="" width="150" height="150" />
+        <div>
+          <h2>Give every worker a voice that gets things done</h2>
+          <p>Start with one plant. We connect your CRM and HR systems, load your company documents and train your supervisors in a week.</p>
+        </div>
+        <div class="cta-actions">
+          <a class="btn btn-primary" href="https://github.com/dhruvinsights/KamSathi/issues/new?title=KamSathi%20pilot%20request" rel="noopener"><svg class="ic"><use href="#i-headset"/></svg> Request a pilot</a>
+          <a class="btn btn-glass" href="https://github.com/dhruvinsights/KamSathi" rel="noopener">View the code <svg class="ic"><use href="#i-arrow"/></svg></a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container foot-grid">
+    <div class="foot-brand">
+      <a class="brand" href="#top"><img src="assets/app-icon.png" alt="" width="30" height="30" /><span>KamSathi</span></a>
+      <p>The voice companion for every frontline worker. Built on Google Gemini.</p>
+    </div>
+    <div><h4>Product</h4><a href="#how">How it works</a><a href="#product">Features</a><a href="#integrations">Integrations</a><a href="#trust">Security</a></div>
+    <div><h4>Company</h4><a href="#industries">Industries</a><a href="#faq">FAQ</a><a href="#demo">Contact</a><a href="https://github.com/dhruvinsights/KamSathi" rel="noopener">GitHub</a></div>
+    <div><h4>Get started</h4><a href="#demo">Book a demo</a><a href="https://github.com/dhruvinsights/KamSathi/blob/main/docs/QUICKSTART.md" rel="noopener">Quickstart</a></div>
+  </div>
+  <div class="container foot-base"><span>© 2026 KamSathi · Team Googlu</span><span>Made in India for frontline teams everywhere</span></div>
+</footer>
+
+<script>
+  // Mobile menu
+  const toggle = document.querySelector('.nav-toggle');
+  const links = document.getElementById('nav-links');
+  toggle.addEventListener('click', () => {
+    const open = links.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.querySelector('use').setAttribute('href', open ? '#i-x' : '#i-menu');
+  });
+  links.addEventListener('click', (e) => { if (e.target.tagName === 'A') { links.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); toggle.querySelector('use').setAttribute('href', '#i-menu'); } });
+  // Soft reveal on scroll (skipped when the visitor prefers reduced motion)
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+  } else {
+    document.querySelectorAll('.reveal').forEach((el) => el.classList.add('in'));
+  }
+  // Nav shadow once scrolled
+  const nav = document.querySelector('.nav');
+  addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
+</script>
+</body>
+</html>
