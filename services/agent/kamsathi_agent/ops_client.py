@@ -8,10 +8,12 @@ from __future__ import annotations
 from typing import Any
 
 import httpx
+from opentelemetry import propagate, trace
 
 from .config import settings
 
 _client: httpx.AsyncClient | None = None
+tracer = trace.get_tracer("kamsathi.agent.ops_client")
 
 
 def client() -> httpx.AsyncClient:
@@ -43,7 +45,10 @@ async def call(
     if language:
         headers["x-language"] = language
     try:
-        r = await client().request(method, path, headers=headers, params=params, json=body)
+        with tracer.start_as_current_span("ops_api.request", attributes={"http.request.method": method, "url.path": path}) as span:
+            propagate.inject(headers)
+            r = await client().request(method, path, headers=headers, params=params, json=body)
+            span.set_attribute("http.response.status_code", r.status_code)
     except httpx.HTTPError as e:
         raise OpsError(503, "ops_unavailable", f"Operations system unreachable: {type(e).__name__}") from e
     data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}

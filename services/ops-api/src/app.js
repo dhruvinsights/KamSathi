@@ -8,6 +8,7 @@ import { WRITABLE } from './crm/operations.js';
 import { firebaseAuth, looksLikeJwt } from './auth/firebase.js';
 import { hashPin, verifyPin } from './auth/pin.js';
 import { createPolicyIndex } from './policies.js';
+import { createVertexEmbeddingProvider } from './embeddings.js';
 import { createChatAlerts, formatAlert, isChatWebhook, URGENT } from './workspace/chat.js';
 import { createWorkplace } from './workplace.js';
 
@@ -18,7 +19,10 @@ export function createApp({ store, config }) {
   events.setMaxListeners(200);
   const domain = createDomain(store, events);
   const crm = createCrm({ store: storeLinkStore(store), env: config.env ?? process.env });
-  const policies = createPolicyIndex(config.policiesDir);
+  const embedder = config.knowledgeEmbeddings ? createVertexEmbeddingProvider({
+    project: config.googleCloudProject, location: config.googleCloudLocation, model: config.knowledgeEmbeddingModel,
+  }) : null;
+  const policies = createPolicyIndex(config.policiesDir, { embedder });
   const chat = config.chat ?? createChatAlerts({ env: config.env ?? process.env });
   const workplace = createWorkplace({ store, domain, policies, events });
   const knowledgeReady = workplace.reindex().catch((e) => console.warn(`knowledge index: ${e.message}`));
@@ -111,6 +115,8 @@ export function createApp({ store, config }) {
     const row = {
       at: new Date().toISOString(), session_id: req.auditAnonymous ? null : req.sessionId ?? null, worker_id: req.auditAnonymous ? null : req.actor?.id ?? null,
       actor: req.via ?? 'app', action, input: input ?? null, outcome, result: result ?? null, latency_ms: latency, language: req.language ?? null,
+      trace_id: req.auditAnonymous ? null : req.traceContext?.trace_id ?? null,
+      parent_span_id: req.auditAnonymous ? null : req.traceContext?.span_id ?? null,
     };
     const id = await store.add('audit', row);
     events.emit('audit', { id, ...row });
@@ -140,6 +146,15 @@ export function createApp({ store, config }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(cors());
+  app.use((req, _res, next) => {
+    const header = req.get('traceparent') ?? '';
+    const match = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/i.exec(header);
+    req.traceContext = match && match[1] !== '00000000000000000000000000000000'
+      && match[2] !== '0000000000000000'
+      ? { trace_id: match[1].toLowerCase(), span_id: match[2].toLowerCase(), flags: match[3].toLowerCase() }
+      : null;
+    next();
+  });
   const smallJson = express.json({ limit: '100kb' });
   const bulkJson = express.json({ limit: '12mb' }); // knowledge uploads (many documents at once)
   app.use((req, res, next) => (req.path === '/v1/knowledge' && req.method === 'POST' ? bulkJson : smallJson)(req, res, next));
@@ -352,7 +367,7 @@ export function createApp({ store, config }) {
   v1.get('/policies/search', act('search_workplace_policy', async (req) => {
     await knowledgeReady;
     const company = (await companyOf(req.actor.id))?.id ?? null;
-    const results = policies.search(String(req.query.q ?? ''), { site: req.actor.site_id, company, limit: Math.min(Number(req.query.limit ?? 4), 8) });
+    const results = await policies.searchHybrid(String(req.query.q ?? ''), { site: req.actor.site_id, company, limit: Math.min(Number(req.query.limit ?? 4), 8) });
     return { query: req.query.q, found: results.length > 0, results };
   }));
 

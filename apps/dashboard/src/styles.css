@@ -123,6 +123,7 @@ tbody tr:hover { background: var(--bg); }
 .timeline .o-error .dot, .timeline .o-denied .dot { background: var(--danger); }
 .timeline .o-needs_confirmation .dot { background: var(--warn); }
 .timeline .emergency { background: var(--danger-bg); border-radius: 10px; }
+.trace-link { font-variant-numeric: tabular-nums; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .what { font-weight: 500; }
 .outcome { font-size: 11px; font-weight: 500; margin-left: 6px; color: var(--ok); text-transform: capitalize; }
 .outcome.o-error, .outcome.o-denied { color: var(--danger); } .outcome.o-needs_confirmation { color: var(--warn); }

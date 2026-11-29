@@ -53,6 +53,7 @@ def detect_emergency(text: str) -> bool:
 _SCRIPTS = [
     ("ja", r"[\u3040-\u30FF]"), ("ko", r"[\uAC00-\uD7AF]"), ("zh", r"[\u4E00-\u9FFF]"), ("th", r"[\u0E00-\u0E7F]"),
     ("ru", r"[\u0400-\u04FF]"), ("ur", r"[\u0679\u0688\u0691\u06BA\u06BE\u06C1\u06D2]"), ("ar", r"[\u0600-\u06FF]"),
+    ("sat", r"[\u1C50-\u1C7F]"), ("mni", r"[\uABC0-\uABFF]"),
     ("gu", r"[\u0A80-\u0AFF]"), ("bn", r"[\u0980-\u09FF]"), ("pa", r"[\u0A00-\u0A7F]"), ("or", r"[\u0B00-\u0B7F]"),
     ("ta", r"[\u0B80-\u0BFF]"), ("te", r"[\u0C00-\u0C7F]"), ("kn", r"[\u0C80-\u0CFF]"), ("ml", r"[\u0D00-\u0D7F]"),
 ]
@@ -74,10 +75,19 @@ _LATIN_MARKERS = {
 _LATIN_RES = {k: re.compile(v, re.IGNORECASE) for k, v in _LATIN_MARKERS.items()}
 
 
-def detect_language(text: str) -> str | None:
+def detect_language(text: str, preferred: str | None = None) -> str | None:
     """Rough script/lexicon-based language tag (one of the codes in prompt.LANGUAGE_NAMES). None if too short to tell."""
     if not text or len(text.strip()) < 3:
         return None
+    # Several scheduled languages share scripts; retain the worker's selected language in those cases.
+    if preferred in {"as", "bn", "mni"} and re.search(r"[\u0980-\u09FF]", text):
+        return preferred
+    if preferred in {"brx", "doi", "mai", "ne", "sa"} and _DEVANAGARI.search(text):
+        return preferred
+    if preferred in {"ks", "sd", "ur"} and re.search(r"[\u0600-\u06FF]", text):
+        return preferred
+    if preferred == "kok" and _DEVANAGARI.search(text):
+        return preferred
     for code, pattern in _SCRIPTS:
         if re.search(pattern, text):
             return code

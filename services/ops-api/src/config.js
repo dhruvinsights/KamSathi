@@ -14,6 +14,10 @@ export const config = {
   recurringWindowDays: Number(process.env.RECURRING_WINDOW_DAYS ?? 7),
   defaultCrm: process.env.CRM_PROVIDER ?? 'none',
   firebaseProjectId: process.env.FIREBASE_PROJECT_ID ?? null,
+  knowledgeEmbeddings: process.env.ENABLE_KNOWLEDGE_EMBEDDINGS === 'true',
+  googleCloudProject: process.env.GOOGLE_CLOUD_PROJECT ?? process.env.FIREBASE_PROJECT_ID ?? null,
+  googleCloudLocation: process.env.GOOGLE_CLOUD_LOCATION ?? 'global',
+  knowledgeEmbeddingModel: process.env.KNOWLEDGE_EMBEDDING_MODEL ?? 'gemini-embedding-001',
   // The Worker ID + PIN login is kept for offline demos and tests; turn off in production.
   allowPinLogin: (process.env.ALLOW_PIN_LOGIN ?? 'true') !== 'false',
 };

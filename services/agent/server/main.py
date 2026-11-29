@@ -21,6 +21,7 @@ from google.adk.agents.run_config import RunConfig, StreamingMode
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
+from opentelemetry import trace
 from pydantic import BaseModel
 
 from kamsathi_agent import ops_client
@@ -48,12 +49,16 @@ from kamsathi_agent.safety import EMERGENCY_STEPS, detect_emergency, detect_lang
 from kamsathi_agent.tools import ACTION_TOOLS
 from kamsathi_agent.keys import is_retryable, pool as key_pool
 from server.recorder import recorder_for
+from server.telemetry import configure_telemetry
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("kamsathi.agent")
 
 app = FastAPI(title="KamSathi Agent", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+configure_telemetry()
+tracer = trace.get_tracer("kamsathi.agent")
 
 session_service = InMemorySessionService()
 # One runner per Gemini API key, so a session can fail over to the next key on quota or overload.
@@ -155,7 +160,7 @@ async def live(ws: WebSocket, token: str, lang: str | None = None, mode: str | N
     holder["queue"].send_content(greeting)
 
     async def on_user_text(text: str) -> None:
-        lang_now = detect_language(text)
+        lang_now = detect_language(text, state["language"])
         if lang_now and lang_now != state["language"]:
             state["language"] = lang_now
             await ops_client.session_event(worker_id, session_id, "language_switched", {"language": lang_now})
@@ -257,27 +262,32 @@ async def live(ws: WebSocket, token: str, lang: str | None = None, mode: str | N
         if event.turn_complete:
             await send_json({"type": "turn_complete"})
 
-    up = asyncio.create_task(upstream(), name="upstream")
-    down = asyncio.create_task(downstream(), name="downstream")
-    try:
-        done, _ = await asyncio.wait({up, down}, return_when=asyncio.FIRST_COMPLETED)
-        for t in done:
-            if t.exception() and not isinstance(t.exception(), WebSocketDisconnect):
-                log.exception("live session task failed", exc_info=t.exception())
-                with contextlib.suppress(Exception):
-                    await send_json({"type": "error", "code": "session_failed", "message": "Voice session ended unexpectedly. Please tap the mic to reconnect."})
-    finally:
-        holder["queue"].close()
-        for t in (up, down):
-            t.cancel()
-            with contextlib.suppress(BaseException):
-                await t
-        if rec:
-            path = await asyncio.to_thread(rec.close)
-            log.info("session recording saved: %s", path)
-        await ops_client.session_event(worker_id, session_id, "session_ended", {"seconds": round(time.monotonic() - started)})
-        with contextlib.suppress(Exception):
-            await ws.close()
+    with tracer.start_as_current_span("kamsathi.voice.session", attributes={
+        "kamsathi.session.id": session_id,
+        "kamsathi.language": state["language"] or "unknown",
+        "kamsathi.mode": "tutorial" if tour else "voice",
+    }):
+        up = asyncio.create_task(upstream(), name="upstream")
+        down = asyncio.create_task(downstream(), name="downstream")
+        try:
+            done, _ = await asyncio.wait({up, down}, return_when=asyncio.FIRST_COMPLETED)
+            for t in done:
+                if t.exception() and not isinstance(t.exception(), WebSocketDisconnect):
+                    log.exception("live session task failed", exc_info=t.exception())
+                    with contextlib.suppress(Exception):
+                        await send_json({"type": "error", "code": "session_failed", "message": "Voice session ended unexpectedly. Please tap the mic to reconnect."})
+        finally:
+            holder["queue"].close()
+            for t in (up, down):
+                t.cancel()
+                with contextlib.suppress(BaseException):
+                    await t
+            if rec:
+                path = await asyncio.to_thread(rec.close)
+                log.info("session recording saved: %s", path)
+            await ops_client.session_event(worker_id, session_id, "session_ended", {"seconds": round(time.monotonic() - started)})
+            with contextlib.suppress(Exception):
+                await ws.close()
 
 
 class ChatRequest(BaseModel):
@@ -301,18 +311,23 @@ async def chat(req: ChatRequest, authorization: str = Header(default="")) -> dic
         await ops_client.session_event(worker_id, session_id, "session_started", {"language": req.lang, "mode": "text"})
 
     reply, tool_events, receipts = [], [], []
-    async for event in text_runner.run_async(
-        user_id=worker_id, session_id=session_id,
-        new_message=types.Content(role="user", parts=[types.Part(text=req.text)]),
-    ):
-        for part in (event.content.parts if event.content and event.content.parts else []):
-            if part.function_call:
-                tool_events.append({"type": "tool_call", "name": part.function_call.name, "args": part.function_call.args or {}})
-            elif part.function_response:
-                resp = part.function_response.response or {}
-                tool_events.append({"type": "tool_result", "name": part.function_response.name, "ok": bool(resp.get("ok")), "error": resp.get("error")})
-                if r := _receipt_from(resp):
-                    receipts.append(r)
-            elif part.text and event.author == "kamsathi" and not part.thought:
-                reply.append(part.text)
+    with tracer.start_as_current_span("kamsathi.text.turn", attributes={
+        "kamsathi.session.id": session_id,
+        "kamsathi.language": req.lang or worker_ctx["worker"].get("preferred_language") or "unknown",
+        "kamsathi.mode": "text",
+    }):
+        async for event in text_runner.run_async(
+            user_id=worker_id, session_id=session_id,
+            new_message=types.Content(role="user", parts=[types.Part(text=req.text)]),
+        ):
+            for part in (event.content.parts if event.content and event.content.parts else []):
+                if part.function_call:
+                    tool_events.append({"type": "tool_call", "name": part.function_call.name, "args": part.function_call.args or {}})
+                elif part.function_response:
+                    resp = part.function_response.response or {}
+                    tool_events.append({"type": "tool_result", "name": part.function_response.name, "ok": bool(resp.get("ok")), "error": resp.get("error")})
+                    if r := _receipt_from(resp):
+                        receipts.append(r)
+                elif part.text and event.author == "kamsathi" and not part.thought:
+                    reply.append(part.text)
     return {"session_id": session_id, "reply": "".join(reply).strip(), "tools": tool_events, "receipts": receipts}

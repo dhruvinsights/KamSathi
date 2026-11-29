@@ -148,7 +148,7 @@ async def create_maintenance_ticket(
             "machine_id": mid, "description": description, "still_down": still_down,
             "worker_confirmed": worker_confirmed, "safety_hazard": safety_hazard, "symptom": symptom or None,
             # Tag the ticket with the language the worker actually used for this report.
-            "language": detect_language(description) or c["language"],
+            "language": detect_language(description, c["language"]) or c["language"],
         }, **c)
         return {"ok": True, "receipt": data["receipt"]}
     except OpsError as e:

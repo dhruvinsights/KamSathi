@@ -1,4 +1,4 @@
-google-adk==2.14.1
+google-adk[otel]==2.14.1
 fastapi==0.165.0
 uvicorn[standard]==0.54.0
 httpx==0.29.0

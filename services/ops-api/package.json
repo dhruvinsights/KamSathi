@@ -16,8 +16,12 @@
     "firebase:demo-users": "node --no-warnings --env-file-if-exists=.env scripts/firebase-demo-users.mjs"
   },
   "dependencies": {
+    "@google/genai": "^3.6.1",
     "cors": "2.8.5",
     "express": "5.1.0",
     "firebase-admin": "14.5.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
   }
 }

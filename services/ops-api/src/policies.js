@@ -116,9 +116,9 @@ export function chunkDocument(doc) {
  * Search over the built-in SOPs plus every company's uploaded knowledge. Uploaded documents are
  * only returned to workers of the company that uploaded them.
  */
-export function createPolicyIndex(dir) {
+export function createPolicyIndex(dir, { embedder = null } = {}) {
   const builtin = loadPolicies(dir).map((c) => ({ ...c, category: 'sop', company_id: 'ALL' }));
-  let chunks = [], docs = [], df = new Map(), avgLen = 1, N = 0;
+  let chunks = [], docs = [], df = new Map(), avgLen = 1, N = 0, vectors = null, indexVersion = 0;
 
   function build(extra = []) {
     chunks = [...builtin, ...extra];
@@ -130,10 +130,9 @@ export function createPolicyIndex(dir) {
   }
   build();
 
-  /** BM25. Returns [] (never invented text) when nothing is relevant. */
-  function search(query, { site = 'ALL', company = null, limit = 3, minScore = 1.2 } = {}) {
+  function lexicalScores(query, { site = 'ALL', company = null } = {}) {
     const qt = [...new Set(tokens(query))];
-    const scored = docs.map((d, i) => {
+    return docs.map((d, i) => {
       const c = chunks[i];
       if (c.site !== 'ALL' && site !== 'ALL' && c.site !== site) return { i, score: 0 };
       if (c.company_id !== 'ALL' && c.company_id !== company) return { i, score: 0 };
@@ -148,19 +147,68 @@ export function createPolicyIndex(dir) {
       }
       return { i, score };
     });
+  }
+
+  function results(scored, limit) {
     const seen = new Set();
     return scored
-      .filter((s) => s.score >= minScore)
       .sort((a, b) => b.score - a.score)
       .filter((s) => { const c = chunks[s.i]; const k = `${c.doc_id}:${c.section}:${c.text.slice(0, 40)}`; if (seen.has(k)) return false; seen.add(k); return true; })
       .slice(0, limit)
       .map((s) => { const { company_id: _c, ...rest } = chunks[s.i]; return { ...rest, score: Number(s.score.toFixed(2)) }; });
   }
 
+  /** BM25 remains the default and the fallback when Vertex AI is not enabled or reachable. */
+  function search(query, { site = 'ALL', company = null, limit = 3, minScore = 1.2 } = {}) {
+    return results(lexicalScores(query, { site, company }).filter((s) => s.score >= minScore), limit);
+  }
+
+  /** Hybrid retrieval adds cross-language semantic similarity while retaining lexical matches. */
+  async function searchHybrid(query, { site = 'ALL', company = null, limit = 3, minScore = 1.2, minSimilarity = 0.36 } = {}) {
+    if (!embedder || !vectors || !chunks.length) return search(query, { site, company, limit, minScore });
+    let queryVector;
+    try { queryVector = await embedder.embedQuery(query); }
+    catch (e) {
+      console.warn(`knowledge query embedding unavailable (${e?.name ?? 'error'}); using BM25`);
+      return search(query, { site, company, limit, minScore });
+    }
+    const lexical = lexicalScores(query, { site, company });
+    const ranked = chunks.map((c, i) => {
+      if (c.site !== 'ALL' && site !== 'ALL' && c.site !== site) return null;
+      if (c.company_id !== 'ALL' && c.company_id !== company) return null;
+      const docVector = vectors[i];
+      if (!docVector || docVector.length !== queryVector.length) return null;
+      const dot = docVector.reduce((sum, v, j) => sum + v * queryVector[j], 0);
+      const normA = Math.sqrt(docVector.reduce((sum, v) => sum + v * v, 0));
+      const normB = Math.sqrt(queryVector.reduce((sum, v) => sum + v * v, 0));
+      const similarity = normA && normB ? dot / (normA * normB) : 0;
+      const textScore = lexical[i].score;
+      if (similarity < minSimilarity && textScore < minScore) return null;
+      const lexicalBoost = textScore / (textScore + 1);
+      return { i, score: (0.75 * similarity) + (0.25 * lexicalBoost) };
+    }).filter(Boolean);
+    return results(ranked, limit);
+  }
+
+  async function setUploaded(extra) {
+    const version = ++indexVersion;
+    build(extra);
+    vectors = null;
+    if (!embedder) return;
+    try {
+      const next = await embedder.embedDocuments(chunks);
+      if (next.length !== chunks.length) throw new Error('Vertex AI returned an incomplete document index');
+      if (version === indexVersion) vectors = next;
+    } catch (e) {
+      console.warn(`knowledge document embeddings unavailable (${e?.name ?? 'error'}); using BM25`);
+    }
+  }
+
   return {
     search,
+    searchHybrid,
     /** Replaces all uploaded chunks (called at start-up and after every upload or delete). */
-    setUploaded: (extra) => build(extra),
+    setUploaded,
     get size() { return chunks.length; },
     documents: [...new Map(builtin.map((c) => [c.doc_id, { id: c.doc_id, title: c.title, version: c.version, language: c.language }])).values()],
   };
