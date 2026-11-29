@@ -43,6 +43,16 @@ export function createApp({ store, config }) {
     return site?.company_id ? store.get('companies', site.company_id) : null;
   }
 
+  /** A ticket with the names a CRM record should carry (worker, technician, machine, plant). */
+  async function crmView(t) {
+    const [w, tech, m] = await Promise.all([
+      store.get('workers', t.worker_id), t.assignee_id ? store.get('workers', t.assignee_id) : null, store.get('machines', t.machine_id),
+    ]);
+    const site = w?.site_id ? await store.get('sites', w.site_id) : null;
+    return { ...t, worker_name: w?.name ?? null, assignee_name: tech?.name ?? null, machine_name: m?.name ?? t.machine_name ?? t.machine_id,
+      site_name: site?.name ?? null };
+  }
+
   // ---------- auth ----------
   const sign = (workerId) => createHmac('sha256', `${config.serviceKey}:token`).update(workerId).digest('base64url');
   const issueToken = (workerId) => `${workerId}.${sign(workerId)}`;
@@ -227,7 +237,7 @@ export function createApp({ store, config }) {
       ...req.body, machine_id: String(req.body?.machine_id ?? '').toUpperCase(), language: req.body?.language ?? req.language,
     });
     // Mirror to the company's CRM; a CRM outage never fails the worker's report.
-    const link = await crm.syncTicket(await companyOf(req.actor.id), { ...result.ticket, machine_name: result.receipt.machine });
+    const link = await crm.syncTicket(await companyOf(req.actor.id), await crmView(result.ticket));
     if (link) {
       result.receipt.crm_record = { provider: link.provider, label: link.label, number: link.external_number };
       result.receipt.crm_records = link.all.map((l) => ({ provider: l.provider, label: l.label, number: l.external_number }));
@@ -244,14 +254,14 @@ export function createApp({ store, config }) {
       await domain.applyTicketStatus(ticket.id, r.local_status, `Updated in ${r.label} ${r.external_number}: ${r.external_status}`, r.provider);
       const fresh = await domain.getTicket(req.actor, req.params.id);
       // Carry the change to the company's other CRMs so every record agrees.
-      await crm.syncTicket(await companyOf(ticket.worker_id), fresh);
+      await crm.syncTicket(await companyOf(ticket.worker_id), await crmView(fresh));
       return { ...fresh, crm_record: crmRecord };
     }
     return crmRecord ? { ...ticket, crm_record: crmRecord } : ticket;
   }));
   v1.patch('/tickets/:id', act('update_ticket_status', async (req) => {
     const updated = await domain.updateTicketStatus(req.actor, req.params.id.toUpperCase(), req.body?.status, req.body?.note);
-    await crm.syncTicket(await companyOf(updated.worker_id), updated);
+    await crm.syncTicket(await companyOf(updated.worker_id), await crmView(updated));
     return updated;
   }));
 

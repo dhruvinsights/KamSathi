@@ -5,6 +5,7 @@
  * credentials (External Client App) or a session token for local development.
  */
 import { salesforceOperations } from './operations.js';
+import { ticketDetails } from './describe.js';
 
 const API = 'v62.0';
 const PRIORITY = { critical: 'High', high: 'High', medium: 'Medium', low: 'Low' };
@@ -64,7 +65,7 @@ export function createSalesforceProvider(cfg, fetchImpl = globalThis.fetch) {
     async upsert(ticket, link) {
       const res = await call('PATCH', `/sobjects/Case/KamSathi_Ticket_Id__c/${encodeURIComponent(ticket.id)}`, {
         Subject: `[${ticket.id}] ${ticket.machine_name ?? ticket.machine_id}: ${ticket.symptom || 'machine breakdown'}`.slice(0, 255),
-        Description: ticket.description,
+        Description: ticketDetails(ticket).slice(0, 32000),
         Priority: PRIORITY[ticket.priority] ?? 'Medium',
         Status: TO_CASE_STATUS[ticket.status] ?? 'New',
         Origin: 'Voice',

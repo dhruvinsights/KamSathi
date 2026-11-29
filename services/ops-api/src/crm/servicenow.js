@@ -6,6 +6,7 @@
  * (personal developer instances).
  */
 import { servicenowOperations } from './operations.js';
+import { ticketDetails } from './describe.js';
 
 const URGENCY = { critical: '1', high: '1', medium: '2', low: '3' };
 const IMPACT = { critical: '1', high: '2', medium: '2', low: '3' };
@@ -67,13 +68,7 @@ export function createServiceNowProvider(cfg, fetchImpl = globalThis.fetch) {
     const machine = ticket.machine_name ?? ticket.machine_id;
     const fields = {
       short_description: `[${ticket.id}] ${machine}: ${ticket.symptom || 'machine breakdown'}`.slice(0, 160),
-      description: [
-        ticket.description,
-        '',
-        `Machine: ${machine}`,
-        `Reported by: ${ticket.worker_id} (voice${ticket.language ? `, ${ticket.language}` : ''})`,
-        ticket.recurring ? `Recurring fault. Linked tickets: ${(ticket.linked_ticket_ids ?? []).join(', ') || 'none'}` : 'First report',
-      ].join('\n'),
+      description: ticketDetails(ticket),
       urgency: URGENCY[ticket.priority] ?? '2',
       impact: IMPACT[ticket.priority] ?? '2',
       category: 'hardware',
