@@ -75,6 +75,7 @@ firebase-config: ## Write the Firebase web config into apps/mobile/.env and apps
 	@python3 -c "import json,re,os,subprocess as s; p='$(FIREBASE_PROJECT)'; \
 	apps=json.loads(s.check_output(['firebase','apps:list','WEB','--project',p,'--json']))['result']; \
 	c=json.loads(s.check_output(['firebase','apps:sdkconfig','WEB',apps[0]['appId'],'--project',p,'--json']))['result']['sdkConfig']; \
+	c['authDomain']=c['authDomain'].removeprefix('https://').removeprefix('http://'); \
 	up=lambda k:''.join('_'+ch if ch.isupper() else ch for ch in k).upper(); \
 	ks=('apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId'); \
 	[open(f,'w').write(re.sub(rf'(?m)^{pre}[A-Z_]+=.*\n?','',open(f).read() if os.path.exists(f) else '')+''.join(f'{pre}{up(k)}={c[k]}\n' for k in ks)) for f,pre in (('apps/mobile/.env','EXPO_PUBLIC_FIREBASE_'),('apps/dashboard/.env','VITE_FIREBASE_'))]; \

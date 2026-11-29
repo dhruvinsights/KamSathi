@@ -13,6 +13,8 @@ This is the shared, dated record of project work and decisions. Never add accoun
 - Signup language picker was single-select. It now stores all selected spoken languages separately while retaining one preferred language for the app's initial display and speech. Verified multi-select on the Nothing Phone 2 without submitting another signup; the phone is left on the signup screen.
 - Verification: 38 Operations API tests, 11 agent tests, and mobile/dashboard typechecks pass. The API rejects empty, unsupported, and preferred-language-not-in-spoken-list values; older signup clients default to their preferred language.
 - Personal test account/contact details are intentionally omitted from this log. The pending profile was not approved, and no credentials or access changes were made.
+- The dashboard's local Firebase `authDomain` had an `http://` prefix, producing a malformed Google popup URL. Normalized the ignored local mobile/dashboard config to the Firebase hostname form and updated `make firebase-config` to strip either URL scheme. Reloaded the local dashboard and verified its sign-in page renders; no Google OAuth flow was started.
+- Integration readiness check: local Ops API is `STORE=memory`; the selected company CRM is `none`; ServiceNow is configured but its credential was exposed in the historical handoff, so do not call it until rotated. Salesforce is not configured. Gemini voice calls remain blocked until its exposed API key is rotated.
 
 ## Next
 
