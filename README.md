@@ -61,7 +61,9 @@ back, **does the real work in the company's systems**, and answers with a receip
 
 ---
 
-## The pitch in slides
+## KamSathi at a glance
+
+From the problem on the floor to the records in your systems: how KamSathi works, what it is built on and what it costs to run.
 
 <table>
 <tr>
