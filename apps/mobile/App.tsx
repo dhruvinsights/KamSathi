@@ -6,6 +6,7 @@ import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSa
 import * as SecureStore from 'expo-secure-store';
 import { onIdTokenChanged, signOut as firebaseSignOut } from 'firebase/auth';
 import { auth as firebaseAuth } from './src/firebase';
+import { GoogleOneTapSignIn } from 'react-native-nitro-google-signin';
 import * as NativeSplash from 'expo-splash-screen';
 import { SplashScreen } from './src/screens/SplashScreen';
 import { LanguageScreen } from './src/screens/LanguageScreen';
@@ -81,6 +82,7 @@ export default function App() {
   };
   const signOut = useCallback(async () => {
     await SecureStore.deleteItemAsync(WORKER_KEY);
+    await GoogleOneTapSignIn.signOut().catch(() => {});
     await firebaseSignOut(firebaseAuth).catch(() => {});
     setGuest('welcome');
     setAuth(null);
@@ -117,8 +119,8 @@ export default function App() {
     screen = {
       language: <LanguageScreen initial={lang ?? 'hi'} onDone={chooseLanguage} />,
       welcome: <WelcomeScreen onSignUp={() => setGuest('signup')} onSignIn={() => setGuest('login')} />,
-      login: <LoginScreen initialId={loginId} onSignedIn={signIn} onSignUp={() => setGuest('signup')} onBack={() => setGuest('welcome')} />,
-      signup: <SignupScreen onBack={() => setGuest('welcome')} onSignIn={(id) => { setLoginId(id); setGuest('login'); }} />,
+      login: <LoginScreen initialId={loginId} onSignedIn={signIn} onSignUp={(email) => { if (email) setLoginId(email); setGuest('signup'); }} onBack={() => setGuest('welcome')} />,
+      signup: <SignupScreen initialEmail={loginId?.includes('@') ? loginId : ''} initialLanguage={lang ?? 'hi'} onBack={() => setGuest('welcome')} onSignIn={(id) => { setLoginId(id); setGuest('login'); }} />,
     }[guest];
   }
 

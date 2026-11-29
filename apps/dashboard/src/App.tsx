@@ -20,7 +20,7 @@ const ACTION_LABEL: Record<string, string> = {
   add_knowledge: 'Knowledge added', remove_knowledge: 'Knowledge removed', update_company_profile: 'Company profile updated',
 };
 const NEXT_STATUS: Record<string, string | undefined> = { open: 'in_progress', assigned: 'in_progress', in_progress: 'resolved' };
-const LANG: Record<string, string> = { hi: 'Hindi', en: 'English', hinglish: 'Hinglish', mr: 'Marathi', ta: 'Tamil', te: 'Telugu', bn: 'Bengali', gu: 'Gujarati', kn: 'Kannada', ml: 'Malayalam', pa: 'Punjabi', or: 'Odia', ur: 'Urdu', ar: 'Arabic', de: 'German', es: 'Spanish', fr: 'French', id: 'Indonesian', it: 'Italian', ja: 'Japanese', ko: 'Korean', nl: 'Dutch', pl: 'Polish', pt: 'Portuguese', ru: 'Russian', th: 'Thai', tr: 'Turkish', vi: 'Vietnamese', zh: 'Chinese' };
+const LANG: Record<string, string> = { hi: 'Hindi', en: 'English', hinglish: 'Hinglish', mr: 'Marathi', ta: 'Tamil', te: 'Telugu', bn: 'Bengali', gu: 'Gujarati', kn: 'Kannada', ml: 'Malayalam', pa: 'Punjabi', or: 'Odia', ur: 'Urdu', as: 'Assamese', brx: 'Bodo', doi: 'Dogri', ks: 'Kashmiri', kok: 'Konkani', mai: 'Maithili', mni: 'Manipuri', ne: 'Nepali', sa: 'Sanskrit', sat: 'Santali', sd: 'Sindhi', ar: 'Arabic', de: 'German', es: 'Spanish', fr: 'French', id: 'Indonesian', it: 'Italian', ja: 'Japanese', ko: 'Korean', nl: 'Dutch', pl: 'Polish', pt: 'Portuguese', ru: 'Russian', th: 'Thai', tr: 'Turkish', vi: 'Vietnamese', zh: 'Chinese' };
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const ago = (iso: string) => {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -329,7 +329,7 @@ function Approvals({ token, d, machineName, workerName }: ViewProps & { token: s
         {d.signups.map((w) => (
           <article key={w.id} className="ticket">
             <div className="row between"><b>{w.name}</b><span className="muted small">{w.id}{w.created_at ? ` · ${ago(w.created_at)}` : ''}</span></div>
-            <p>{w.department} · Shift {w.shift_id} · speaks {LANG[w.preferred_language] ?? w.preferred_language}</p>
+            <p>{w.department} · Shift {w.shift_id} · speaks {(w.spoken_languages?.length ? w.spoken_languages : [w.preferred_language]).map((l) => LANG[l] ?? l).join(', ')}</p>
             {w.phone && <p className="muted small">{w.phone}</p>}
             <div className="row gap-s">
               <button className="btn sm" onClick={() => decide(`/v1/signups/${w.id}/decision`, { approve: true })}>Approve</button>
@@ -354,7 +354,7 @@ function Team({ workers, tickets }: { workers: Worker[]; tickets: Ticket[] }) {
               <tr key={w.id}>
                 <td><div className="row gap-s"><span className="avatar sm">{w.name[0]}</span><div><b>{w.name}</b><div className="muted small">{w.id}{w.email ? ` · ${w.email}` : ''}</div></div></div></td>
                 <td className="cap">{w.role}</td><td>{w.department}</td><td>{w.shift_id}</td>
-                <td>{LANG[w.preferred_language] ?? w.preferred_language}</td><td>{reported(w.id)}</td>
+                <td>{(w.spoken_languages?.length ? w.spoken_languages : [w.preferred_language]).map((l) => LANG[l] ?? l).join(', ')}</td><td>{reported(w.id)}</td>
                 <td><span className={`pill ${w.status === 'active' ? 'ok' : w.status === 'pending' ? 'warn' : ''}`}>{w.status}</span></td>
               </tr>
             ))}
@@ -383,6 +383,10 @@ function Timeline({ audit, workerName, compact }: { audit: AuditRow[]; workerNam
             <div className="muted small">
               {a.worker_id ? workerName[a.worker_id] ?? a.worker_id : 'system'} · {a.actor === 'agent' ? 'by voice' : a.actor}{a.language ? ` · ${LANG[a.language] ?? a.language}` : ''}{a.latency_ms ? ` · ${a.latency_ms} ms` : ''}
               {a.result && 'ticket_id' in a.result ? ` · ${String(a.result.ticket_id)}` : ''}{a.result && 'request_id' in a.result ? ` · ${String(a.result.request_id)}` : ''}
+              {a.trace_id && <>
+                {' · trace '}<code className="trace-link" title={`Trace ${a.trace_id}`}>{a.trace_id.slice(0, 12)}</code>
+                {import.meta.env.VITE_CLOUD_TRACE_PROJECT && <> · <a className="trace-link" href={`https://console.cloud.google.com/traces/list?project=${encodeURIComponent(import.meta.env.VITE_CLOUD_TRACE_PROJECT)}&tid=${a.trace_id}`} target="_blank" rel="noreferrer">Open in Cloud Trace ↗</a></>}
+              </>}
             </div>
             {!compact && a.result && 'action' in a.result && <pre className="receipt">{JSON.stringify(a.result, null, 2)}</pre>}
           </div>

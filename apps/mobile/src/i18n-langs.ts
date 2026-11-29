@@ -1,20 +1,31 @@
 import type { Lang } from './types';
 
-/** Languages KamSathi supports end to end (UI text, voice agent, voice tour). */
+/** Languages offered in onboarding. UI strings fall back to Hindi or English where translations are not available. */
 export const LANGUAGES: { code: Lang; native: string; english: string; region: 'india' | 'world' }[] = [
   { code: 'hi', native: 'हिंदी', english: 'Hindi', region: 'india' },
-  { code: 'en', native: 'English', english: 'English', region: 'india' },
-  { code: 'hinglish', native: 'Hinglish', english: 'Hindi + English', region: 'india' },
+  { code: 'as', native: 'অসমীয়া', english: 'Assamese', region: 'india' },
+  { code: 'bn', native: 'বাংলা', english: 'Bengali', region: 'india' },
+  { code: 'brx', native: 'बड़ो', english: 'Bodo', region: 'india' },
+  { code: 'doi', native: 'डोगरी', english: 'Dogri', region: 'india' },
+  { code: 'gu', native: 'ગુજરાતી', english: 'Gujarati', region: 'india' },
+  { code: 'kn', native: 'ಕನ್ನಡ', english: 'Kannada', region: 'india' },
+  { code: 'ks', native: 'کٲشُر', english: 'Kashmiri', region: 'india' },
+  { code: 'kok', native: 'कोंकणी', english: 'Konkani', region: 'india' },
+  { code: 'mai', native: 'मैथिली', english: 'Maithili', region: 'india' },
+  { code: 'ml', native: 'മലയാളം', english: 'Malayalam', region: 'india' },
+  { code: 'mni', native: 'মৈতৈলোন্', english: 'Manipuri (Meitei)', region: 'india' },
   { code: 'mr', native: 'मराठी', english: 'Marathi', region: 'india' },
+  { code: 'ne', native: 'नेपाली', english: 'Nepali', region: 'india' },
+  { code: 'or', native: 'ଓଡ଼ିଆ', english: 'Odia', region: 'india' },
+  { code: 'pa', native: 'ਪੰਜਾਬੀ', english: 'Punjabi', region: 'india' },
+  { code: 'sa', native: 'संस्कृतम्', english: 'Sanskrit', region: 'india' },
+  { code: 'sat', native: 'ᱥᱟᱱᱛᱟᱲᱤ', english: 'Santali', region: 'india' },
+  { code: 'sd', native: 'سنڌي', english: 'Sindhi', region: 'india' },
   { code: 'ta', native: 'தமிழ்', english: 'Tamil', region: 'india' },
   { code: 'te', native: 'తెలుగు', english: 'Telugu', region: 'india' },
-  { code: 'gu', native: 'ગુજરાતી', english: 'Gujarati', region: 'india' },
-  { code: 'bn', native: 'বাংলা', english: 'Bengali', region: 'india' },
-  { code: 'kn', native: 'ಕನ್ನಡ', english: 'Kannada', region: 'india' },
-  { code: 'ml', native: 'മലയാളം', english: 'Malayalam', region: 'india' },
-  { code: 'pa', native: 'ਪੰਜਾਬੀ', english: 'Punjabi', region: 'india' },
-  { code: 'or', native: 'ଓଡ଼ିଆ', english: 'Odia', region: 'india' },
   { code: 'ur', native: 'اردو', english: 'Urdu', region: 'india' },
+  { code: 'en', native: 'English', english: 'English', region: 'india' },
+  { code: 'hinglish', native: 'Hinglish', english: 'Hindi + English', region: 'india' },
   { code: 'ar', native: 'العربية', english: 'Arabic', region: 'world' },
   { code: 'zh', native: '中文', english: 'Chinese', region: 'world' },
   { code: 'nl', native: 'Nederlands', english: 'Dutch', region: 'world' },
@@ -41,7 +52,7 @@ export const EXTRA_EN = {
   trySaying: 'Try saying',
   tapAndSpeak: 'Tap and speak',
   tourTitle: 'Let KamSathi show you around',
-  tourSub: 'A one-minute voice tour in your language. Just listen and talk back.',
+  tourSub: 'A one-minute voice tour to get started. Just listen and talk back.',
   tourStart: 'Start voice tour',
   skip: 'Skip',
   done: 'Done',
@@ -64,7 +75,7 @@ export const EXTRA: Partial<Record<Lang, LangTable>> = {
   hi: {
     chooseLanguage: 'अपनी भाषा चुनें', chooseLanguageSub: 'KamSathi आपसे इसी भाषा में बात करेगा। आप इसे कभी भी बदल सकते हैं।',
     continue: 'आगे बढ़ें', trySaying: 'ऐसे बोलकर देखें', tapAndSpeak: 'दबाएं और बोलें',
-    tourTitle: 'KamSathi आपको बोलकर सिखाएगा', tourSub: '1 मिनट का वॉइस टूर, आपकी भाषा में। बस सुनिए और जवाब दीजिए।',
+    tourTitle: 'KamSathi आपको बोलकर सिखाएगा', tourSub: 'शुरू करने के लिए 1 मिनट का वॉइस टूर। बस सुनिए और जवाब दीजिए।',
     tourStart: 'वॉइस टूर शुरू करें', skip: 'छोड़ें', done: 'हो गया', teachAgain: 'फिर से सिखाएं',
     ex1: 'मेरी मशीन बंद हो गई है', ex2: 'मेरी शिकायत का क्या हुआ?', ex3: 'गैस लीक का सेफ्टी नियम क्या है?',
     exSup1: 'हमारी पाइपलाइन कैसी है?', exSup2: 'सह्याद्री फूड्स का पूरा हाल बताओ', exSup3: 'कौन से केस अभी खुले हैं?',
@@ -174,4 +185,4 @@ export const EXTRA: Partial<Record<Lang, LangTable>> = {
 };
 
 /** Languages whose speakers read Devanagari: fall back to Hindi, others fall back to English. */
-export const DEVANAGARI_FALLBACK: Lang[] = ['hi', 'hinglish', 'mr'];
+export const DEVANAGARI_FALLBACK: Lang[] = ['hi', 'hinglish', 'mr', 'brx', 'doi', 'mai', 'ne', 'sa'];

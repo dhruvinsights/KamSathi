@@ -28,7 +28,7 @@ export type SignupOptions = {
 };
 export type SignupInput = {
   worker_id: string; name: string; phone: string; department: string; site_id: string; shift_id: string;
-  preferred_language: Lang; pin?: string; avatar?: 'male' | 'female' | null;
+  preferred_language: Lang; spoken_languages?: Lang[]; pin?: string; avatar?: 'male' | 'female' | null;
 };
 
 export type HrRequest = {

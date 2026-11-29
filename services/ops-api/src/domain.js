@@ -12,6 +12,7 @@ export class DomainError extends Error {
 export const AVATARS = ['male', 'female'];
 /** Every language KamSathi speaks: Indian languages first, then the other languages Gemini Live supports. */
 export const SUPPORTED_LANGS = ['hi', 'en', 'hinglish', 'mr', 'gu', 'bn', 'ta', 'te', 'kn', 'ml', 'pa', 'or', 'ur',
+  'as', 'brx', 'doi', 'ks', 'kok', 'mai', 'mni', 'ne', 'sa', 'sat', 'sd',
   'ar', 'de', 'es', 'fr', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'ru', 'th', 'tr', 'vi', 'zh'];
 const nowIso = () => new Date().toISOString();
 const DEVANAGARI_DIGITS = { '०': '0', '१': '1', '२': '2', '३': '3', '४': '4', '५': '5', '६': '6', '७': '7', '८': '8', '९': '9' };
@@ -36,7 +37,7 @@ export function normalize(text) {
 export const shape = {
   worker: (w) => w && ({
     id: w.id, name: w.name, role: w.role, site_id: w.site_id, department: w.department,
-    shift_id: w.shift_id, preferred_language: w.preferred_language, skills: w.skills ?? [],
+    shift_id: w.shift_id, preferred_language: w.preferred_language, spoken_languages: w.spoken_languages ?? [w.preferred_language], skills: w.skills ?? [],
     supervisor_id: w.supervisor_id ?? null, status: w.status ?? 'active', email: w.email ?? null,
     avatar: AVATARS.includes(w.avatar) ? w.avatar : null,
   }),
@@ -391,6 +392,7 @@ export function createDomain(store, events) {
     const department = String(input.department ?? '').trim();
     const pin = String(input.pin ?? '');
     const lang = input.preferred_language ?? 'hi';
+    const spokenLanguages = input.spoken_languages ?? [lang];
     const bad = (m) => { throw new DomainError(400, 'invalid_input', m); };
     if (!/^[A-Z0-9][A-Z0-9-]{2,15}$/.test(id)) bad('Worker ID should be 3-16 letters, digits or dashes');
     if (name.length < 2 || name.length > 60) bad('Name should be 2-60 characters');
@@ -398,12 +400,15 @@ export function createDomain(store, events) {
     if (!identity && !/^\d{4,6}$/.test(pin)) bad('PIN should be 4-6 digits');
     if (!department || department.length > 40) bad('Department is required');
     if (!LANGS.includes(lang)) bad('Unknown language');
+    if (!Array.isArray(spokenLanguages) || spokenLanguages.length === 0 || spokenLanguages.some((l) => !LANGS.includes(l))) bad('Choose at least one supported spoken language');
+    if (!spokenLanguages.includes(lang)) bad('The preferred language must be one of the spoken languages');
     if (!(await store.get('sites', String(input.site_id ?? '')))) bad('Unknown site');
     if (!(await store.get('shifts', String(input.shift_id ?? '')))) bad('Unknown shift');
     if (await worker(id)) throw new DomainError(409, 'worker_exists', `Worker ID ${id} is already registered`);
 
     await store.set('workers', id, {
       name, role: 'operator', site_id: input.site_id, department, shift_id: input.shift_id, preferred_language: lang,
+      spoken_languages: [...new Set(spokenLanguages)],
       skills: [], supervisor_id: null, status: 'pending', phone, created_at: nowIso(), avatar: AVATARS.includes(input.avatar) ? input.avatar : null,
       // With Firebase sign-in no PIN is stored at all.
       pin_hash: identity ? null : hashPin(pin), email: identity?.email ?? null, firebase_uid: identity?.uid ?? null,
@@ -416,7 +421,7 @@ export function createDomain(store, events) {
   async function listSignups(requester) {
     return (await store.query('workers', [['status', '==', 'pending']])).filter((w) => w.site_id === requester.site_id)
       .sort(byDate('created_at', 'asc'))
-      .map(({ id, name, phone, department, shift_id, preferred_language, created_at, email }) => ({ id, name, phone, department, shift_id, preferred_language, created_at, email: email ?? null }));
+      .map(({ id, name, phone, department, shift_id, preferred_language, spoken_languages, created_at, email }) => ({ id, name, phone, department, shift_id, preferred_language, spoken_languages: spoken_languages ?? [preferred_language], created_at, email: email ?? null }));
   }
 
   async function decideSignup(requester, id, approve) {

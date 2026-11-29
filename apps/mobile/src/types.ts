@@ -1,4 +1,5 @@
 export type Lang = 'hi' | 'en' | 'hinglish' | 'mr' | 'gu' | 'bn' | 'ta' | 'te' | 'kn' | 'ml' | 'pa' | 'or' | 'ur'
+  | 'as' | 'brx' | 'doi' | 'ks' | 'kok' | 'mai' | 'mni' | 'ne' | 'sa' | 'sat' | 'sd'
   | 'ar' | 'de' | 'es' | 'fr' | 'id' | 'it' | 'ja' | 'ko' | 'nl' | 'pl' | 'pt' | 'ru' | 'th' | 'tr' | 'vi' | 'zh';
 export type AvatarKind = 'male' | 'female';
 
@@ -8,6 +9,7 @@ export type Worker = {
   role: 'operator' | 'supervisor' | 'technician';
   department: string;
   preferred_language: Lang;
+  spoken_languages?: Lang[];
   site_id?: string;
   shift_id?: string;
   avatar?: AvatarKind | null;

@@ -12,6 +12,7 @@ export type Reassignment = {
 export type AuditRow = {
   id: number; at: string; session_id: string | null; worker_id: string | null; actor: string; action: string;
   input: Record<string, unknown> | null; outcome: string; result: Record<string, unknown> | null; latency_ms: number | null; language: string | null;
+  trace_id?: string | null; parent_span_id?: string | null;
 };
 export type Metrics = {
   sessions: number; actions_completed: number; actions_attempted: number; unconfirmed_actions_blocked: number;
@@ -21,10 +22,10 @@ export type Metrics = {
   tool_calls_by_outcome: { outcome: string; n: number }[];
 };
 export type Machine = { id: string; name: string; status: string; assigned_worker_id: string | null };
-export type Signup = { id: string; name: string; phone: string | null; department: string; shift_id: string; preferred_language: string; created_at: string | null };
+export type Signup = { id: string; name: string; phone: string | null; department: string; shift_id: string; preferred_language: string; spoken_languages?: string[]; created_at: string | null };
 export type Worker = {
   id: string; name: string; role: string; department: string; shift_id: string; preferred_language: string;
-  skills: string[]; supervisor_id: string | null; status: string; email: string | null;
+  spoken_languages?: string[]; skills: string[]; supervisor_id: string | null; status: string; email: string | null;
 };
 export type HrRequest = {
   id: string; worker_id: string; worker_name: string | null; type: string; type_label: string; leave_type: string | null;

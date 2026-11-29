@@ -1,6 +1,22 @@
 import type { ExpoConfig } from 'expo/config';
 
 const IS_PROD = process.env.APP_VARIANT === 'production';
+const GOOGLE_IOS_URL_SCHEME = process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME;
+const plugins: ExpoConfig['plugins'] = [
+    ['expo-splash-screen', { image: './assets/art/mascot.png', imageWidth: 180, resizeMode: 'contain', backgroundColor: '#F6F4F1' }],
+    'expo-secure-store',
+    [
+      'react-native-audio-api',
+      {
+        iosBackgroundMode: false,
+        iosMicrophonePermission: 'KamSathi listens when you tap the mic so you can report issues by voice.',
+        androidPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'],
+        androidForegroundService: false,
+      },
+    ],
+    ['expo-build-properties', { android: { usesCleartextTraffic: !IS_PROD }, ios: { deploymentTarget: '16.4' } }],
+  ];
+if (GOOGLE_IOS_URL_SCHEME) plugins.push(['react-native-nitro-google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }]);
 
 const config: ExpoConfig = {
   name: 'KamSathi AI',
@@ -32,23 +48,12 @@ const config: ExpoConfig = {
     },
     permissions: ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'],
   },
-  plugins: [
-    ['expo-splash-screen', { image: './assets/art/mascot.png', imageWidth: 180, resizeMode: 'contain', backgroundColor: '#F6F4F1' }],
-    'expo-secure-store',
-    [
-      'react-native-audio-api',
-      {
-        iosBackgroundMode: false,
-        iosMicrophonePermission: 'KamSathi listens when you tap the mic so you can report issues by voice.',
-        androidPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'],
-        androidForegroundService: false,
-      },
-    ],
-    ['expo-build-properties', { android: { usesCleartextTraffic: !IS_PROD }, ios: { deploymentTarget: '16.4' } }],
-  ],
+  plugins,
   extra: {
     opsUrl: process.env.EXPO_PUBLIC_OPS_URL,
     agentUrl: process.env.EXPO_PUBLIC_AGENT_URL,
+    googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+    googleIosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
     // Firebase web config: public identifiers (protect with Firebase security rules and API key restrictions).
     firebase: {
       apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,

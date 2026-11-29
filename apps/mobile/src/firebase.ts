@@ -4,7 +4,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 
 /** Firebase web config: public project identifiers, safe to ship in the app. */
-const extra = (Constants.expoConfig?.extra ?? {}) as { firebase?: Record<string, string> };
+const extra = (Constants.expoConfig?.extra ?? {}) as {
+  firebase?: Record<string, string>; googleWebClientId?: string; googleIosClientId?: string;
+};
 const config = extra.firebase ?? {};
 
 export const firebaseApp = getApps().length ? getApp() : initializeApp(config);
@@ -19,6 +21,9 @@ export const auth = (() => {
     return FirebaseAuth.getAuth(firebaseApp); // already initialised (fast refresh)
   }
 })();
+
+export const googleWebClientId = extra.googleWebClientId;
+export const googleIosClientId = extra.googleIosClientId;
 
 export const authErrorText = (code: string): string => ({
   'auth/invalid-credential': 'Wrong email or password · गलत ईमेल या पासवर्ड',

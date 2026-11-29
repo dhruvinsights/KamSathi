@@ -121,8 +121,11 @@ test('signup: pending until a supervisor approves, then the worker can sign in',
   assert.ok(opts.body.sites.some((s) => s.id === 'PUN-01'));
   assert.ok(opts.body.departments.includes('Packaging'));
 
-  const form = { worker_id: 'w-150', name: 'Kavita Rao', phone: '98765 43210', department: 'Packaging', site_id: 'PUN-01', shift_id: 'B', preferred_language: 'hinglish', pin: '4321' };
+  const form = { worker_id: 'w-150', name: 'Kavita Rao', phone: '98765 43210', department: 'Packaging', site_id: 'PUN-01', shift_id: 'B', preferred_language: 'hinglish', spoken_languages: ['hinglish', 'hi', 'mr'], pin: '4321' };
   assert.equal((await call('POST', '/v1/auth/signup', { headers: json, body: { ...form, pin: '12' } })).status, 400);
+  assert.equal((await call('POST', '/v1/auth/signup', { headers: json, body: { ...form, worker_id: 'W-151', spoken_languages: [] } })).status, 400);
+  assert.equal((await call('POST', '/v1/auth/signup', { headers: json, body: { ...form, worker_id: 'W-151', spoken_languages: ['xx'] } })).status, 400);
+  assert.equal((await call('POST', '/v1/auth/signup', { headers: json, body: { ...form, worker_id: 'W-151', spoken_languages: ['mr'] } })).status, 400);
   const r = await call('POST', '/v1/auth/signup', { headers: json, body: form });
   assert.equal(r.status, 201);
   assert.deepEqual(r.body, { worker_id: 'W-150', status: 'pending' });
@@ -139,6 +142,7 @@ test('signup: pending until a supervisor approves, then the worker can sign in',
   assert.equal((await call('GET', '/v1/signups', { headers: { authorization: `Bearer ${op}` } })).status, 403);
   const list = await call('GET', '/v1/signups', { headers: { authorization: `Bearer ${sup}` } });
   assert.deepEqual(list.body.map((w) => w.id), ['W-150']);
+  assert.deepEqual(list.body[0].spoken_languages, ['hinglish', 'hi', 'mr']);
   const notes = await call('GET', '/v1/notifications', { headers: { authorization: `Bearer ${sup}` } });
   assert.ok(notes.body.some((n) => n.ref_id === 'W-150'));
 
@@ -149,6 +153,12 @@ test('signup: pending until a supervisor approves, then the worker can sign in',
   assert.equal(ok.status, 200);
   assert.equal(ok.body.worker.supervisor_id, 'S-201');
   assert.equal(ok.body.worker.preferred_language, 'hinglish');
+  assert.deepEqual(ok.body.worker.spoken_languages, ['hinglish', 'hi', 'mr']);
+
+  const legacy = { ...form, worker_id: 'W-151', preferred_language: 'mr', spoken_languages: undefined };
+  assert.equal((await call('POST', '/v1/auth/signup', { headers: json, body: legacy })).status, 201);
+  const workers = await call('GET', '/v1/workers', { headers: { authorization: `Bearer ${sup}` } });
+  assert.deepEqual(workers.body.find((w) => w.id === 'W-151').spoken_languages, ['mr']);
 });
 
 test('voice CRM: no CRM connected gives a clear answer; operators cannot see deals; writes need a yes', async () => {
