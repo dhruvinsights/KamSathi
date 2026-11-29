@@ -151,7 +151,7 @@ back, **does the real work in the company's systems**, and answers with a receip
 A worker says *"Line 2 ki motor kharab hai"*. KamSathi files **MT-1044**, and the same ticket appears as a Salesforce Case and a ServiceNow Incident, each tagged `[MT-1044]`. Closing it in either CRM resolves it in KamSathi and in the other CRM, and the worker hears it the next time they ask.
 
 <p align="center"><img src="docs/media/crm/salesforce-cases.png" width="900" alt="Salesforce Cases created by voice" /><br/><sub><b>Salesforce</b>: Case 00001018, Origin "Voice", priority set by KamSathi.</sub></p>
-<!--SERVICENOW-SHOT-->
+<p align="center"><img src="docs/media/crm/servicenow-incidents.png" width="900" alt="ServiceNow Incidents created by voice" /><br/><sub><b>ServiceNow</b>: Incident INC0010017 for the same ticket, written by the API-only <code>kamsathi.integration</code> user; INC0010016 was resolved from Salesforce.</sub></p>
 
 ---
 
