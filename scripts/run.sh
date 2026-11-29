@@ -40,7 +40,8 @@ wait_for http://127.0.0.1:8081/status
 case "$TARGET" in
   ios)
     say "Building for the iPhone simulator (first build takes 5-10 minutes)"
-    SIM=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]|iPhone [2-9][0-9]" | grep -oE "[0-9A-F-]{36}" | head -1)
+    SIM=$(xcrun simctl list devices booted | grep 'iPhone' | grep -oE "[0-9A-F-]{36}" | head -1)
+    [ -n "$SIM" ] || SIM=$(xcrun simctl list devices available | grep 'iPhone' | grep -oE "[0-9A-F-]{36}" | head -1)
     [ -n "$SIM" ] || { echo "No iPhone simulator found: open Xcode > Settings > Components and install iOS."; exit 1; }
     xcrun simctl boot "$SIM" 2>/dev/null || true
     open -a Simulator
