@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { Menu, Mic, Plus, Send, Siren } from 'lucide-react-native';
+import { Menu, Mic, MicOff, Plus, Send, Siren } from 'lucide-react-native';
 import { GeminiBadge } from '../components/GeminiBadge';
 import { Orb } from '../components/Orb';
 import { strings } from '../i18n';
@@ -17,10 +17,12 @@ type Props = {
   onRequests: () => void;
   onMenu: () => void;
   onSos: () => void;
+  /** Start listening as soon as the app opens (e.g. "Hey Siri, open KamSathi"), and its switch. */
+  autoTalk: { on: boolean; toggle: () => void };
 };
 
 /** Voice-first home: greet, one orb to tap and talk, a few things to try, and a box to type. */
-export function HomeScreen({ worker, recent, session: s, onVoice, onRequests, onMenu, onSos }: Props) {
+export function HomeScreen({ worker, recent, session: s, onVoice, onRequests, onMenu, onSos, autoTalk }: Props) {
   const t = strings(s.language);
   const { width } = useWindowDimensions();
   const [draft, setDraft] = useState('');
@@ -58,6 +60,13 @@ export function HomeScreen({ worker, recent, session: s, onVoice, onRequests, on
               <Text style={styles.tap} numberOfLines={1}>{t.tapAndSpeak}</Text>
               <GeminiBadge />
             </View>
+          </Pressable>
+          <Pressable onPress={autoTalk.toggle} accessibilityRole="switch" accessibilityState={{ checked: autoTalk.on }} hitSlop={8}
+            accessibilityLabel={autoTalk.on ? t.autoTalkOn : t.autoTalkOff}
+            style={({ pressed }) => [styles.wake, !autoTalk.on && styles.wakeOff, pressed && { opacity: 0.8 }]}>
+            {autoTalk.on ? <Mic size={15} color={colors.text} strokeWidth={2} /> : <MicOff size={15} color={colors.muted} strokeWidth={2} />}
+            {autoTalk.on && <View style={styles.wakeDot} />}
+            <Text style={[styles.wakeText, !autoTalk.on && { color: colors.muted }]} numberOfLines={1}>{autoTalk.on ? t.autoTalkOn : t.autoTalkOff}</Text>
           </Pressable>
 
           <Text style={styles.section} numberOfLines={1}>{t.trySaying}</Text>
@@ -117,6 +126,11 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', marginTop: space(4) },
   heroLabel: { alignItems: 'center', gap: space(2), marginTop: space(2) },
   tap: { ...type.bodyStrong, fontFamily: font.medium, color: colors.text },
+  wake: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 6, marginTop: space(3), paddingHorizontal: 14, height: 34,
+    borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: '#EEF0F5', ...shadows.card },
+  wakeOff: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 },
+  wakeDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.ok },
+  wakeText: { ...type.label, color: colors.text, fontFamily: font.medium },
   section: { ...type.heading, fontSize: 17, color: colors.text, marginTop: space(6), marginBottom: space(3) },
   sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   seeAll: { ...type.label, color: colors.textSoft },

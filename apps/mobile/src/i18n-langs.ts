@@ -64,6 +64,8 @@ export const EXTRA_EN = {
   exSup2: 'Give me an overview of Sahyadri Foods',
   exSup3: 'Which cases are still open?',
   poweredBy: 'Powered by Gemini',
+  autoTalkOn: 'Listens as soon as you open KamSathi',
+  autoTalkOff: 'Tap the orb to talk',
 };
 
 type Extra = typeof EXTRA_EN;
@@ -75,6 +77,7 @@ export const EXTRA: Partial<Record<Lang, LangTable>> = {
   hi: {
     chooseLanguage: 'अपनी भाषा चुनें', chooseLanguageSub: 'KamSathi आपसे इसी भाषा में बात करेगा। आप इसे कभी भी बदल सकते हैं।',
     continue: 'आगे बढ़ें', trySaying: 'ऐसे बोलकर देखें', tapAndSpeak: 'दबाएं और बोलें',
+    autoTalkOn: 'खोलते ही KamSathi सुनने लगेगा', autoTalkOff: 'बात करने के लिए गोला दबाएं',
     tourTitle: 'KamSathi आपको बोलकर सिखाएगा', tourSub: 'शुरू करने के लिए 1 मिनट का वॉइस टूर। बस सुनिए और जवाब दीजिए।',
     tourStart: 'वॉइस टूर शुरू करें', skip: 'छोड़ें', done: 'हो गया', teachAgain: 'फिर से सिखाएं',
     ex1: 'मेरी मशीन बंद हो गई है', ex2: 'मेरी शिकायत का क्या हुआ?', ex3: 'गैस लीक का सेफ्टी नियम क्या है?',
@@ -87,7 +90,8 @@ export const EXTRA: Partial<Record<Lang, LangTable>> = {
     typeHere: 'Bolne ki jagah yahan likhiye…', endSession: 'Band karein',
     greeting: 'Namaste! Machine ki problem bataiye, complaint ka status poochiye, ya safety ka sawaal kijiye.',
     chooseLanguage: 'Apni bhasha chuniye', chooseLanguageSub: 'KamSathi aapse isi bhasha mein baat karega.', continue: 'Aage badhein',
-    trySaying: 'Aise bolkar dekhiye', tapAndSpeak: 'Dabaiye aur boliye', tourTitle: 'KamSathi aapko bolkar sikhayega',
+    trySaying: 'Aise bolkar dekhiye', tapAndSpeak: 'Dabaiye aur boliye',
+    autoTalkOn: 'Kholte hi KamSathi sunne lagega', autoTalkOff: 'Baat karne ke liye gola dabaiye', tourTitle: 'KamSathi aapko bolkar sikhayega',
     tourSub: '1 minute ka voice tour, aapki bhasha mein.', tourStart: 'Voice tour shuru karein', skip: 'Skip', done: 'Ho gaya',
     teachAgain: 'Phir se sikhao', ex1: 'Meri machine band ho gayi hai', ex2: 'Meri complaint ka kya hua?', ex3: 'Gas leak ka safety rule kya hai?',
     exSup1: 'Pipeline kaisi chal rahi hai?', exSup2: 'Sahyadri Foods ka overview do', exSup3: 'Kaunse cases abhi open hain?',

@@ -447,6 +447,15 @@ async def get_my_requests(tool_context: ToolContext) -> dict[str, Any]:
         return _fail(e)
 
 
+async def end_conversation(tool_context: ToolContext) -> dict[str, Any]:
+    """Ends the voice conversation so the worker never has to touch the phone.
+    Call it when the worker says they are done: "bye", "bye KamSathi", "bas", "bas itna hi", "theek hai, band karo",
+    "that's all", "thank you, that's it", or the same in any language. Do not call it for a plain "thank you" in the
+    middle of a task. After it returns, say one short goodbye in the worker's language and stop.
+    """
+    return {"ok": True, "status": "ending", "say": "one short goodbye, then stop"}
+
+
 def _blocking(fn) -> FunctionTool:
     # Actions must finish before the model speaks again, so it can never claim an unconfirmed result.
     tool = FunctionTool(fn)
@@ -478,4 +487,5 @@ ALL_TOOLS = [
     _blocking(raise_hr_request),
     _blocking(file_complaint),
     _blocking(get_my_requests),
+    _blocking(end_conversation),
 ]

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, BackHandler, Easing, StyleSheet, View } from 'react-native';
+import { Animated, AppState, BackHandler, Easing, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
@@ -32,6 +32,7 @@ const WORKER_KEY = 'kamsathi.worker';
 const ONBOARDED_KEY = 'kamsathi.onboarded';
 const LANG_KEY = 'kamsathi.lang';
 const TOURED_KEY = 'kamsathi.toured';
+const AUTOTALK_KEY = 'kamsathi.autotalk';
 
 type Auth = { token: string; worker: Worker };
 type GuestRoute = 'language' | 'welcome' | 'login' | 'signup';
@@ -146,9 +147,44 @@ function Main({ token, worker, deviceLang, onLanguage, onSignOut, onWorker }: Ma
   const [menu, setMenu] = useState(false);
 
   // First sign-in on this device: KamSathi gives the voice tour before anything else.
-  useEffect(() => {
-    SecureStore.getItemAsync(TOURED_KEY).then((v) => { if (!v) setRoute('tour'); }).catch(() => {});
+  // "Hey Siri / Hey Google, open KamSathi": the app opens straight into a live conversation, like
+  // an assistant. Happens on launch and whenever the app comes back from the background.
+  const [autoTalk, setAutoTalk] = useState(true);
+  const toggleAutoTalk = () => setAutoTalk((on) => { SecureStore.setItemAsync(AUTOTALK_KEY, on ? '0' : '1').catch(() => {}); return !on; });
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  const listenNow = useCallback(() => {
+    if (!sessionRef.current.active) sessionRef.current.start();
+    setMenu(false);
+    setRoute('voice');
   }, []);
+  useEffect(() => {
+    (async () => {
+      const [toured, auto] = await Promise.all([SecureStore.getItemAsync(TOURED_KEY), SecureStore.getItemAsync(AUTOTALK_KEY)]);
+      if (auto === '0') setAutoTalk(false);
+      if (!toured) setRoute('tour');
+      else if (auto !== '0') listenNow();
+    })().catch(() => {});
+  }, [listenNow]);
+  // "Bye KamSathi": the conversation ends by voice. Android also closes the app; iOS does not allow
+  // apps to close themselves, so it returns to the home screen with the mic off.
+  useEffect(() => {
+    if (!session.endedByVoice) return;
+    setRoute('home');
+    if (Platform.OS === 'android') BackHandler.exitApp();
+  }, [session.endedByVoice]);
+  const autoRef = useRef(autoTalk);
+  autoRef.current = autoTalk;
+  const routeRef = useRef(route);
+  routeRef.current = route;
+  useEffect(() => {
+    let last = AppState.currentState;
+    const sub = AppState.addEventListener('change', (next) => {
+      if (last === 'background' && next === 'active' && autoRef.current && routeRef.current !== 'tour') listenNow();
+      last = next;
+    });
+    return () => sub.remove();
+  }, [listenNow]);
   const finishTour = () => { SecureStore.setItemAsync(TOURED_KEY, '1').catch(() => {}); setRoute('home'); };
   const pickLanguage = (l: Lang) => { session.setLanguage(l); onLanguage(l); setRoute('home'); };
   const [ctx, setCtx] = useState<{ machine?: string; shift?: string; site?: string }>({});
@@ -192,7 +228,7 @@ function Main({ token, worker, deviceLang, onLanguage, onSignOut, onWorker }: Ma
       <Transition key={route}>
         {route === 'home' && (
           <HomeScreen worker={worker} recent={recent} session={session} onVoice={() => setRoute('voice')} onRequests={() => setRoute('requests')}
-            onMenu={() => setMenu(true)} onSos={() => setRoute('sos')} />
+            onMenu={() => setMenu(true)} onSos={() => setRoute('sos')} autoTalk={{ on: autoTalk, toggle: toggleAutoTalk }} />
         )}
         {route === 'voice' && <VoiceChatScreen session={session} onBack={home} />}
         {route === 'requests' && <RequestsScreen token={token} lang={session.language} refreshKey={session.receipts.length} onBack={home} />}

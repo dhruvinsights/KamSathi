@@ -25,6 +25,19 @@ export function useLiveSession(token: string, initialLang: Lang, sessionOpts: { 
   const speaking = useRef(false);
   const busy = useRef(false);
   const pendingText = useRef<string[]>([]);
+  // The worker said "bye": end the session once KamSathi has finished saying goodbye.
+  const ending = useRef(false);
+  const stopRef = useRef<() => Promise<void>>(async () => {});
+  const [endedByVoice, setEndedByVoice] = useState(0);
+  const finishByVoice = useCallback(async () => {
+    const until = Date.now() + 8000;
+    // Let the goodbye play out (audio can trail the turn_complete event).
+    await new Promise((r) => setTimeout(r, 600));
+    while (speaking.current && Date.now() < until) await new Promise((r) => setTimeout(r, 200));
+    ending.current = false;
+    await stopRef.current();
+    setEndedByVoice((n) => n + 1);
+  }, []);
 
   const upsertTranscript = useCallback((role: 'user' | 'agent', text: string, final: boolean) => {
     setMessages((prev) => {
@@ -70,6 +83,7 @@ export function useLiveSession(token: string, initialLang: Lang, sessionOpts: { 
           copy[real] = { ...copy[real], state: e.ok ? 'ok' : 'failed', error: e.error };
           return copy;
         });
+        if (e.ok && e.name === 'end_conversation') ending.current = true;
         if (!e.ok && e.error !== 'confirmation_required') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
         break;
       case 'receipt':
@@ -92,13 +106,14 @@ export function useLiveSession(token: string, initialLang: Lang, sessionOpts: { 
         setPhase('listening');
         break;
       case 'turn_complete':
+        if (ending.current) { finishByVoice(); break; }
         if (!speaking.current) setPhase('listening');
         break;
       case 'error':
         setError(e.message);
         break;
     }
-  }, [upsertTranscript]);
+  }, [upsertTranscript, finishByVoice]);
 
   const start = useCallback(async (opts: { muted?: boolean } = {}) => {
     if (engine.current) return;
@@ -144,6 +159,7 @@ export function useLiveSession(token: string, initialLang: Lang, sessionOpts: { 
     setPhase('idle');
     setMicLevel(0);
   }, []);
+  stopRef.current = stop;
 
   /** Ends the live session and clears the on-screen conversation. Tickets stay in My Requests. */
   const clearChat = useCallback(async () => {
@@ -188,5 +204,7 @@ export function useLiveSession(token: string, initialLang: Lang, sessionOpts: { 
   return {
     phase, messages, timeline, receipts, language, setLanguage, emergency, dismissEmergency: () => setEmergency(null),
     error, muted, micLevel, start: () => start(), startWith, stop, clearChat, setMuted, sendText, active: phase !== 'idle' && phase !== 'error',
+    /** Increments each time the worker ended the conversation by voice ("bye KamSathi"). */
+    endedByVoice,
   };
 }
