@@ -41,6 +41,9 @@ android: gradle-local ## Build and install on a USB-connected Android phone
 ios: ## Build and install on a USB-connected iPhone
 	cd apps/mobile && npx expo run:ios --device
 
+gcp-deploy: ## Deploy API + agent to Cloud Run and portal + website to Firebase Hosting (see docs/DEPLOY.md)
+	./deploy/gcp.sh
+
 test: ## Run all test suites
 	cd services/ops-api && npm test
 	cd services/agent && .venv/bin/python -m pytest -q

@@ -3,7 +3,11 @@ import { join, dirname } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
+// Cloud Run sets K_SERVICE; NODE_ENV=production covers other hosts.
+const production = !!process.env.K_SERVICE || process.env.NODE_ENV === 'production';
+
 export const config = {
+  production,
   port: Number(process.env.PORT ?? 8090),
   // STORE=firestore (production, needs FIREBASE_PROJECT_ID) or STORE=memory (tests, offline demos).
   store: process.env.STORE ?? 'memory',
@@ -21,5 +25,9 @@ export const config = {
   googleCloudLocation: process.env.GOOGLE_CLOUD_LOCATION ?? 'global',
   knowledgeEmbeddingModel: process.env.KNOWLEDGE_EMBEDDING_MODEL ?? 'gemini-embedding-001',
   // The Worker ID + PIN login is kept for offline demos and tests; turn off in production.
-  allowPinLogin: (process.env.ALLOW_PIN_LOGIN ?? 'true') !== 'false',
+  allowPinLogin: (process.env.ALLOW_PIN_LOGIN ?? (production ? 'false' : 'true')) !== 'false',
+  // Browser origins allowed to call the API (the admin portal). Empty = any origin (development only).
+  corsOrigins: (process.env.CORS_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+  // Load the demo plant into an empty database. Turn off for a real customer deployment.
+  seedDemo: (process.env.SEED_DEMO ?? 'true') !== 'false',
 };

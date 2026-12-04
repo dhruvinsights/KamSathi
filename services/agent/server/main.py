@@ -26,7 +26,7 @@ from pydantic import BaseModel
 
 from kamsathi_agent import ops_client
 from kamsathi_agent.agent import build_agent, build_tour_agent
-from kamsathi_agent.config import settings
+from kamsathi_agent.config import production_problems, settings
 
 
 class _RedactTokens(logging.Filter):
@@ -54,8 +54,12 @@ from server.telemetry import configure_telemetry
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("kamsathi.agent")
 
+_problems = production_problems(settings)
+if _problems:
+    raise SystemExit("Refusing to start in production:\n- " + "\n- ".join(_problems))
+
 app = FastAPI(title="KamSathi Agent", version="0.1.0")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins) or ["*"], allow_methods=["*"], allow_headers=["*"])
 
 configure_telemetry()
 tracer = trace.get_tracer("kamsathi.agent")
@@ -65,6 +69,21 @@ session_service = InMemorySessionService()
 live_runners = [Runner(app_name=settings.app_name, agent=build_agent(settings.live_model, k), session_service=session_service) for k in key_pool.keys]
 text_runners = [Runner(app_name=f"{settings.app_name}-text", agent=build_agent(settings.text_model, k), session_service=session_service) for k in key_pool.keys]
 text_runner = text_runners[0]
+# Lighter models used only after every key failed on the main model (Gemini overload, 503/504).
+text_fallback_runners = [Runner(app_name=f"{settings.app_name}-text", agent=build_agent(settings.text_fallback_model, k), session_service=session_service)
+                         for k in key_pool.keys] if settings.text_fallback_model else []
+live_fallback_runners = [Runner(app_name=settings.app_name, agent=build_agent(settings.live_fallback_model, k), session_service=session_service)
+                         for k in key_pool.keys] if settings.live_fallback_model else []
+
+
+def candidates(primary: list, fallback: list) -> list[tuple[Runner, int | None, str]]:
+    """Runners to try for one turn: the main model on each key (healthy keys first), then the fallback model."""
+    order = key_pool.order()
+    out: list[tuple[Runner, int | None, str]] = [(primary[i], i, "primary") for i in order]
+    out += [(fallback[i], None, "fallback") for i in order] if fallback else []
+    return out
+
+
 tour_runners = [Runner(app_name=settings.app_name, agent=build_tour_agent(settings.live_model, k), session_service=session_service) for k in key_pool.keys]
 
 
@@ -121,6 +140,7 @@ def _receipt_from(response: dict[str, Any] | None) -> dict[str, Any] | None:
 @app.get("/health")
 async def health() -> dict[str, Any]:
     return {"ok": True, "service": "kamsathi-agent", "live_model": settings.live_model, "text_model": settings.text_model,
+            "fallback_models": {"text": settings.text_fallback_model or None, "live": settings.live_fallback_model or None},
             "api_keys": key_pool.status()}
 
 
@@ -200,24 +220,23 @@ async def live(ws: WebSocket, token: str, lang: str | None = None, mode: str | N
                 return
 
     async def downstream() -> None:
-        # Try keys in pool order; switch to the next key if this one fails before the session gets going.
-        order = key_pool.order()
-        for attempt, key_index in enumerate(order):
-            got_events = False
+        # Main model on each key (healthy keys first), then the fallback model; switch only before audio starts.
+        tries = candidates(runners, [] if tour else live_fallback_runners)
+        for attempt, (runner, key_index, tier) in enumerate(tries):
             try:
-                async for event in runners[key_index].run_live(
+                async for event in runner.run_live(
                     user_id=worker_id, session_id=session_id, live_request_queue=holder["queue"], run_config=live_run_config()
                 ):
-                    got_events = True
                     if event.error_code and is_retryable(f"{event.error_code} {event.error_message}") and not got_audio["any"]:
                         raise RuntimeError(f"{event.error_code}: {event.error_message}")
                     await handle(event)
                 return
             except Exception as e:  # noqa: BLE001
-                if not is_retryable(e) or attempt == len(order) - 1 or got_audio["any"]:
+                if not is_retryable(e) or attempt == len(tries) - 1 or got_audio["any"]:
                     raise
-                key_pool.cool_down(key_index)
-                log.warning("Gemini key %d unavailable (%s); failing over", key_index + 1, str(e)[:120])
+                if key_index is not None:
+                    key_pool.cool_down(key_index)
+                log.warning("Gemini %s model unavailable on key %s (%s); failing over", tier, key_index, str(e)[:120])
                 holder["queue"].close()
                 holder["queue"] = LiveRequestQueue()
                 holder["queue"].send_content(greeting)
@@ -316,18 +335,34 @@ async def chat(req: ChatRequest, authorization: str = Header(default="")) -> dic
         "kamsathi.language": req.lang or worker_ctx["worker"].get("preferred_language") or "unknown",
         "kamsathi.mode": "text",
     }):
-        async for event in text_runner.run_async(
-            user_id=worker_id, session_id=session_id,
-            new_message=types.Content(role="user", parts=[types.Part(text=req.text)]),
-        ):
-            for part in (event.content.parts if event.content and event.content.parts else []):
-                if part.function_call:
-                    tool_events.append({"type": "tool_call", "name": part.function_call.name, "args": part.function_call.args or {}})
-                elif part.function_response:
-                    resp = part.function_response.response or {}
-                    tool_events.append({"type": "tool_result", "name": part.function_response.name, "ok": bool(resp.get("ok")), "error": resp.get("error")})
-                    if r := _receipt_from(resp):
-                        receipts.append(r)
-                elif part.text and event.author == "kamsathi" and not part.thought:
-                    reply.append(part.text)
+        # Main model on each key, then the fallback model. A turn is retried only if nothing happened yet
+        # (no tool ran, no text came back), so an action is never performed twice.
+        tries = candidates(text_runners, text_fallback_runners)
+        for attempt, (runner, key_index, tier) in enumerate(tries):
+            try:
+                async for event in runner.run_async(
+                    user_id=worker_id, session_id=session_id,
+                    new_message=types.Content(role="user", parts=[types.Part(text=req.text)]),
+                ):
+                    if event.error_code and is_retryable(f"{event.error_code} {event.error_message}") and not (reply or tool_events):
+                        raise RuntimeError(f"{event.error_code}: {event.error_message}")
+                    for part in (event.content.parts if event.content and event.content.parts else []):
+                        if part.function_call:
+                            tool_events.append({"type": "tool_call", "name": part.function_call.name, "args": part.function_call.args or {}})
+                        elif part.function_response:
+                            resp = part.function_response.response or {}
+                            tool_events.append({"type": "tool_result", "name": part.function_response.name, "ok": bool(resp.get("ok")), "error": resp.get("error")})
+                            if r := _receipt_from(resp):
+                                receipts.append(r)
+                        elif part.text and event.author == "kamsathi" and not part.thought:
+                            reply.append(part.text)
+                break
+            except Exception as e:  # noqa: BLE001
+                if not is_retryable(e):
+                    raise
+                if attempt == len(tries) - 1 or reply or tool_events:
+                    raise HTTPException(status_code=503, detail="KamSathi is busy right now. Please try again in a minute.") from e
+                if key_index is not None:
+                    key_pool.cool_down(key_index)
+                log.warning("Gemini %s text model unavailable on key %s (%s); failing over", tier, key_index, str(e)[:120])
     return {"session_id": session_id, "reply": "".join(reply).strip(), "tools": tool_events, "receipts": receipts}

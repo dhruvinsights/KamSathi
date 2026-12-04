@@ -76,3 +76,23 @@ async def test_hr_by_voice(ramesh):
 async def test_anonymous_complaint_by_voice(ramesh):
     r = await tools.file_complaint("facilities", "Washroom near line 2 has no water since morning", True, True, tool_context=ramesh)
     assert r["ok"] and r["receipt"]["anonymous"] is True and r["receipt"]["complaint_id"].startswith("GRV-")
+
+
+def test_production_settings_are_enforced(monkeypatch):
+    from kamsathi_agent.config import Settings, production_problems
+    dev = Settings(ops_service_key="dev-service-key", ops_api_url="http://127.0.0.1:8090", production=False)
+    assert production_problems(dev) == []
+    monkeypatch.setenv("GOOGLE_API_KEY", "k")
+    bad = Settings(ops_service_key="dev-service-key", ops_api_url="http://127.0.0.1:8090", production=True)
+    assert len(production_problems(bad)) == 2
+    good = Settings(ops_service_key="x" * 32, ops_api_url="https://ops-api-abc.a.run.app", production=True)
+    assert production_problems(good) == []
+
+
+def test_turns_fail_over_to_the_fallback_model_after_every_key():
+    from server import main
+    runners = main.candidates(main.text_runners, main.text_fallback_runners)
+    tiers = [t for _, _, t in runners]
+    assert tiers[: len(main.text_runners)] == ["primary"] * len(main.text_runners)
+    assert tiers[len(main.text_runners):] == ["fallback"] * len(main.text_fallback_runners)
+    assert all(k is None for _, k, t in runners if t == "fallback")

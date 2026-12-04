@@ -155,7 +155,8 @@ export function createApp({ store, config }) {
 
   const app = express();
   app.disable('x-powered-by');
-  app.use(cors());
+  // Production lists the admin portal origins; development allows any origin.
+  app.use(cors(config.corsOrigins?.length ? { origin: config.corsOrigins, credentials: false } : undefined));
   app.use((req, _res, next) => {
     const header = req.get('traceparent') ?? '';
     const match = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/i.exec(header);
