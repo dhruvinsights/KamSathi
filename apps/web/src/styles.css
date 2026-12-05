@@ -553,3 +553,27 @@ h1, h2, h3, h4, p { margin: 0; }
 .pill .ic { width: 1.05em; height: 1.05em; }
 .link-arrow { border-bottom-width: 2px; border-color: rgba(79,91,240,.35); transition: border-color .2s; }
 .link-arrow:hover { border-color: var(--accent); }
+/* dark sections: neutral near-black (no violet cast) */
+:root { --night: #0B0C0F; --night-2: #121317; --night-3: #26282E; }
+.story-pin, .film-sec, .invest { background: radial-gradient(60% 60% at 70% 40%, rgba(255,255,255,.05), transparent 70%), var(--night) !important; }
+.story-device .glow { background: radial-gradient(circle, rgba(79,91,240,.28), transparent 65%); }
+.nav-dark { background: rgba(11,12,15,.82); }
+.nav-dark .nav-links { background: rgba(11,12,15,.97); }
+/* mobile: feature cards above and below the phones; headline above the crane cables */
+@media (max-width: 1080px) {
+  .orbit { display: flex; width: 42vw; max-width: 220px; padding: 8px 10px; gap: 8px; border-radius: 14px; }
+  .orbit small { display: none; }
+  .orbit b { font-size: 12.5px; }
+  .orbit .tile-ic { width: 28px; height: 28px; border-radius: 9px; }
+  .orbit .tile-ic .ic { width: 15px; height: 15px; }
+  .o1, .o3, .o5, .o7 { display: none; }
+  .o0, .o4 { top: -16%; } .o2, .o6 { top: 104%; }
+  .o0, .o2 { right: 50%; margin-right: 4px; } .o4, .o6 { left: 50%; margin-left: 4px; }
+}
+@media (max-width: 760px) {
+  .hero-type { z-index: 4; }
+  .hero-pin { --H: min(40vh, 78vw); }
+  .hat-swing { bottom: 32vh; }
+  .hat-shadow { bottom: 29vh; }
+  .hero-stage { --w: min(150px, 24vh); }
+}
