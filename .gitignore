@@ -24,3 +24,4 @@ kamsathi-secrets.env
 # Demo login passwords (shared privately, never committed)
 services/ops-api/.demo-users.json
 .firebase/
+apps/web/public/downloads/

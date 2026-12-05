@@ -7,7 +7,7 @@ import type { IconName } from './icons';
 const GITHUB = 'https://github.com/dhruvinsights/KamSathi';
 const APK = '/downloads/kamsathi.apk';
 /** Flip to true once the release APK (built against the Cloud Run backend) is in public/downloads/. */
-const APK_READY = false;
+const APK_READY = true;
 const ApkButton = ({ ghost }: { ghost?: boolean }) => APK_READY
   ? <a className={`btn ${ghost ? 'btn-glass' : 'btn-primary'}`} href={APK} download><Icon name="download" /> Download the Android app</a>
   : <span className="btn btn-glass btn-soon" aria-disabled="true"><Icon name="download" /> Android app · coming soon</span>;
