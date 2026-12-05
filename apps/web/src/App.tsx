@@ -311,9 +311,18 @@ function Closing() {
   );
 }
 
+/** Intro: "Kam" and "Sathi" slide in from both sides, meet, then the curtain lifts. */
+function Loader() {
+  const [gone, setGone] = useState(false);
+  useEffect(() => { const t = window.setTimeout(() => setGone(true), 2300); return () => clearTimeout(t); }, []);
+  if (gone) return null;
+  return <div className="loader" aria-hidden="true"><span className="ld-kam">Kam</span><span className="ld-sathi">Sathi</span><i className="ld-bar" /></div>;
+}
+
 export function App() {
   return (
     <>
+      <Loader />
       <Nav />
       <main>
         <Hero />

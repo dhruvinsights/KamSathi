@@ -577,3 +577,22 @@ h1, h2, h3, h4, p { margin: 0; }
   .hat-shadow { bottom: 29vh; }
   .hero-stage { --w: min(150px, 24vh); }
 }
+/* intro loader */
+.loader { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; gap: .04em; background: var(--night); color: #fff; font-family: var(--display); font-weight: 760; letter-spacing: -.045em; font-size: clamp(64px, 14vw, 200px); overflow: hidden; animation: ld-out .7s cubic-bezier(.7,0,.2,1) 1.55s forwards; }
+.ld-kam { animation: ld-l .9s cubic-bezier(.2,.8,.1,1) .1s both; }
+.ld-sathi { color: var(--accent-l); animation: ld-r .9s cubic-bezier(.2,.8,.1,1) .1s both; }
+.ld-bar { position: absolute; left: 50%; bottom: 18vh; width: 120px; height: 3px; margin-left: -60px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
+.ld-bar::after { content: ""; position: absolute; inset: 0; background: var(--yellow); transform-origin: left; animation: ld-fill 1.3s ease-in-out both; }
+@keyframes ld-l { from { transform: translateX(-60vw); opacity: 0; } }
+@keyframes ld-r { from { transform: translateX(60vw); opacity: 0; } }
+@keyframes ld-fill { from { transform: scaleX(0); } }
+@keyframes ld-out { to { transform: translateY(-100%); } }
+/* the hook drops in from the top once the curtain lifts, then swings */
+.hat-rig { animation: hook-drop 1.4s cubic-bezier(.3,1.35,.5,1) 1.9s both; }
+@keyframes hook-drop { from { translate: 0 -110vh; } }
+.hero-type span { animation: type-in 1s cubic-bezier(.2,.8,.1,1) 1.75s both; }
+@keyframes type-in { from { translate: 0 40px; opacity: 0; } }
+/* worker rises in when his panel comes into view */
+.floor-panel img { translate: 0 18%; opacity: 0; transition: translate 1.1s cubic-bezier(.2,.8,.1,1) .1s, opacity .8s ease .1s; }
+.floor-panel.in img { translate: 0 0; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .loader { display: none; } .hat-rig, .hero-type span { animation: none; } .floor-panel img { translate: none; opacity: 1; } }
