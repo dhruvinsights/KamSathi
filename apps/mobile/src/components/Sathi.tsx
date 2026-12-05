@@ -62,6 +62,7 @@ function SathiImpl({ size = 220, mood = 'idle', celebrate = 0, greet = false, co
     mouth: new Animated.Value(0), happy: new Animated.Value(0), jump: new Animated.Value(0), wave: new Animated.Value(0),
     tilt: new Animated.Value(0), worried: new Animated.Value(0), blush: new Animated.Value(0.75),
     hop: new Animated.Value(0), wiggle: new Animated.Value(0), nod: new Animated.Value(0), gTilt: new Animated.Value(0),
+    talking: new Animated.Value(0),
   }).current;
   const moodRef = useRef(mood);
   moodRef.current = mood;
@@ -173,6 +174,12 @@ function SathiImpl({ size = 220, mood = 'idle', celebrate = 0, greet = false, co
       spring(a.blush, mood === 'worried' ? 0.2 : mood === 'happy' ? 1 : 0.75),
       spring(a.happy, mood === 'happy' ? 1 : 0),
     ]).start();
+  }, [mood, a]);
+
+  // Which mouth shows follows whether he is talking, not how wide it is open: tying it to the width made
+  // the white smile flash back between syllables.
+  useEffect(() => {
+    Animated.timing(a.talking, { toValue: mood === 'speaking' ? 1 : 0, duration: 140, useNativeDriver: true }).start();
   }, [mood, a]);
 
   // Talking: only while his voice is actually playing; the mouth moves in an uneven, speech-like rhythm.
@@ -320,10 +327,10 @@ function SathiImpl({ size = 220, mood = 'idle', celebrate = 0, greet = false, co
         </Layer>
 
         {/* mouth: the logo's white smile when quiet, opens while talking */}
-        <Layer style={{ opacity: Animated.multiply(a.mouth.interpolate({ inputRange: [0, 0.15], outputRange: [1, 0], extrapolate: 'clamp' }), Animated.subtract(1, a.worried)) }}>
+        <Layer style={{ opacity: Animated.multiply(Animated.subtract(1, a.talking), Animated.subtract(1, a.worried)) }}>
           <Path d="M51 83 Q60 92 69 83" stroke="#FFFFFF" strokeWidth={4.2} fill="none" strokeLinecap="round" />
         </Layer>
-        <Layer style={{ transformOrigin: '50% 69.3%', opacity: a.mouth.interpolate({ inputRange: [0, 0.15], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ scaleY: a.mouth.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1.15] }) }] }}>
+        <Layer style={{ transformOrigin: '50% 69.3%', opacity: a.talking, transform: [{ scaleY: a.mouth.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1.15] }) }] }}>
           <Path d="M51 82 Q60 97 69 82 Z" fill="#3A1D3F" />
           <Ellipse cx={60} cy={89.5} rx={3.6} ry={2.2} fill="#FF8FB0" />
         </Layer>

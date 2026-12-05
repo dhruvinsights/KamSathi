@@ -188,7 +188,8 @@ const styles = StyleSheet.create({
   skip: { ...type.bodyStrong, color: colors.textSoft, padding: space(2) },
   center: { flex: 1, justifyContent: 'center', paddingHorizontal: space(6) },
   stage: { alignItems: 'center', justifyContent: 'center', marginBottom: space(5) },
-  phone: { borderRadius: 30, padding: 8, backgroundColor: '#15171F', shadowColor: '#1F2230', shadowOpacity: 0.3, shadowRadius: 24, shadowOffset: { width: 0, height: 14 }, elevation: 12 },
+  // Metallic look: dark glass body inside a light brushed rim, with a deep soft shadow.
+  phone: { borderRadius: 32, padding: 7, backgroundColor: '#14161E', borderWidth: 2.5, borderColor: '#C7CCDA', shadowColor: '#1F2230', shadowOpacity: 0.38, shadowRadius: 26, shadowOffset: { width: 0, height: 18 }, elevation: 16 },
   spot: { position: 'absolute', borderWidth: 3, borderColor: colors.primary, backgroundColor: 'rgba(79,91,240,0.10)' },
   hand: { position: 'absolute' },
   buddy: { position: 'absolute', left: -6, bottom: -18 },
