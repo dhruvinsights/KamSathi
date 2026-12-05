@@ -4,7 +4,6 @@ import { Logo } from './components/Logo';
 import { Sathi } from './components/Sathi';
 import type { IconName } from './icons';
 
-const GITHUB = 'https://github.com/dhruvinsights/KamSathi';
 const APK = '/downloads/kamsathi.apk';
 /** Flip to true once the release APK (built against the Cloud Run backend) is in public/downloads/. */
 const APK_READY = true;
@@ -110,7 +109,6 @@ function Nav() {
           {NAV.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}
         </ul>
         <div className="nav-cta">
-          <a className="btn btn-ghost btn-sm" href={GITHUB} rel="noopener">GitHub</a>
           <a className="btn btn-primary btn-sm" href="#demo">Book a demo</a>
         </div>
         <button className="nav-toggle" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="nav-links" onClick={() => setOpen((v) => !v)}>
@@ -323,9 +321,8 @@ export function App() {
                 <p>Start with one plant. We connect your CRM and HR systems, load your company documents and train your supervisors in a week.</p>
               </div>
               <div className="cta-actions">
-                <a className="btn btn-primary" href={`${GITHUB}/issues/new?title=KamSathi%20pilot%20request`} rel="noopener"><Icon name="headset" /> Request a pilot</a>
+                <a className="btn btn-primary" href="#watch"><Icon name="play" /> Watch the demo</a>
                 <ApkButton ghost />
-                <a className="btn btn-glass" href={GITHUB} rel="noopener">View the code <Icon name="arrow" /></a>
               </div>
             </Reveal>
           </div>
@@ -340,8 +337,8 @@ export function App() {
             <p className="built-on"><Brand name="gemini" size={16} /> Built with Google Gemini</p>
           </div>
           <div><h4>Product</h4><a href="#how">How it works</a><a href="#product">Features</a><a href="#integrations">Integrations</a><a href="#trust">Security</a></div>
-          <div><h4>Company</h4><a href="#industries">Industries</a><a href="#faq">FAQ</a><a href="#demo">Contact</a><a href={GITHUB} rel="noopener">GitHub</a></div>
-          <div><h4>Get started</h4><a href="#demo">Book a demo</a>{APK_READY && <a href={APK} download>Android app (APK)</a>}<a href="#watch">Watch the demo</a><a href={`${GITHUB}/blob/main/docs/QUICKSTART.md`} rel="noopener">Quickstart</a></div>
+          <div><h4>Company</h4><a href="#industries">Industries</a><a href="#faq">FAQ</a><a href="#demo">Contact</a></div>
+          <div><h4>Get started</h4><a href="#demo">Book a demo</a>{APK_READY && <a href={APK} download>Android app (APK)</a>}<a href="#watch">Watch the demo</a></div>
         </div>
         <div className="container foot-base"><span>© 2026 KamSathi · Team Googlu</span><span>Made in India for frontline teams everywhere</span></div>
       </footer>

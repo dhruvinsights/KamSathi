@@ -58,7 +58,11 @@ export function TutorialScreen({ lang, onDone }: { token?: string; worker: Worke
   const ctx = useRef<AudioContext | null>(null);
   const src = useRef<AudioBufferSourceNode | null>(null);
   const advance = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Each play request gets a number; a clip that finishes loading after Back/Next was pressed is dropped,
+  // so two steps never talk over each other.
+  const playId = useRef(0);
   const stopVoice = () => {
+    playId.current += 1;
     if (advance.current) clearTimeout(advance.current);
     advance.current = null;
     const node = src.current;
@@ -70,6 +74,7 @@ export function TutorialScreen({ lang, onDone }: { token?: string; worker: Worke
   const next = () => setStep((n) => Math.min(n + 1, lines.length - 1));
   const play = async (auto: boolean) => {
     stopVoice();
+    const id = playId.current;
     const done = () => { setSpeaking(false); if (auto && !last) advance.current = setTimeout(next, 900); };
     const clip = clips?.[step];
     if (clip != null) {
@@ -77,6 +82,7 @@ export function TutorialScreen({ lang, onDone }: { token?: string; worker: Worke
         ctx.current ??= new AudioContext();
         if (ctx.current.state !== 'running') await ctx.current.resume().catch(() => {});
         const buf = await ctx.current.decodeAudioData(clip);
+        if (id !== playId.current) return; // the worker moved on while this clip was loading
         const node = ctx.current.createBufferSource();
         node.buffer = buf;
         node.connect(ctx.current.destination);
@@ -87,6 +93,7 @@ export function TutorialScreen({ lang, onDone }: { token?: string; worker: Worke
         return;
       } catch { /* fall through to the phone's voice */ }
     }
+    if (id !== playId.current) return;
     setSpeaking(true);
     Speech.speak(lines[step], { language: SPEECH_LANG[L] ?? 'en-IN', rate: 0.95, onDone: done, onStopped: () => setSpeaking(false), onError: () => setSpeaking(false) });
   };
