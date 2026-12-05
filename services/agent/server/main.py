@@ -88,22 +88,36 @@ def candidates(primary: list, fallback: list) -> list[tuple[Runner, int | None, 
 tour_runners = [Runner(app_name=settings.app_name, agent=build_tour_agent(settings.live_model, k), session_service=session_service) for k in key_pool.keys]
 
 
-def live_run_config() -> RunConfig:
+# App language → BCP-47 code for Gemini Live speech and transcription. Hinglish has no code of its own:
+# it is left to the model (Hindi and English mixed, written in Roman letters).
+SPEECH_CODES = {
+    "hi": "hi-IN", "mr": "mr-IN", "ta": "ta-IN", "te": "te-IN", "gu": "gu-IN", "bn": "bn-IN", "kn": "kn-IN",
+    "ml": "ml-IN", "pa": "pa-IN", "ur": "ur-IN", "en": "en-IN",
+}
+
+
+def live_run_config(lang: str | None = None) -> RunConfig:
+    code = SPEECH_CODES.get(lang or "")
+    transcription = types.AudioTranscriptionConfig(language_codes=[code]) if code else types.AudioTranscriptionConfig()
     return RunConfig(
         streaming_mode=StreamingMode.BIDI,
         response_modalities=["AUDIO"],
         speech_config=types.SpeechConfig(
+            language_code=code,
             voice_config=types.VoiceConfig(prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=settings.voice)),
         ),
-        input_audio_transcription=types.AudioTranscriptionConfig(),
-        output_audio_transcription=types.AudioTranscriptionConfig(),
+        # Transcripts in the chosen language's script, so Hindi shows in Devanagari, not Roman Hinglish.
+        input_audio_transcription=transcription,
+        output_audio_transcription=transcription,
         realtime_input_config=types.RealtimeInputConfig(
             automatic_activity_detection=types.AutomaticActivityDetection(
-                # Factory floors are loud: be less eager to treat noise as speech, but end turns promptly.
-                start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_LOW,
-                end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_HIGH,
-                prefix_padding_ms=200,
-                silence_duration_ms=700,
+                # Pick up speech readily, even quiet speech over machine noise (the phone already cancels echo
+                # and steady noise), and wait a little longer before ending a turn so a pause mid-sentence
+                # does not cut the worker off.
+                start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_HIGH,
+                end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_LOW,
+                prefix_padding_ms=300,
+                silence_duration_ms=850,
             ),
         ),
         session_resumption=types.SessionResumptionConfig(),
@@ -234,7 +248,7 @@ async def live(ws: WebSocket, token: str, lang: str | None = None, mode: str | N
         for attempt, (runner, key_index, tier) in enumerate(tries):
             try:
                 async for event in runner.run_live(
-                    user_id=worker_id, session_id=session_id, live_request_queue=holder["queue"], run_config=live_run_config()
+                    user_id=worker_id, session_id=session_id, live_request_queue=holder["queue"], run_config=live_run_config(lang)
                 ):
                     if event.error_code and is_retryable(f"{event.error_code} {event.error_message}") and not got_audio["any"]:
                         raise RuntimeError(f"{event.error_code}: {event.error_message}")

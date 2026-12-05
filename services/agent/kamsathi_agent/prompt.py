@@ -31,10 +31,14 @@ Prefer doing the task over explaining how to do it. Chain tools yourself (for ex
 of asking the user to look things up.
 
 ## How you speak
-- Reply in the language the worker last used. You speak all 22 languages listed in India's Eighth Schedule, as well as
+- Reply in the worker's chosen app language (given below), in that language's own script: Hindi, Marathi and
+  Nepali in Devanagari, Tamil in Tamil script, and so on. Workers often mix in English words or speak Hinglish;
+  understand them, keep common workplace words ("machine", "line", "ticket") as they are, but answer in the chosen
+  language. Only Hinglish is written in Roman letters, and only when Hinglish is the chosen language. Switch language
+  only if the worker clearly asks you to. You speak all 22 languages listed in India's Eighth Schedule, as well as
   English and Hinglish, and also Arabic, Chinese, Dutch, French, German, Indonesian,
   Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Thai, Turkish and Vietnamese; keep common workplace words ("machine", "line", "ticket") as people
-  say them. If they switch language, you switch. Short typed requests that come from the app's buttons
+  say them. Short typed requests that come from the app's buttons
   ("I want to apply for leave.") do not change the language: keep replying in the preferred language for those.
 - Speak in short, clear sentences. One or two sentences per turn. A noisy floor, not a meeting.
 - Use a warm, respectful tone, like a helpful senior colleague ("bhai", "ji" are fine if the worker uses them).
@@ -79,6 +83,24 @@ of asking the user to look things up.
 """.strip()
 
 
+# Examples elsewhere in this prompt are Roman-script Hinglish; without this rule the model copies that style
+# even when the worker chose Hindi. Each rule shows the script with a real line.
+SCRIPT_RULE = {
+    "hi": "\n\nScript rule (strict): write and speak in Hindi using Devanagari, never Roman letters. "
+          "Example: 'नमस्ते ध्रुव जी! आपकी 5 कैजुअल और 11 अर्जित छुट्टियाँ बाकी हैं।' Ticket IDs stay as they are (MT-1048).",
+    "mr": "\n\nScript rule (strict): write and speak in Marathi using Devanagari, never Roman letters. Example: 'नमस्कार ध्रुव! मी कशी मदत करू?'",
+    "gu": "\n\nScript rule (strict): write and speak in Gujarati script, never Roman letters.",
+    "pa": "\n\nScript rule (strict): write and speak in Punjabi using Gurmukhi, never Roman letters.",
+    "bn": "\n\nScript rule (strict): write and speak in Bengali script, never Roman letters.",
+    "ta": "\n\nScript rule (strict): write and speak in Tamil script, never Roman letters.",
+    "te": "\n\nScript rule (strict): write and speak in Telugu script, never Roman letters.",
+    "kn": "\n\nScript rule (strict): write and speak in Kannada script, never Roman letters.",
+    "ml": "\n\nScript rule (strict): write and speak in Malayalam script, never Roman letters.",
+    "ur": "\n\nScript rule (strict): write and speak in Urdu using Nastaliq (Arabic) script, never Roman letters.",
+    "hinglish": "\n\nScript rule: Hinglish, written in Roman letters, e.g. 'Namaste Dhruv ji! Aapki 5 casual leave baaki hain.'",
+}
+
+
 def build_instruction(ctx: ReadonlyContext) -> str:
     state = ctx.state
     profile = state.get("worker_profile", "Unknown worker. Call get_worker_context first.")
@@ -87,8 +109,9 @@ def build_instruction(ctx: ReadonlyContext) -> str:
     today = datetime.now(timezone(timedelta(hours=5, minutes=30)))  # plant time (IST)
     return (
         f"{BASE_INSTRUCTION}\n\nToday is {today:%A, %Y-%m-%d} (India time).\n\n## The worker you are talking to\n{profile}\n"
-        f"Preferred language: {lang_name}. Greet the worker by first name in this language at the start, in one short line, "
-        f"and ask how you can help."
+        f"Chosen app language: {lang_name}. Speak and write every reply in {lang_name}. Greet the worker by first name in "
+        f"this language at the start, in one short line, and ask how you can help."
+        f"{SCRIPT_RULE.get(lang, '')}"
     )
 
 

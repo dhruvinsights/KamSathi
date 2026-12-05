@@ -8,6 +8,7 @@ const stayAwake = () => activateKeepAwakeAsync('kamsathi').catch(() => {});
 const allowSleep = () => { Promise.resolve().then(() => deactivateKeepAwake('kamsathi')).catch(() => {}); };
 import { VoiceEngine } from '../audio/VoiceEngine';
 import { speakBusy } from '../audio/busyVoice';
+import { releaseWakeMic } from './useWakeWord';
 import { AGENT_WS_URL } from '../config';
 import type { Lang, Message, Receipt, ServerEvent, TimelineItem } from '../types';
 
@@ -153,6 +154,7 @@ export function useLiveSession(token: string, initialLang: Lang, sessionOpts: { 
     setMutedState(!!opts.muted);
     try {
       await stayAwake();
+      await releaseWakeMic();
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
       await e.start();
     } catch (err) {

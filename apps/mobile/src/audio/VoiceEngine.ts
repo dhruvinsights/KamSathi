@@ -4,7 +4,7 @@ import {
   AudioManager,
   AudioRecorder,
 } from 'react-native-audio-api';
-import { floatToPcm16, level, pcm16ToFloat, resample } from './pcm';
+import { floatToPcm16, level, pcm16ToFloat, resample, SpeechGain } from './pcm';
 import type { ServerEvent } from '../types';
 
 const MIC_RATE = 16000;
@@ -32,6 +32,7 @@ export class VoiceEngine {
   private speakingTimer: ReturnType<typeof setTimeout> | null = null;
   private speakingNow = false;
   private muted = false;
+  private gain = new SpeechGain();
   private closing = false;
 
   constructor(private readonly url: string, private readonly cb: EngineCallbacks) {}
@@ -124,7 +125,7 @@ export class VoiceEngine {
     recorder.onAudioReady({ sampleRate: MIC_RATE, bufferLength: MIC_RATE / 10, channelCount: 1 }, ({ buffer }) => {
       if (this.muted || this.ws?.readyState !== WebSocket.OPEN) return;
       const raw = buffer.getChannelData(0);
-      const samples = resample(raw, buffer.sampleRate, MIC_RATE);
+      const samples = this.gain.process(resample(raw, buffer.sampleRate, MIC_RATE));
       this.cb.onLevel(level(samples));
       this.ws.send(floatToPcm16(samples));
     });

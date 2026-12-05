@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { GraduationCap, Menu, Mic, Plus, Send, Siren } from 'lucide-react-native';
+import { Ear, GraduationCap, Menu, Mic, Plus, Send, Siren } from 'lucide-react-native';
 import { GeminiBadge } from '../components/GeminiBadge';
 import { moodFor, Sathi } from '../components/Sathi';
 import { VoiceMic } from '../components/VoiceMic';
@@ -21,10 +21,12 @@ type Props = {
   onSos: () => void;
   /** Opens the short voice tour ("learn to use KamSathi"). */
   onLearn: () => void;
+  /** True while the phone is listening for "Hi KamSathi". */
+  wakeListening?: boolean;
 };
 
 /** Voice-first home: greet, one orb to tap and talk, a few things to try, and a box to type. */
-export function HomeScreen({ worker, recent, session: s, onVoice, onRequests, onMenu, onSos, onLearn }: Props) {
+export function HomeScreen({ worker, recent, session: s, onVoice, onRequests, onMenu, onSos, onLearn, wakeListening }: Props) {
   const t = strings(s.language);
   const { width } = useWindowDimensions();
   const [draft, setDraft] = useState('');
@@ -66,7 +68,9 @@ export function HomeScreen({ worker, recent, session: s, onVoice, onRequests, on
             <View style={styles.heroLabel}>
               <VoiceMic mood={!s.active ? 'idle' : s.muted ? 'muted' : s.phase === 'speaking' ? 'speaking' : s.phase === 'listening' ? 'listening' : 'thinking'}
                 level={s.micLevel} size={64} onPress={talk} label={t.tapAndSpeak} />
-              <GeminiBadge />
+              {wakeListening
+                ? <View style={styles.wake} accessibilityLiveRegion="polite"><Ear size={15} color={colors.primary} /><Text style={styles.wakeText} numberOfLines={1}>{t.wakeHint}</Text></View>
+                : <GeminiBadge />}
             </View>
           </Pressable>
 
@@ -129,6 +133,8 @@ const styles = StyleSheet.create({
   title: { ...type.title, color: colors.textSoft, fontFamily: font.regular },
   hero: { alignItems: 'center', marginTop: space(4) },
   heroLabel: { alignItems: 'center', gap: space(2), marginTop: space(2) },
+  wake: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.primarySoft },
+  wakeText: { ...type.caption, color: colors.primary, fontFamily: font.medium },
   tap: { ...type.bodyStrong, fontFamily: font.medium, color: colors.text },
   section: { ...type.heading, fontSize: 17, color: colors.text, marginTop: space(6), marginBottom: space(3) },
   sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },

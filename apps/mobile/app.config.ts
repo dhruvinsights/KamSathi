@@ -19,6 +19,12 @@ const plugins: ExpoConfig['plugins'] = [
 if (GOOGLE_IOS_URL_SCHEME) plugins.push(['react-native-nitro-google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }]);
 plugins.push('./plugins/with-google-modular-headers');
 plugins.push('./plugins/with-voice-launch');
+// "Hi KamSathi" on the Home screen: the phone's own speech recognizer, on-device where available.
+plugins.push(['expo-speech-recognition', {
+  microphonePermission: 'KamSathi uses the microphone so you can talk to it.',
+  speechRecognitionPermission: 'KamSathi listens for “Hi KamSathi” while it is open on the Home screen, so you can start without tapping.',
+  androidSpeechServicePackages: ['com.google.android.googlequicksearchbox', 'com.google.android.as'],
+}]);
 
 const config: ExpoConfig = {
   name: 'KamSathi AI',

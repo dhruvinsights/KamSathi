@@ -23,6 +23,7 @@ import { VoiceChatScreen } from './src/screens/VoiceChatScreen';
 import { RequestsScreen } from './src/screens/RequestsScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { useLiveSession } from './src/hooks/useLiveSession';
+import { useWakeWord } from './src/hooks/useWakeWord';
 import { api } from './src/api';
 import { colors, gradients } from './src/theme';
 import type { Lang, Ticket, Worker } from './src/types';
@@ -156,6 +157,8 @@ function Main({ token, worker, deviceLang, onLanguage, onSignOut, onWorker }: Ma
     setMenu(false);
     setRoute('voice');
   }, []);
+  // "Hi KamSathi" on the Home screen starts a conversation hands-free.
+  const wake = useWakeWord({ enabled: route === 'home' && !menu && !session.active, lang: session.language, onWake: listenNow });
   const isTalkLink = (url?: string | null) => !!url && /^kamsathi:\/\/talk\b/i.test(url);
   useEffect(() => {
     (async () => {
@@ -224,7 +227,7 @@ function Main({ token, worker, deviceLang, onLanguage, onSignOut, onWorker }: Ma
       <Transition key={route}>
         {route === 'home' && (
           <HomeScreen worker={worker} recent={recent} session={session} onVoice={() => setRoute('voice')} onRequests={() => setRoute('requests')}
-            onMenu={() => setMenu(true)} onSos={() => setRoute('sos')} onLearn={() => setRoute('tour')} />
+            onMenu={() => setMenu(true)} onSos={() => setRoute('sos')} onLearn={() => setRoute('tour')} wakeListening={wake.listening} />
         )}
         {route === 'voice' && <VoiceChatScreen session={session} onBack={home} />}
         {route === 'requests' && <RequestsScreen token={token} lang={session.language} refreshKey={session.receipts.length} onBack={home} />}
