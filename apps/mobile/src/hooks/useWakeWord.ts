@@ -30,12 +30,15 @@ export function useWakeWord({ enabled, lang, onWake }: { enabled: boolean; lang:
   const fired = useRef(false);
   const restart = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onDeviceOk = useRef(true); // falls back to the phone's online recognizer if the language has no offline model
-  const [foreground, setForeground] = useState(AppState.currentState === 'active');
+  // Only a real move to the background counts. Android reports a brief 'inactive' while the recognizer
+  // starts (and during permission checks), which would otherwise stop and restart listening in a loop.
+  const [foreground, setForeground] = useState(AppState.currentState !== 'background');
+  const permitted = useRef<boolean | null>(null);
   const onWakeRef = useRef(onWake);
   onWakeRef.current = onWake;
 
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => setForeground(s === 'active'));
+    const sub = AppState.addEventListener('change', (s) => setForeground(s !== 'background'));
     return () => sub.remove();
   }, []);
 
@@ -44,8 +47,13 @@ export function useWakeWord({ enabled, lang, onWake }: { enabled: boolean; lang:
   const begin = async () => {
     if (active.current) return;
     try {
-      const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
-      if (!perm.granted) { setAvailable(false); return; }
+      if (permitted.current === null) {
+        const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+        permitted.current = perm.granted;
+        if (__DEV__) console.log('[wake] permission', perm.granted);
+      }
+      if (!permitted.current) { setAvailable(false); return; }
+      if (__DEV__) console.log('[wake] available', ExpoSpeechRecognitionModule.isRecognitionAvailable(), 'onDevice', ExpoSpeechRecognitionModule.supportsOnDeviceRecognition());
       if (!ExpoSpeechRecognitionModule.isRecognitionAvailable()) { setAvailable(false); return; }
       const onDevice = onDeviceOk.current && ExpoSpeechRecognitionModule.supportsOnDeviceRecognition();
       active.current = true;
@@ -61,7 +69,8 @@ export function useWakeWord({ enabled, lang, onWake }: { enabled: boolean; lang:
         contextualStrings: ['KamSathi', 'Kam Sathi', 'Hi KamSathi', 'Suno KamSathi', 'कामसाथी', 'काम साथी'],
         iosTaskHint: 'confirmation',
       });
-    } catch {
+    } catch (err) {
+      if (__DEV__) console.log('[wake] start failed', String(err));
       active.current = false;
       setAvailable(false);
     }
@@ -78,6 +87,7 @@ export function useWakeWord({ enabled, lang, onWake }: { enabled: boolean; lang:
   };
 
   useEffect(() => {
+    if (__DEV__) console.log('[wake] want', want, { enabled, foreground, available, lang });
     if (want) begin(); else halt();
     return halt;
   }, [want, lang]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -86,6 +96,7 @@ export function useWakeWord({ enabled, lang, onWake }: { enabled: boolean; lang:
   useSpeechRecognitionEvent('result', (e) => {
     if (fired.current || !active.current) return;
     const text = e.results.map((r) => r.transcript).join(' ');
+    if (__DEV__) console.log('[wake] heard', text);
     if (!heardWakeWord(text)) return;
     fired.current = true;
     halt();
@@ -103,6 +114,7 @@ export function useWakeWord({ enabled, lang, onWake }: { enabled: boolean; lang:
   wantRef.current = want;
   useSpeechRecognitionEvent('end', again);
   useSpeechRecognitionEvent('error', (e) => {
+    if (__DEV__) console.log('[wake] error', e.error, e.message);
     if (e.error === 'language-not-supported' && onDeviceOk.current) onDeviceOk.current = false;
     else if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'language-not-supported') setAvailable(false);
     again();
