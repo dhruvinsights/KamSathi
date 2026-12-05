@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+
+// Keeping the screen awake is a nicety: it must never break a session, e.g. when the app is closing
+// and Android has already destroyed the activity ("The current activity is no longer available").
+const stayAwake = () => activateKeepAwakeAsync('kamsathi').catch(() => {});
+const allowSleep = () => { Promise.resolve().then(() => deactivateKeepAwake('kamsathi')).catch(() => {}); };
 import { VoiceEngine } from '../audio/VoiceEngine';
 import { speakBusy } from '../audio/busyVoice';
 import { AGENT_WS_URL } from '../config';
@@ -138,7 +143,7 @@ export function useLiveSession(token: string, initialLang: Lang, sessionOpts: { 
       onLevel: setMicLevel,
       onClose: ({ unexpected }) => {
         engine.current = null;
-        deactivateKeepAwake('kamsathi');
+        allowSleep();
         setPhase(unexpected ? 'error' : 'idle');
         if (unexpected) setError('reconnect');
       },
@@ -147,13 +152,13 @@ export function useLiveSession(token: string, initialLang: Lang, sessionOpts: { 
     e.setMuted(!!opts.muted);
     setMutedState(!!opts.muted);
     try {
-      await activateKeepAwakeAsync('kamsathi');
+      await stayAwake();
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
       await e.start();
     } catch (err) {
       engine.current = null;
       await e.stop();
-      deactivateKeepAwake('kamsathi');
+      allowSleep();
       pendingText.current = [];
       setPhase('error');
       setError(err instanceof Error && err.message === 'mic_permission_denied' ? 'mic' : 'reconnect');
@@ -164,7 +169,7 @@ export function useLiveSession(token: string, initialLang: Lang, sessionOpts: { 
     const e = engine.current;
     engine.current = null;
     await e?.stop();
-    deactivateKeepAwake('kamsathi');
+    allowSleep();
     setPhase('idle');
     setMicLevel(0);
   }, []);

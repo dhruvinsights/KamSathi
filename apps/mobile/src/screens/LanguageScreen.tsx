@@ -1,3 +1,4 @@
+import { Sathi } from '../components/Sathi';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { art } from '../assets';
@@ -16,7 +17,7 @@ export function LanguageScreen({ initial = 'hi', onDone }: { initial?: Lang; onD
     <ScreenBg underStatusBar>
       <VideoBackdrop height="45%" fade={0.75} />
       <ScrollView contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false}>
-        <Image source={art.mascotLanguages} style={{ width: 150, height: 150, alignSelf: 'center', marginBottom: 8 }} accessibilityElementsHidden />
+        <View style={{ alignSelf: 'center', marginBottom: 8 }}><Sathi size={130} greet /></View>
         <Text style={styles.title}>{t.chooseLanguage}</Text>
         {lang !== 'en' && <Text style={styles.titleEn}>Choose your language</Text>}
         <Text style={styles.sub}>{t.chooseLanguageSub}</Text>

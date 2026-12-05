@@ -5,8 +5,14 @@ import { Sathi } from './components/Sathi';
 import type { IconName } from './icons';
 
 const GITHUB = 'https://github.com/dhruvinsights/KamSathi';
+const APK = '/downloads/kamsathi.apk';
+/** Flip to true once the release APK (built against the Cloud Run backend) is in public/downloads/. */
+const APK_READY = false;
+const ApkButton = ({ ghost }: { ghost?: boolean }) => APK_READY
+  ? <a className={`btn ${ghost ? 'btn-glass' : 'btn-primary'}`} href={APK} download><Icon name="download" /> Download the Android app</a>
+  : <span className="btn btn-glass btn-soon" aria-disabled="true"><Icon name="download" /> Android app · coming soon</span>;
 
-const NAV = [['how', 'How it works'], ['product', 'Product'], ['integrations', 'Integrations'], ['industries', 'Industries'], ['trust', 'Security'], ['faq', 'FAQ']];
+const NAV = [['watch', 'Demo'], ['how', 'How it works'], ['product', 'Product'], ['integrations', 'Integrations'], ['trust', 'Security'], ['faq', 'FAQ']];
 
 const BUILT_ON: { brand?: BrandName; word?: 'salesforce' | 'servicenow'; label?: string }[] = [
   { brand: 'gemini', label: 'Google Gemini' }, { brand: 'cloud', label: 'Google Cloud' }, { brand: 'firebase', label: 'Firebase' },
@@ -128,7 +134,7 @@ export function App() {
               <p className="lead">KamSathi is the voice companion for frontline teams. Workers report breakdowns, apply for leave, check their pay and raise complaints by speaking, in their own language. Every request is confirmed, filed in your systems and followed through.</p>
               <div className="hero-ctas">
                 <a className="btn btn-primary" href="#demo"><Icon name="mic" /> Book a demo</a>
-                <a className="btn btn-glass" href="#how"><Icon name="play" /> See how it works</a>
+                <a className="btn btn-glass" href="#watch"><Icon name="play" /> Watch the demo</a>
               </div>
               <ul className="hero-proof">
                 <li><Icon name="check" /> 29 languages, Indian languages first</li>
@@ -161,6 +167,20 @@ export function App() {
                 <li key={b.label ?? b.word}>{b.brand && <Brand name={b.brand} />}{b.word ? <Wordmark name={b.word} /> : b.label}</li>
               ))}
             </ul>
+          </div>
+        </section>
+
+        <section className="section alt" id="watch">
+          <div className="container">
+            <Head kicker="Demo · 1:43" title="See KamSathi at work"
+              text="A real worker, a real phone, real systems: a breakdown reported by voice in Hinglish, filed as a Salesforce case in seconds, a leave question answered from HR, and every feature in the app." />
+            <Reveal className="film">
+              <video src="/media/kamsathi-film.mp4" poster="/media/film-poster.jpg" controls playsInline preload="metadata" aria-label="KamSathi demo film" />
+            </Reveal>
+            <Reveal className="film-actions">
+              <ApkButton />
+              <span className="apk-note">APK for Android 7 and later. Your company gives you the login.</span>
+            </Reveal>
           </div>
         </section>
 
@@ -214,7 +234,7 @@ export function App() {
             </Reveal>
             <Reveal className="gallery" aria-label="Worker app screens">
               <figure className="phone sm"><img src="/assets/04-home.png" alt="KamSathi home screen in Hindi" loading="lazy" /></figure>
-              <figure className="phone sm raise"><img src="/assets/10-voice-complaint.png" alt="Filing a complaint by voice" loading="lazy" /></figure>
+              <figure className="phone sm raise"><img src="/assets/10-voice-complaint.png" alt="Ticket MT-1048 filed by voice" loading="lazy" /></figure>
               <figure className="phone sm"><img src="/assets/07-leave-salary.png" alt="Leave balance and payslip" loading="lazy" /></figure>
             </Reveal>
           </div>
@@ -304,6 +324,7 @@ export function App() {
               </div>
               <div className="cta-actions">
                 <a className="btn btn-primary" href={`${GITHUB}/issues/new?title=KamSathi%20pilot%20request`} rel="noopener"><Icon name="headset" /> Request a pilot</a>
+                <ApkButton ghost />
                 <a className="btn btn-glass" href={GITHUB} rel="noopener">View the code <Icon name="arrow" /></a>
               </div>
             </Reveal>
@@ -320,7 +341,7 @@ export function App() {
           </div>
           <div><h4>Product</h4><a href="#how">How it works</a><a href="#product">Features</a><a href="#integrations">Integrations</a><a href="#trust">Security</a></div>
           <div><h4>Company</h4><a href="#industries">Industries</a><a href="#faq">FAQ</a><a href="#demo">Contact</a><a href={GITHUB} rel="noopener">GitHub</a></div>
-          <div><h4>Get started</h4><a href="#demo">Book a demo</a><a href={`${GITHUB}/blob/main/docs/QUICKSTART.md`} rel="noopener">Quickstart</a></div>
+          <div><h4>Get started</h4><a href="#demo">Book a demo</a>{APK_READY && <a href={APK} download>Android app (APK)</a>}<a href="#watch">Watch the demo</a><a href={`${GITHUB}/blob/main/docs/QUICKSTART.md`} rel="noopener">Quickstart</a></div>
         </div>
         <div className="container foot-base"><span>© 2026 KamSathi · Team Googlu</span><span>Made in India for frontline teams everywhere</span></div>
       </footer>

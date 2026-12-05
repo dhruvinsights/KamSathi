@@ -1,3 +1,4 @@
+import { Sathi } from '../components/Sathi';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, Image } from 'react-native';
 import { art } from '../assets';
@@ -49,13 +50,13 @@ export function RequestsScreen({ token, lang, refreshKey, onBack }: Props) {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.primary} colors={[colors.primary]} />}
         ListFooterComponent={tickets.length > 0 ? (
           <View style={styles.footArt} pointerEvents="none">
-            <Image source={art.mascotSuccess} style={styles.footImg} accessibilityElementsHidden />
+            <Sathi size={96} compact mood="happy" />
           </View>
         ) : undefined}
         ListFooterComponentStyle={{ flexGrow: 1 }}
         ListEmptyComponent={!loading ? (
           <View style={{ alignItems: 'center' }}>
-            <Image source={art.mascotEmpty} style={{ width: 180, height: 180, marginTop: 40 }} accessibilityElementsHidden />
+            <View style={{ marginTop: 40 }}><Sathi size={150} compact /></View>
             <Text style={[styles.empty, { marginTop: 8 }]}>{t.noRequests}</Text>
           </View>
         ) : undefined}

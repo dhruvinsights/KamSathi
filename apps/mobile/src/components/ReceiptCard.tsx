@@ -1,3 +1,4 @@
+import { Sathi } from './Sathi';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { art } from '../assets';
 import { colors, priorityColor, radius, statusColor, font } from '../theme';
@@ -22,7 +23,7 @@ export function ReceiptCard({ receipt: r, lang, compact }: { receipt: Receipt; l
   return (
     <View style={[styles.card, compact && { padding: 14 }]} accessible accessibilityLabel={`${titleFor(r, s)} ${ref}`}>
       <View style={styles.head}>
-        <Image source={art.mascotSuccess} style={styles.mascot} accessibilityElementsHidden />
+        <View style={styles.mascot}><Sathi size={44} compact mood="happy" /></View>
         <Text style={styles.title} numberOfLines={2}>{titleFor(r, s)}</Text>
       </View>
       {!!ref && <Text style={[styles.ref, compact && { fontSize: 30 }]} selectable>{ref}</Text>}

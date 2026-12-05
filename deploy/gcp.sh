@@ -140,12 +140,12 @@ if [ "$HOSTING" = 1 ]; then
   FB="npx --yes firebase-tools@14 --project $PROJECT"
   $FB hosting:sites:get "$PROJECT-portal" >/dev/null 2>&1 || $FB hosting:sites:create "$PROJECT-portal" >/dev/null
   $FB target:apply hosting portal "$PROJECT-portal" >/dev/null
-  $FB target:apply hosting web "$PROJECT" >/dev/null
+  $FB target:apply hosting web "${WEB_SITE:-kamsathi}" >/dev/null
   (cd apps/dashboard && VITE_OPS_URL="$OPS_URL" VITE_CLOUD_TRACE_PROJECT="$PROJECT" npm run build --silent)
   (cd apps/web && { [ -d node_modules ] || npm ci --silent; } && npm run build --silent)
   $FB deploy --only hosting,firestore:rules >/dev/null
   ok "Portal  https://$PROJECT-portal.web.app"
-  ok "Website https://$PROJECT.web.app"
+  ok "Website https://${WEB_SITE:-kamsathi}.web.app"
 fi
 
 cat > apps/mobile/.env.production <<EOF
@@ -160,7 +160,7 @@ cat <<EOF
   Ops API   $OPS_URL
   Agent     $AGENT_URL  (voice: ${AGENT_URL/https/wss}/ws/live)
   Portal    https://$PROJECT-portal.web.app
-  Website   https://$PROJECT.web.app
+  Website   https://${WEB_SITE:-kamsathi}.web.app
 
   Next:
   - Firebase console → Authentication → Settings → Authorized domains: confirm $PROJECT-portal.web.app is listed.

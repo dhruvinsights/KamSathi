@@ -287,3 +287,10 @@ h2 { font-size: clamp(30px, 3.8vw, 46px); font-weight: 700; }
 .cta-mascot { filter: drop-shadow(0 18px 22px rgba(79,91,240,.25)); }
 @media (max-width: 600px) { .hero-sathi { left: -10px; bottom: 80px; } .hero-sathi .sathi { width: 110px; height: 121px; } }
 @media (prefers-reduced-motion: reduce) { .sathi * { animation: none !important; transition: none !important; } }
+
+/* ---------- demo film ---------- */
+.film { max-width: 1040px; margin: 0 auto; border-radius: 24px; overflow: hidden; background: #fff; box-shadow: 0 40px 90px -40px rgba(31,34,48,.45), 0 0 0 1px var(--border); }
+.film video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #F7F8FC; }
+.film-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 20px; margin-top: 28px; }
+.apk-note { font-size: 14px; color: var(--muted); }
+.btn-soon { opacity: .75; cursor: default; pointer-events: none; }

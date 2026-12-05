@@ -43,7 +43,7 @@ export function Conversation({ messages, timeline, receipts, lang, placeholder }
           const user = it.m.role === 'user';
           return (
             <View key={`m${it.m.id}`} style={[styles.bubble, user ? styles.user : styles.agent]}>
-              <Text style={[styles.text, user && { color: colors.onPrimary }]}>{it.m.text.trim()}</Text>
+              <Text textBreakStrategy="simple" style={[styles.text, user && { color: colors.onPrimary }]}>{it.m.text.trim()}</Text>
             </View>
           );
         }

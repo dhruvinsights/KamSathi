@@ -1,1 +1,15 @@
-{ "projects": { "default": "kamsathi-googlu" } }
+{
+  "projects": {
+    "default": "kamsathi-googlu"
+  },
+  "targets": {
+    "kamsathi-googlu": {
+      "hosting": {
+        "web": [
+          "kamsathi"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

@@ -80,15 +80,18 @@ export function Sathi({ size = 180, className = '' }: { size?: number; className
       <g className="s-move">
         <g className="s-gesture">
           <g transform={ART}>
-            <ellipse cx="12" cy="80" rx="6" ry="9.5" fill="#5F7FEA" transform="rotate(20 12 80)" />
-            <path d="M30 96 L20 115 L50 102 Z" fill={`url(#${id}b)`} />
-            <rect x="12" y="32" width="96" height="74" rx="28" fill={`url(#${id}b)`} />
-            <rect x="12" y="32" width="96" height="74" rx="28" fill={`url(#${id}d)`} />
-            <rect x="12" y="32" width="96" height="74" rx="28" fill={`url(#${id}s)`} />
+            <ellipse cx="15" cy="82" rx="6" ry="9.5" fill="#5F7FEA" transform="rotate(20 15 82)" />
+            <path d="M27 96 L17 118 L47 109 Z" fill={`url(#${id}b)`} />
+            <circle cx="60" cy="70" r="44" fill={`url(#${id}b)`} />
+            <circle cx="60" cy="70" r="44" fill={`url(#${id}d)`} />
+            <circle cx="60" cy="70" r="44" fill={`url(#${id}s)`} />
             <path d="M31 42 C31 15 89 15 89 42 Z" fill={`url(#${id}h)`} />
             <rect x="56" y="15" width="8" height="26" rx="4" fill="#FFE082" opacity="0.9" />
             <ellipse cx="44" cy="25" rx="7" ry="3" fill="#fff" opacity="0.35" transform="rotate(-25 44 25)" />
             <rect x="22" y="38" width="76" height="9" rx="4.5" fill="#F29900" />
+            <path d="M100 50 C 106 62, 104 80, 92 88 L 78 92" stroke="#3B3460" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+            <rect x="95" y="47" width="9" height="14" rx="4.5" fill="#3B3460" />
+            <rect x="71" y="88.5" width="9" height="6.5" rx="3.2" fill="#3B3460" />
             <ellipse cx="34" cy="82" rx="6" ry="3.6" fill="#FFC1CC" opacity="0.8" />
             <ellipse cx="86" cy="82" rx="6" ry="3.6" fill="#FFC1CC" opacity="0.8" />
             <g className="s-eyes">
@@ -99,7 +102,7 @@ export function Sathi({ size = 180, className = '' }: { size?: number; className
               </g>
             </g>
             <path d="M51 83 Q60 92 69 83" stroke="#fff" strokeWidth="4.2" strokeLinecap="round" fill="none" />
-            <g className="s-wave"><ellipse cx="108" cy="80" rx="6" ry="9.5" fill="#C86C93" transform="rotate(-20 108 80)" /></g>
+            <g className="s-wave"><ellipse cx="105" cy="82" rx="6" ry="9.5" fill="#C86C93" transform="rotate(-20 105 82)" /></g>
           </g>
         </g>
       </g>

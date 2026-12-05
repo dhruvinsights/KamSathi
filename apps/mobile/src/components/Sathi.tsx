@@ -4,7 +4,8 @@ import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Re
 
 /**
  * Sathi: KamSathi's assistant, the mascot from the app icon brought to life (speech-bubble body in the
- * logo's blue → violet → rose, yellow hard hat, rosy cheeks, white smile).
+ * logo's blue → violet → rose, round like a speech bubble, yellow hard hat, headset mic, rosy cheeks,
+ * white smile).
  *
  * Drawn once as vector layers; every movement is a transform or opacity on the native animation thread,
  * so it stays smooth on low-end phones and needs no 3D engine. Nothing loops on a fixed beat: floating,
@@ -247,7 +248,7 @@ function SathiImpl({ size = 220, mood = 'idle', celebrate = 0, greet = false, co
       <Animated.View style={[StyleSheet.absoluteFill, bodyMotion]}>
         {/* left arm */}
         <Layer>
-          <Ellipse cx={12} cy={80} rx={6} ry={9.5} fill="#5F7FEA" transform="rotate(20 12 80)" />
+          <Ellipse cx={15} cy={82} rx={6} ry={9.5} fill="#5F7FEA" transform="rotate(20 15 82)" />
         </Layer>
 
         {/* body: the logo's speech bubble with soft 3D shading, and the hard hat */}
@@ -266,14 +267,18 @@ function SathiImpl({ size = 220, mood = 'idle', celebrate = 0, greet = false, co
               <Stop offset="0" stopColor="#FFD54F" /><Stop offset="1" stopColor="#FBBC04" />
             </LinearGradient>
           </Defs>
-          <Path d="M30 96 L20 115 L50 102 Z" fill={`url(#${id}b)`} />
-          <Rect x={12} y={32} width={96} height={74} rx={28} fill={`url(#${id}b)`} />
-          <Rect x={12} y={32} width={96} height={74} rx={28} fill={`url(#${id}d)`} />
-          <Rect x={12} y={32} width={96} height={74} rx={28} fill={`url(#${id}s)`} />
+          <Path d="M27 96 L17 118 L47 109 Z" fill={`url(#${id}b)`} />
+          <Circle cx={60} cy={70} r={44} fill={`url(#${id}b)`} />
+          <Circle cx={60} cy={70} r={44} fill={`url(#${id}d)`} />
+          <Circle cx={60} cy={70} r={44} fill={`url(#${id}s)`} />
           <Path d="M31 42 C31 15 89 15 89 42 Z" fill={`url(#${id}h)`} />
           <Rect x={56} y={15} width={8} height={26} rx={4} fill="#FFE082" opacity={0.9} />
           <Ellipse cx={44} cy={25} rx={7} ry={3} fill="#FFFFFF" opacity={0.35} transform="rotate(-25 44 25)" />
           <Rect x={22} y={38} width={76} height={9} rx={4.5} fill="#F29900" />
+          {/* headset mic */}
+          <Path d="M100 50 C 106 62, 104 80, 92 88 L 78 92" stroke="#3B3460" strokeWidth={2.6} fill="none" strokeLinecap="round" />
+          <Rect x={95} y={47} width={9} height={14} rx={4.5} fill="#3B3460" />
+          <Rect x={71} y={88.5} width={9} height={6.5} rx={3.2} fill="#3B3460" />
         </Layer>
 
         {/* cheeks */}
@@ -325,7 +330,7 @@ function SathiImpl({ size = 220, mood = 'idle', celebrate = 0, greet = false, co
 
         {/* right arm: waves */}
         <Layer style={{ transformOrigin: '85% 62%', transform: [{ rotate: deg(a.wave.interpolate({ inputRange: [0, 1], outputRange: [0, -70] }), 90) }] }}>
-          <Ellipse cx={108} cy={80} rx={6} ry={9.5} fill="#C86C93" transform="rotate(-20 108 80)" />
+          <Ellipse cx={105} cy={82} rx={6} ry={9.5} fill="#C86C93" transform="rotate(-20 105 82)" />
         </Layer>
       </Animated.View>
     </View>
