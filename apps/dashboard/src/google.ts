@@ -14,9 +14,9 @@ const KEY = 'kamsathi.google';
 
 export type GoogleSession = { accessToken: string; email: string | null; expiresAt: number };
 
-function provider() {
+function provider(workspace = true) {
   const p = new GoogleAuthProvider();
-  SCOPES.forEach((s) => p.addScope(s));
+  if (workspace) SCOPES.forEach((s) => p.addScope(s));
   p.setCustomParameters({ prompt: 'select_account' });
   return p;
 }
@@ -39,8 +39,11 @@ export function googleSession(): GoogleSession | null {
 export const forgetGoogle = () => { try { sessionStorage.removeItem(KEY); } catch { /* ignore */ } };
 export const hasGoogleLinked = (u: User | null) => !!u?.providerData.some((p) => p.providerId === 'google.com');
 
-/** Sign-in page: "Continue with Google" (works once the Google account is linked to a KamSathi profile). */
-export const signInWithGoogle = async () => remember(await signInWithPopup(auth, provider()));
+/**
+ * Sign-in page: "Continue with Google" with the basic profile only, so no consent warning at login.
+ * Calendar, Drive and Gmail are asked for later, only when the supervisor connects Workspace.
+ */
+export const signInWithGoogle = async () => { await signInWithPopup(auth, provider(false)); };
 
 /** Portal: link Google to the signed-in KamSathi account the first time, then just refresh the token. */
 export async function connectGoogle(): Promise<GoogleSession> {
