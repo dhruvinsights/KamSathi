@@ -42,12 +42,15 @@ export function useLiveSession(token: string, initialLang: Lang, sessionOpts: { 
     setEndedByVoice((n) => n + 1);
   }, []);
 
-  const upsertTranscript = useCallback((role: 'user' | 'agent', text: string, final: boolean) => {
+  const upsertTranscript = useCallback((role: 'user' | 'agent', raw: string, final: boolean) => {
+    // Gemini's internal markers (<no speech>, {pause}) never belong in a caption.
+    const clean = (t: string) => t.replace(/<[^<>]{0,40}>|\{[^{}]{0,40}\}/g, '');
+    const text = clean(raw);
     setMessages((prev) => {
       const last = prev[prev.length - 1];
       if (last && last.role === role && !last.final) {
         // Partial events carry deltas; the final event carries the full utterance.
-        const next = { ...last, text: final ? text : last.text + text, final };
+        const next = { ...last, text: final ? text : clean(last.text + raw), final };
         return [...prev.slice(0, -1), next];
       }
       // A typed message can come back twice (server echo + live transcript); keep one bubble.
@@ -94,7 +97,8 @@ export function useLiveSession(token: string, initialLang: Lang, sessionOpts: { 
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         break;
       case 'language':
-        setLanguage(e.language);
+        // The agent already replies in whatever language the worker speaks. The app keeps the language
+        // the worker chose, so the screen never switches by itself after a mixed-language "Hi KamSathi".
         break;
       case 'emergency':
         setEmergency({ steps: e.steps, call: e.call });
@@ -203,6 +207,13 @@ export function useLiveSession(token: string, initialLang: Lang, sessionOpts: { 
     pendingText.current.push(t);
     start();
   }, [sendText, start]);
+
+  // If Gemini decides there was nothing to answer (noise, a cough), don't stay on "thinking" forever.
+  useEffect(() => {
+    if (phase !== 'thinking') return;
+    const t = setTimeout(() => setPhase((p) => (p === 'thinking' && !busy.current && !speaking.current ? 'listening' : p)), 9000);
+    return () => clearTimeout(t);
+  }, [phase, messages.length]);
 
   useEffect(() => () => { engine.current?.stop(); }, []);
 

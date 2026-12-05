@@ -9,6 +9,7 @@ import asyncio
 import base64
 import contextlib
 import json
+import re
 import logging
 import time
 import uuid
@@ -131,6 +132,14 @@ async def new_session(worker_ctx: dict[str, Any], app_name: str, lang: str | Non
     return worker_id, session_id
 
 
+_MARKERS = re.compile(r"<[^<>]{0,40}>|\{[^{}]{0,40}\}")
+
+
+def clean_transcript(text: str) -> str:
+    """Removes Gemini's internal transcription markers such as <no speech> or {pause} from captions."""
+    return _MARKERS.sub("", text)
+
+
 def _receipt_from(response: dict[str, Any] | None) -> dict[str, Any] | None:
     if isinstance(response, dict) and response.get("ok") and isinstance(response.get("receipt"), dict):
         return response["receipt"]
@@ -244,6 +253,9 @@ async def live(ws: WebSocket, token: str, lang: str | None = None, mode: str | N
     got_audio = {"any": False}
 
     async def handle(event) -> None:
+        for t in (event.input_transcription, event.output_transcription):
+            if t and t.text:
+                t.text = clean_transcript(t.text)
         if event.error_code:
             log.warning("live error %s: %s", event.error_code, event.error_message)
             await send_json({"type": "error", "code": event.error_code, "message": event.error_message or "Live session error"})

@@ -66,7 +66,7 @@ p { margin: 0; }
 }
 .nav.scrolled { box-shadow: var(--shadow-glass), 0 14px 40px -18px rgba(52,58,96,.35); }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
-.brand img { border-radius: 9px; }
+
 .nav-links { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; position: absolute; left: 50%; transform: translateX(-50%); }
 .nav-links a { display: block; white-space: nowrap; padding: 8px 14px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--text-soft); }
 .nav-links a:hover { color: var(--text); background: rgba(79,91,240,.08); }
@@ -192,7 +192,7 @@ h2 { font-size: clamp(30px, 3.8vw, 46px); font-weight: 700; }
 .cta h2 { font-size: clamp(26px, 3vw, 34px); }
 .cta p { margin-top: 10px; color: var(--text-soft); }
 .cta-actions { display: flex; flex-direction: column; gap: 10px; }
-.cta-mascot { width: 150px; height: 150px; object-fit: contain; filter: drop-shadow(0 18px 22px rgba(79,91,240,.25)); }
+
 
 .footer { padding: 56px 0 calc(28px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); background: var(--surface); }
 .foot-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 32px; }
@@ -248,3 +248,42 @@ h2 { font-size: clamp(30px, 3.8vw, 46px); font-weight: 700; }
   .cta { padding: 28px 22px; }
   .foot-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- brand: logo, partner marks ---------- */
+.logo { flex: none; filter: drop-shadow(0 4px 8px rgba(66,133,244,.25)); }
+.brand-ic { flex: none; display: block; }
+.eyebrow .brand-ic { margin-right: 2px; }
+.wordmark { font-weight: 700; letter-spacing: -.01em; line-height: 1; }
+.wordmark.sf { color: #00A1E0; font-size: 1.02em; }
+.wordmark.sn { color: #293E40; }
+.wordmark.sn .sn-o { color: #62D84E; }
+.int header .wordmark { font-size: 26px; }
+.foot-brand .built-on { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 500; color: var(--text-soft); }
+
+/* ---------- Sathi, the assistant (motion values are set at random from script) ---------- */
+.sathi { overflow: visible; display: block; --float: 0px; --sway: 0deg; --drift-ms: 2000ms; --look-x: 0px; --look-y: 0px; }
+.sathi .s-move, .sathi .s-gesture { transform-box: view-box; }
+.sathi .s-eyes, .sathi .s-wave { transform-box: fill-box; }
+.sathi .s-move { transform: translateY(var(--float)) rotate(var(--sway)); transform-origin: 100px 200px; transition: transform var(--drift-ms) ease-in-out; }
+.sathi .s-shadow { opacity: .14; }
+.sathi .s-eyes { transform-origin: 50% 50%; transition: transform .08s ease; }
+.sathi.blink .s-eyes { transform: scaleY(.1); }
+.sathi .s-pupils { transform: translate(var(--look-x), var(--look-y)); transition: transform .35s cubic-bezier(.3,1.4,.5,1); }
+.sathi .s-gesture { transform-origin: 100px 200px; }
+.sathi .s-wave { transform-origin: 25% 10%; }
+.sathi.g-hop .s-gesture { animation: g-hop .6s ease-out; }
+.sathi.g-wiggle .s-gesture { animation: g-wiggle .6s ease-in-out; }
+.sathi.g-nod .s-gesture { animation: g-nod .7s ease-in-out; }
+.sathi.g-tilt .s-gesture { animation: g-tilt 1.4s ease-in-out; }
+.sathi.g-wave .s-wave { animation: g-wave 1.1s ease-in-out; }
+.sathi.g-look .s-pupils { animation: g-look 1.4s ease-in-out; }
+@keyframes g-hop { 0%, 100% { transform: none; } 35% { transform: translateY(-16px) scaleY(1.03); } 70% { transform: translateY(0) scaleY(.96); } }
+@keyframes g-wiggle { 0%, 100% { transform: none; } 20% { transform: rotate(4deg); } 50% { transform: rotate(-4deg); } 75% { transform: rotate(2.5deg); } }
+@keyframes g-nod { 0%, 100% { transform: none; } 25%, 70% { transform: translateY(4px); } 48% { transform: none; } }
+@keyframes g-tilt { 0%, 100% { transform: none; } 30%, 70% { transform: rotate(-7deg); } }
+@keyframes g-wave { 0%, 100% { transform: none; } 18%, 54%, 86% { transform: rotate(-140deg); } 36%, 70% { transform: rotate(-105deg); } }
+@keyframes g-look { 0%, 100% { transform: none; } 25%, 45% { transform: translate(-3.5px, -1px); } 65%, 85% { transform: translate(3.5px, -1px); } }
+.hero-sathi { position: absolute; left: -24px; bottom: 30px; filter: drop-shadow(0 18px 24px rgba(79,91,240,.28)); }
+.cta-mascot { filter: drop-shadow(0 18px 22px rgba(79,91,240,.25)); }
+@media (max-width: 600px) { .hero-sathi { left: -10px; bottom: 80px; } .hero-sathi .sathi { width: 110px; height: 121px; } }
+@media (prefers-reduced-motion: reduce) { .sathi * { animation: none !important; transition: none !important; } }

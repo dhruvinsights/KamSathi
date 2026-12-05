@@ -46,7 +46,7 @@
     },
     {
       "target": "web",
-      "public": "apps/web",
+      "public": "apps/web/dist",
       "ignore": [
         "**/.*"
       ],

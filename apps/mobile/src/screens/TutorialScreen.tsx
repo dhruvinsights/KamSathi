@@ -39,7 +39,7 @@ export function TutorialScreen({ worker, lang, onDone }: { token?: string; worke
     Speech.stop();
     setSpeaking(true);
     Speech.speak(text, {
-      language: speechLang, rate: 0.95, pitch: 1.12, // a little brighter: Sathi's voice
+      language: speechLang, rate: 0.95, pitch: 1.06, // a touch brighter: Sathi's friendly voice
       onDone: () => { setSpeaking(false); onDone?.(); },
       onStopped: () => setSpeaking(false),
       onError: () => setSpeaking(false),

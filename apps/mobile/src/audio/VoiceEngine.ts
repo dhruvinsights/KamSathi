@@ -27,6 +27,10 @@ export class VoiceEngine {
   private queue: AudioBufferQueueSourceNode | null = null;
   private recorder: AudioRecorder | null = null;
   private queued = 0;
+  /** When the audio queued so far will have finished playing (ms, Date.now() clock). */
+  private playUntil = 0;
+  private speakingTimer: ReturnType<typeof setTimeout> | null = null;
+  private speakingNow = false;
   private muted = false;
   private closing = false;
 
@@ -44,8 +48,10 @@ export class VoiceEngine {
     });
     await AudioManager.setAudioSessionActivity(true);
 
-    this.ctx = new AudioContext({ sampleRate: SPEAKER_RATE });
-    this.resetQueue();
+    // Mic first: starting it switches the phone to call-style routing, which disconnects any speaker
+    // stream opened before it (Android AAudio error -895). The speaker is opened after, on the final route.
+    await this.startMic();
+    this.openSpeaker();
 
     await new Promise<void>((resolve, reject) => {
       const ws = new WebSocket(this.url);
@@ -72,7 +78,44 @@ export class VoiceEngine {
       };
     });
 
-    await this.startMic();
+    await this.ensureRunning();
+  }
+
+  private openSpeaker() {
+    this.ctx = new AudioContext({ sampleRate: SPEAKER_RATE });
+    this.resetQueue();
+  }
+
+  private resuming: Promise<void> | null = null;
+  private lastRebuild = 0;
+
+  /**
+   * Makes sure the speaker is playing. If the stream was disconnected by a route change (headphones,
+   * Bluetooth, a phone call), it cannot resume, so it is rebuilt on the current route.
+   */
+  private ensureRunning(): Promise<void> {
+    if (!this.ctx || this.ctx.state === 'running') return Promise.resolve();
+    if (this.resuming) return this.resuming;
+    this.resuming = (async () => {
+      const ctx = this.ctx;
+      try { await ctx?.resume(); } catch {}
+      if (this.ctx && this.ctx === ctx && ctx.state !== 'running' && Date.now() - this.lastRebuild > 1500 && !this.closing) {
+        this.lastRebuild = Date.now();
+        try { this.queue?.stop(); } catch {}
+        ctx.close().catch(() => {});
+        this.openSpeaker();
+        try { await this.ctx?.resume(); } catch {}
+        if (__DEV__) console.log('[voice] speaker rebuilt, context', this.ctx?.state);
+      }
+    })().finally(() => { this.resuming = null; });
+    return this.resuming;
+  }
+
+  /** Speaking follows the real length of the audio, so Sathi's mouth stops exactly when the voice does. */
+  private setSpeaking(on: boolean) {
+    if (this.speakingNow === on) return;
+    this.speakingNow = on;
+    this.cb.onSpeaking(on);
   }
 
   private async startMic(): Promise<void> {
@@ -93,10 +136,7 @@ export class VoiceEngine {
     if (!this.ctx) return;
     const q = this.ctx.createBufferQueueSource();
     q.connect(this.ctx.destination);
-    q.onbufferended = (e) => {
-      this.queued = Math.max(0, this.queued - 1);
-      if (e.isLastBufferInQueue || this.queued === 0) this.cb.onSpeaking(false);
-    };
+    q.onbufferended = () => { this.queued = Math.max(0, this.queued - 1); };
     q.start();
     this.queue = q;
     this.queued = 0;
@@ -107,15 +147,28 @@ export class VoiceEngine {
     const samples = pcm16ToFloat(data);
     const buf = this.ctx.createBuffer(1, samples.length, SPEAKER_RATE);
     buf.copyToChannel(samples, 0);
+    if (this.ctx.state !== 'running') {
+      // Hold this chunk until the speaker is back, so no words are lost.
+      this.ensureRunning().then(() => { if (this.ctx?.state === 'running') this.play(data); });
+      return;
+    }
     this.queue.enqueueBuffer(buf);
-    if (this.queued++ === 0) this.cb.onSpeaking(true);
+    this.queued++;
+    const now = Date.now();
+    this.playUntil = Math.max(this.playUntil, now) + (samples.length / SPEAKER_RATE) * 1000;
+    this.setSpeaking(true);
+    if (this.speakingTimer) clearTimeout(this.speakingTimer);
+    this.speakingTimer = setTimeout(() => { this.speakingTimer = null; this.setSpeaking(false); }, this.playUntil - now + 250);
   }
 
   /** Barge-in: drop everything not yet played. */
   flushSpeaker() {
     this.queue?.clearBuffers();
     this.queued = 0;
-    this.cb.onSpeaking(false);
+    this.playUntil = 0;
+    if (this.speakingTimer) clearTimeout(this.speakingTimer);
+    this.speakingTimer = null;
+    this.setSpeaking(false);
   }
 
   setMuted(muted: boolean) {
@@ -128,6 +181,9 @@ export class VoiceEngine {
   }
 
   private teardownAudio() {
+    if (this.speakingTimer) clearTimeout(this.speakingTimer);
+    this.speakingTimer = null;
+    this.setSpeaking(false);
     try { this.recorder?.clearOnAudioReady(); } catch {}
     this.recorder?.stop().catch(() => {});
     this.recorder = null;

@@ -26,9 +26,11 @@ wait_for http://127.0.0.1:8090/health
 (cd services/agent && exec .venv/bin/uvicorn server.main:app --host 0.0.0.0 --port 8080 --ws-ping-interval 20 --ws-ping-timeout 30) > "$LOGS/agent.log" 2>&1 & PIDS+=($!)
 wait_for http://127.0.0.1:8080/health
 (cd apps/dashboard && exec npx vite --host 127.0.0.1 --port 5173 --strictPort) > "$LOGS/dashboard.log" 2>&1 & PIDS+=($!)
+(cd apps/web && exec npx vite --host 127.0.0.1 --port 4173 --strictPort) > "$LOGS/web.log" 2>&1 & PIDS+=($!)
 echo "  Operations API  http://127.0.0.1:8090"
 echo "  Voice agent     http://127.0.0.1:8080"
 echo "  Admin portal    http://127.0.0.1:5173   (supervisor login from your team lead)"
+echo "  Website         http://127.0.0.1:4173"
 
 if [ "$TARGET" = backend ]; then say "Backend running. Ctrl+C to stop."; wait; fi
 

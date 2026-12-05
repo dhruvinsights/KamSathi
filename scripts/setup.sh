@@ -87,6 +87,7 @@ ok "Voice agent"
 (cd apps/mobile && npm ci --silent)
 ok "Mobile app"
 (cd apps/dashboard && npm ci --silent)
+(cd apps/web && npm ci --silent)
 ok "Control room"
 
 say "Writing configuration"
@@ -115,7 +116,7 @@ GOOGLE_API_KEY_FALLBACKS=$GOOGLE_API_KEY_FALLBACKS
 GOOGLE_GENAI_USE_VERTEXAI=FALSE
 KAMSATHI_LIVE_MODEL=gemini-3.8-live
 KAMSATHI_TEXT_MODEL=gemini-3.6-flash
-KAMSATHI_VOICE=Leda
+KAMSATHI_VOICE=Achird
 OPS_API_URL=http://127.0.0.1:8090
 OPS_SERVICE_KEY=dev-service-key
 EOF

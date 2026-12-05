@@ -1,0 +1,108 @@
+import { useEffect, useId, useRef } from 'react';
+
+/** The art uses the logo's own 120×120 coordinates, scaled into a 200×220 canvas (same as the app). */
+const ART = 'translate(4 18) scale(1.6)';
+const rand = (min: number, max: number) => min + Math.random() * (max - min);
+
+type Gesture = 'hop' | 'wiggle' | 'nod' | 'look' | 'tilt' | 'wave';
+const GESTURES: Gesture[] = ['hop', 'wiggle', 'nod', 'look', 'tilt', 'wave'];
+
+/**
+ * Sathi, the KamSathi assistant, the mascot from the app icon. He floats, blinks and glances around,
+ * and every few seconds does a little gesture picked at random (never the same twice in a row), so the
+ * motion never loops. Nothing moves when the visitor prefers reduced motion.
+ */
+export function Sathi({ size = 180, className = '' }: { size?: number; className?: string }) {
+  const id = useId().replace(/:/g, '');
+  const root = useRef<SVGSVGElement>(null);
+
+  useEffect(() => {
+    const el = root.current;
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timers: number[] = [];
+    const later = (fn: () => void, ms: number) => { timers.push(window.setTimeout(fn, ms)); };
+    const set = (name: string, value: string) => el.style.setProperty(name, value);
+
+    // Float and sway drift to new random targets at random speeds.
+    const drift = () => {
+      const ms = rand(1200, 2600);
+      set('--drift-ms', `${ms}ms`);
+      set('--float', `${rand(-9, 0).toFixed(1)}px`);
+      set('--sway', `${rand(-2.5, 2.5).toFixed(2)}deg`);
+      later(drift, ms);
+    };
+    // Uneven blinks, sometimes double.
+    const blink = () => {
+      el.classList.add('blink');
+      later(() => el.classList.remove('blink'), 160);
+      if (Math.random() < 0.2) later(() => { el.classList.add('blink'); later(() => el.classList.remove('blink'), 160); }, 300);
+      later(blink, rand(1800, 5600));
+    };
+    // Pupils glance around.
+    const glance = () => {
+      const x = Math.random() < 0.4 ? 0 : rand(-2.2, 2.2);
+      set('--look-x', `${x.toFixed(2)}px`);
+      set('--look-y', `${rand(-1.2, 1.2).toFixed(2)}px`);
+      later(glance, rand(1200, 3800));
+    };
+    // One little gesture at a time, at random moments.
+    let last: Gesture | null = null;
+    const gesture = () => {
+      const pool = GESTURES.filter((g) => g !== last);
+      const g = pool[Math.floor(Math.random() * pool.length)];
+      last = g;
+      el.classList.add(`g-${g}`);
+      later(() => el.classList.remove(`g-${g}`), 1400);
+      later(gesture, rand(2800, 7500));
+    };
+    drift(); later(blink, rand(800, 2500)); later(glance, 1200); later(gesture, rand(1500, 3500));
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
+  return (
+    <svg ref={root} className={`sathi ${className}`} width={size} height={size * 1.1} viewBox="0 0 200 220" role="img" aria-label="Sathi, the KamSathi assistant">
+      <defs>
+        <linearGradient id={`${id}b`} x1="14" y1="30" x2="106" y2="112" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#4285F4" /><stop offset="0.55" stopColor="#9B72CB" /><stop offset="1" stopColor="#D96570" />
+        </linearGradient>
+        <radialGradient id={`${id}s`} cx="0.3" cy="0.25" r="0.6">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.45" /><stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${id}d`} cx="0.75" cy="0.9" r="0.7">
+          <stop offset="0" stopColor="#3A2470" stopOpacity="0.25" /><stop offset="1" stopColor="#3A2470" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`${id}h`} x1="30" y1="12" x2="90" y2="44" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#FFD54F" /><stop offset="1" stopColor="#FBBC04" />
+        </linearGradient>
+      </defs>
+
+      <ellipse className="s-shadow" cx="100" cy="212" rx="50" ry="6" fill="#5B6280" opacity="0.14" />
+      <g className="s-move">
+        <g className="s-gesture">
+          <g transform={ART}>
+            <ellipse cx="12" cy="80" rx="6" ry="9.5" fill="#5F7FEA" transform="rotate(20 12 80)" />
+            <path d="M30 96 L20 115 L50 102 Z" fill={`url(#${id}b)`} />
+            <rect x="12" y="32" width="96" height="74" rx="28" fill={`url(#${id}b)`} />
+            <rect x="12" y="32" width="96" height="74" rx="28" fill={`url(#${id}d)`} />
+            <rect x="12" y="32" width="96" height="74" rx="28" fill={`url(#${id}s)`} />
+            <path d="M31 42 C31 15 89 15 89 42 Z" fill={`url(#${id}h)`} />
+            <rect x="56" y="15" width="8" height="26" rx="4" fill="#FFE082" opacity="0.9" />
+            <ellipse cx="44" cy="25" rx="7" ry="3" fill="#fff" opacity="0.35" transform="rotate(-25 44 25)" />
+            <rect x="22" y="38" width="76" height="9" rx="4.5" fill="#F29900" />
+            <ellipse cx="34" cy="82" rx="6" ry="3.6" fill="#FFC1CC" opacity="0.8" />
+            <ellipse cx="86" cy="82" rx="6" ry="3.6" fill="#FFC1CC" opacity="0.8" />
+            <g className="s-eyes">
+              <ellipse cx="45" cy="68" rx="6.5" ry="8.5" fill="#fff" /><ellipse cx="75" cy="68" rx="6.5" ry="8.5" fill="#fff" />
+              <g className="s-pupils">
+                <ellipse cx="46" cy="69.5" rx="3.4" ry="3.6" fill="#1F1F1F" /><ellipse cx="76" cy="69.5" rx="3.4" ry="3.6" fill="#1F1F1F" />
+                <circle cx="47.4" cy="66.8" r="1.2" fill="#fff" /><circle cx="77.4" cy="66.8" r="1.2" fill="#fff" />
+              </g>
+            </g>
+            <path d="M51 83 Q60 92 69 83" stroke="#fff" strokeWidth="4.2" strokeLinecap="round" fill="none" />
+            <g className="s-wave"><ellipse cx="108" cy="80" rx="6" ry="9.5" fill="#C86C93" transform="rotate(-20 108 80)" /></g>
+          </g>
+        </g>
+      </g>
+    </svg>
+  );
+}

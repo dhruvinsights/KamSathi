@@ -4,13 +4,14 @@ export JAVA_HOME ?= /opt/homebrew/opt/openjdk@17
 export ANDROID_HOME ?= $(HOME)/Library/Android/sdk
 export PATH := $(JAVA_HOME)/bin:$(ANDROID_HOME)/platform-tools:$(PATH)
 
-.PHONY: setup dev ops agent dashboard mobile android ios test seed lan-ip gradle-local salesforce-dev salesforce-deploy firebase-config salesforce-sample-data friend-secrets
+.PHONY: setup dev ops agent dashboard web mobile android ios test seed lan-ip gradle-local salesforce-dev salesforce-deploy firebase-config salesforce-sample-data friend-secrets
 
 setup: ## Install all dependencies
 	cd services/ops-api && npm ci
 	cd services/agent && (test -d .venv || python3.12 -m venv .venv) && .venv/bin/pip install -q -r requirements-dev.txt
 	cd apps/mobile && npm ci
 	cd apps/dashboard && npm ci
+	cd apps/web && npm ci
 
 ops: ## Operations API on :8090
 	cd services/ops-api && npm run dev
@@ -21,8 +22,11 @@ agent: ## Agent service on :8080 (needs services/agent/.env)
 dashboard: ## Supervisor control room on :5173
 	cd apps/dashboard && npm run dev
 
-dev: ## Run ops-api, agent and dashboard together
-	@trap 'kill 0' EXIT; $(MAKE) ops & sleep 1; $(MAKE) agent & $(MAKE) dashboard & wait
+web: ## Product website on :4173
+	cd apps/web && npm run dev
+
+dev: ## Run ops-api, agent, dashboard and website together
+	@trap 'kill 0' EXIT; $(MAKE) ops & sleep 1; $(MAKE) agent & $(MAKE) dashboard & $(MAKE) web & wait
 
 mobile: ## Metro bundler for the dev build
 	cd apps/mobile && npx expo start --dev-client
@@ -49,6 +53,7 @@ test: ## Run all test suites
 	cd services/agent && .venv/bin/python -m pytest -q
 	cd apps/mobile && npm run typecheck
 	cd apps/dashboard && npm run typecheck
+	cd apps/web && npm run typecheck
 
 seed: ## Reset the demo database
 	cd services/ops-api && npm run seed
