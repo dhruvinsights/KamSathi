@@ -5,13 +5,14 @@ import { Sathi } from './components/Sathi';
 import type { IconName } from './icons';
 
 const APK = '/downloads/kamsathi.apk';
+const CONTACT = 'dhruvchaturvedi999@gmail.com';
 /** Flip to true once the release APK (built against the Cloud Run backend) is in public/downloads/. */
 const APK_READY = true;
 const ApkButton = ({ ghost }: { ghost?: boolean }) => APK_READY
   ? <a className={`btn ${ghost ? 'btn-glass' : 'btn-primary'}`} href={APK} download><Icon name="download" /> Download the Android app</a>
   : <span className="btn btn-glass btn-soon" aria-disabled="true"><Icon name="download" /> Android app · coming soon</span>;
 
-const NAV = [['watch', 'Demo'], ['how', 'How it works'], ['product', 'Product'], ['integrations', 'Integrations'], ['trust', 'Security'], ['faq', 'FAQ']];
+const NAV = [['watch', 'Demo'], ['how', 'How it works'], ['product', 'Product'], ['integrations', 'Integrations'], ['trust', 'Security'], ['invest', 'Invest'], ['faq', 'FAQ']];
 
 const BUILT_ON: { brand?: BrandName; word?: 'salesforce' | 'servicenow'; label?: string }[] = [
   { brand: 'gemini', label: 'Google Gemini' }, { brand: 'cloud', label: 'Google Cloud' }, { brand: 'firebase', label: 'Firebase' },
@@ -309,6 +310,26 @@ export function App() {
             <div className="faq">
               {FAQ.map(([q, a]) => <details key={q} className="card"><summary>{q}<Icon name="plus" /></summary><p>{a}</p></details>)}
             </div>
+          </div>
+        </section>
+
+        <section className="section alt" id="invest">
+          <div className="container narrow">
+            <Head kicker="Sponsor or invest" title="Help every frontline worker get a voice"
+              text="Coming soon on Google Play and the App Store. Tested and safe on Android devices; runs smoothly on iPhone 17 Pro (Simulator) and a real iPhone 18 Pro." />
+            <form className="invest card" onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              const body = `Name: ${f.get('name')}\nCompany: ${f.get('company')}\nInterest: ${f.get('interest')}\n\n${f.get('message')}`;
+              window.location.href = `mailto:${CONTACT}?subject=${encodeURIComponent('KamSathi: ' + f.get('interest'))}&body=${encodeURIComponent(body)}`;
+            }}>
+              <input name="name" placeholder="Your name" required />
+              <input name="company" placeholder="Company or fund" />
+              <select name="interest"><option>Sponsorship</option><option>Investment</option><option>Pilot at our plant</option></select>
+              <textarea name="message" rows={4} placeholder="A short note" required />
+              <button className="btn btn-primary" type="submit">Send</button>
+              <p className="apk-note">Or write to <b>{CONTACT}</b></p>
+            </form>
           </div>
         </section>
 

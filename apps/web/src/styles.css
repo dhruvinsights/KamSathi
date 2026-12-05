@@ -294,3 +294,6 @@ h2 { font-size: clamp(30px, 3.8vw, 46px); font-weight: 700; }
 .film-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 20px; margin-top: 28px; }
 .apk-note { font-size: 14px; color: var(--muted); }
 .btn-soon { opacity: .75; cursor: default; pointer-events: none; }
+.invest { display: grid; gap: 12px; padding: 28px; }
+.invest input, .invest select, .invest textarea { font: inherit; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: #fff; }
+.invest .btn { justify-self: start; }
