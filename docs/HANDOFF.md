@@ -60,3 +60,15 @@ Read this first, then `README.md` and `docs/QUICKSTART.md`.
 ## Rules from Dhruv
 - No AI-assistant mentions or watermarks in code, commits or docs. Spelling: **KamSathi**.
 - Flat, clean UI: glossy indigo buttons, white glass icons, no orange on Home; video only on outer screens.
+
+## Pending (2026-12-05, late)
+1. **Tour narration**: recording runs on the free Gemini keys (rate-limited). Resume or finish with
+   `TOUR_ALL_KEYS=1 TOUR_CONCURRENCY=3 services/agent/.venv/bin/python -u apps/mobile/scripts/tour/make_tour.py record`,
+   then `... make_tour.py index`, then `git add apps/mobile/assets/tour/audio apps/mobile/src/tour-audio.ts`.
+   Clips are ~85 KB; to shrink, re-encode at 32 kbps (`-b:a 32k`) before committing.
+2. **Release APK**: `cd apps/mobile/android && NODE_ENV=production ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a`,
+   copy to `apps/web/public/downloads/kamsathi.apk`, `cd apps/web && npm run build`, then
+   `npx firebase-tools@14 --project kamsathi-googlu deploy --only hosting:web`. Always rebuild the web before deploying.
+3. Dhruv's Android phone has a **debug build** installed (for wake-word debugging); reinstall the release APK.
+4. Business features (OTP login, B2B companies, plans, Razorpay, Play Store, judge account): `docs/ENTERPRISE_PLAN.md`.
+   Judges' guide: `docs/JUDGES_GUIDE.md`. Email template sample: `docs/email/otp-template.html`.
