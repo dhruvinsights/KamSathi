@@ -198,12 +198,23 @@ function Hero() {
   );
 }
 
+/** The worker, with his request appearing in one language after another as you scroll. */
+function FloorPanel() {
+  const ref = useScrollProgress<HTMLDivElement>(0, undefined, 'pass');
+  return (
+    <div className="floor-panel" ref={ref}>
+      <img src="/visuals/worker-cut.webp" alt="A factory worker in a hard hat speaking to KamSathi on his phone" loading="lazy" />
+      {SAYS.map(([tag, line], i) => <span key={tag} className="say" style={{ ['--t' as string]: 0.22 + i * 0.07 } as CSSProperties}><small>{tag}</small>{line}</span>)}
+    </div>
+  );
+}
+
 function Story() {
   const [step, setStep] = useState(0);
   const onStep = useCallback((i: number) => setStep(i), []);
   const ref = useScrollProgress<HTMLElement>(STORY.length, onStep);
   return (
-    <section className="story dark" id="story" ref={ref} style={{ height: `${STORY.length * 90 + 60}vh` }}>
+    <section className="story dark" id="story" ref={ref} style={{ ['--n' as string]: STORY.length } as CSSProperties}>
       <div className="story-pin">
         <div className="story-copy">
           <Kicker>How it works</Kicker>
@@ -340,10 +351,7 @@ export function App() {
 
         <section className="floor dark">
           <div className="container floor-grid">
-            <Reveal className="floor-panel">
-              <img src="/visuals/worker-cut.webp" alt="A factory worker in a hard hat speaking to KamSathi on his phone" loading="lazy" />
-              {SAYS.map(([tag, line], i) => <span key={tag} className={`say say-${i}`} lang={tag === 'Hindi' || tag === 'Marathi' ? 'hi' : tag === 'Tamil' ? 'ta' : 'en'}><small>{tag}</small>{line}</span>)}
-            </Reveal>
+            <FloorPanel />
             <div>
               <Kicker>Built for the floor</Kicker>
               <SplitText text={'Gloves on. Noise on.\nStill heard.'} className="h-xl left" />
