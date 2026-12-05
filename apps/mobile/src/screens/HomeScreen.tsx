@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { GraduationCap, Menu, Mic, Plus, Send, Siren } from 'lucide-react-native';
 import { GeminiBadge } from '../components/GeminiBadge';
-import { Orb } from '../components/Orb';
+import { moodFor, Sathi } from '../components/Sathi';
 import { strings } from '../i18n';
 import { LEARN } from '../i18n-langs';
 import { Avatar, Gloss, IconButton, ScreenBg, Sunken } from '../components/ui';
@@ -61,7 +61,7 @@ export function HomeScreen({ worker, recent, session: s, onVoice, onRequests, on
           <Text style={styles.title}>{t.homeTitle}</Text>
 
           <Pressable onPress={talk} accessibilityRole="button" accessibilityLabel={t.tapAndSpeak} style={styles.hero}>
-            <Orb size={orb} mood={s.active ? (s.phase === 'speaking' ? 'speaking' : 'listening') : 'idle'} level={s.micLevel} />
+            <Sathi size={orb} mood={s.active ? moodFor(s.phase, { muted: s.muted }) : 'idle'} greet />
             <View style={styles.heroLabel}>
               <Text style={styles.tap} numberOfLines={1}>{t.tapAndSpeak}</Text>
               <GeminiBadge />

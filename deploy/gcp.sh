@@ -126,7 +126,7 @@ $G run deploy kamsathi-agent --source services/agent --region "$REGION" \
   --service-account "kamsathi-agent@$PROJECT.iam.gserviceaccount.com" \
   --allow-unauthenticated --port 8080 --cpu 2 --memory 1Gi --min-instances 1 --max-instances 20 --concurrency 40 \
   --timeout 3600 --session-affinity --no-cpu-throttling --cpu-boost \
-  --set-env-vars "^@^OPS_API_URL=$OPS_URL@ENVIRONMENT=production@CORS_ORIGINS=$PORTAL_ORIGINS@KAMSATHI_LIVE_MODEL=${KAMSATHI_LIVE_MODEL:-gemini-3.8-live}@KAMSATHI_TEXT_MODEL=${KAMSATHI_TEXT_MODEL:-gemini-3.6-flash}@KAMSATHI_TEXT_FALLBACK_MODEL=${KAMSATHI_TEXT_FALLBACK_MODEL:-gemini-flash-lite-latest}$GEMINI_ENV" \
+  --set-env-vars "^@^OPS_API_URL=$OPS_URL@ENVIRONMENT=production@CORS_ORIGINS=$PORTAL_ORIGINS@KAMSATHI_LIVE_MODEL=${KAMSATHI_LIVE_MODEL:-gemini-3.8-live}@KAMSATHI_TEXT_MODEL=${KAMSATHI_TEXT_MODEL:-gemini-3.6-flash}@KAMSATHI_TEXT_FALLBACK_MODEL=${KAMSATHI_TEXT_FALLBACK_MODEL:-gemini-flash-lite-latest}@KAMSATHI_VOICE=${KAMSATHI_VOICE:-Leda}$GEMINI_ENV" \
   --set-secrets "OPS_SERVICE_KEY=kamsathi-ops-service-key:latest$GEMINI_SECRETS" >/dev/null
 AGENT_URL=$($G run services describe kamsathi-agent --region "$REGION" --format 'value(status.url)')
 ok "$AGENT_URL"

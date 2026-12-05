@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { ChevronLeft, MessageSquareText, Mic, Send, Trash2, X } from 'lucide-react-native';
-import { Orb, type OrbMood } from '../components/Orb';
+import { moodFor, Sathi } from '../components/Sathi';
 import { VoiceMic, type MicMood } from '../components/VoiceMic';
 import { Conversation } from '../components/Conversation';
 import { EmergencyBanner } from '../components/EmergencyBanner';
@@ -39,8 +39,6 @@ export function VoiceChatScreen({ session: s, onBack }: { session: Session; onBa
           : s.muted ? t.muted
             : { connecting: t.connecting, listening: t.listening, speaking: t.speaking, thinking: t.thinking }[s.phase];
 
-  const mood: OrbMood = s.phase === 'error' ? 'error' : s.muted && s.active ? 'muted'
-    : s.phase === 'connecting' || s.phase === 'thinking' ? 'thinking' : s.phase === 'idle' ? 'idle' : s.phase;
   const micMood: MicMood = s.phase === 'error' ? 'error' : !s.active ? 'idle' : s.muted ? 'muted'
     : s.phase === 'speaking' ? 'speaking' : s.phase === 'listening' ? 'listening' : 'thinking';
 
@@ -57,6 +55,8 @@ export function VoiceChatScreen({ session: s, onBack }: { session: Session; onBa
   const lastAgent = [...s.messages].reverse().find((m) => m.role === 'agent' && m.text.trim());
   const lastUser = [...s.messages].reverse().find((m) => m.role === 'user' && m.text.trim());
   const receipt = s.receipts[0];
+  // Sathi beams after a receipt, worries in an emergency, and otherwise follows the conversation.
+  const sathiMood = moodFor(s.phase, { emergency: !!s.emergency, muted: s.muted });
 
   return (
     <ScreenBg>
@@ -73,7 +73,7 @@ export function VoiceChatScreen({ session: s, onBack }: { session: Session; onBa
 
         {chat ? (
           <>
-            <View style={styles.orbSmall}><Orb size={64} mood={mood} level={s.micLevel} /></View>
+            <View style={styles.orbSmall}><Sathi size={70} compact mood={sathiMood} celebrate={s.receipts.length} /></View>
             <Conversation messages={s.messages} timeline={s.timeline} receipts={s.receipts} lang={s.language} placeholder={t.greeting} />
             <Sunken style={styles.typeBar}>
               <TextInput autoCorrect={false} spellCheck={false} value={draft} onChangeText={setDraft} placeholder={t.typeHere} placeholderTextColor={colors.placeholder}
@@ -84,7 +84,7 @@ export function VoiceChatScreen({ session: s, onBack }: { session: Session; onBa
           </>
         ) : (
           <ScrollView contentContainerStyle={styles.hero} showsVerticalScrollIndicator={false}>
-            <Orb size={Math.min(250, width * 0.6)} mood={mood} level={s.micLevel} />
+            <Sathi size={Math.min(230, width * 0.56)} mood={sathiMood} celebrate={s.receipts.length} greet />
             {!!lastUser && <Text style={styles.you} numberOfLines={2}>{lastUser.text.trim()}</Text>}
             <Caption text={lastAgent?.text ?? t.greeting} />
             {!!receipt && <View style={styles.receipt}><ReceiptCard receipt={receipt} lang={s.language} compact /></View>}

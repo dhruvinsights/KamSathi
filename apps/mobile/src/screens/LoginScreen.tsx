@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Sathi } from '../components/Sathi';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextInputInstance } from 'react-native';
 import { ChevronLeft, KeyRound, Mail } from 'lucide-react-native';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
@@ -6,7 +7,6 @@ import { auth, authErrorText } from '../firebase';
 import { signInWithGoogle } from '../google-auth';
 import { api } from '../api';
 import { OPS_URL } from '../config';
-import { Logo } from '../components/brand/Logo';
 import { Button, Field, IconButton, Notice, ScreenBg } from '../components/ui';
 import { VideoBackdrop } from '../components/VideoBackdrop';
 import { colors, space, type, font } from '../theme';
@@ -83,7 +83,7 @@ export function LoginScreen({ onSignedIn, onSignUp, onBack, initialId = '' }: Pr
         <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
           <IconButton icon={ChevronLeft} label="Back" onPress={onBack} size={44} />
           <View style={styles.head}>
-            <Logo size={72} blink />
+            <Sathi size={92} greet />
             <Text style={styles.title}>Welcome back</Text>
             <Text style={styles.sub}>Sign in with your email and password{'\n'}अपने ईमेल और पासवर्ड से साइन इन करें</Text>
           </View>

@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
-import { Image, RefreshControl, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
 import { IconButton, ScreenBg } from './ui';
 import { VideoBackdrop } from './VideoBackdrop';
+import { Sathi } from './Sathi';
 import { colors, radius, shadows, space, statusColor, type, font } from '../theme';
 
 /** One feature panel opened from the side menu: header, scrollable content, actions pinned at the bottom. */
 /**
- * `art`: the team's 3D artwork, faint, filling the free space below the content.
+ * `art`: shows Sathi, the assistant, as a small companion in the free space below the content.
  * `video`: the brand animation as a very faint wash behind the top of the panel.
  */
 export function Panel({ title, onBack, backLabel, refreshing = false, onRefresh, footer, children, art, video }: {
@@ -27,7 +28,7 @@ export function Panel({ title, onBack, backLabel, refreshing = false, onRefresh,
         {children}
         {!!art && (
           <View style={styles.art} pointerEvents="none">
-            <Image source={art} style={styles.artImg} accessibilityElementsHidden />
+            <Sathi size={118} compact />
           </View>
         )}
       </ScrollView>

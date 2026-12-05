@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Speech from 'expo-speech';
 import { RotateCcw, Volume2, VolumeX } from 'lucide-react-native';
-import { art } from '../assets';
-import { Orb } from '../components/Orb';
+import { Sathi } from '../components/Sathi';
 import { strings } from '../i18n';
 import { SPEECH_LANG, TOUR } from '../i18n-tour';
 import { Button, IconButton, ScreenBg } from '../components/ui';
 import { colors, space, type, font } from '../theme';
 import type { Lang, Worker } from '../types';
 
-const ART = [art.mascotWave, null, art.mascotMic, art.mascotSuccess, art.mascotLanguages];
 
 /**
  * First-run tour: five short steps read aloud by the phone's own voice. It needs no AI and no
@@ -41,7 +39,7 @@ export function TutorialScreen({ worker, lang, onDone }: { token?: string; worke
     Speech.stop();
     setSpeaking(true);
     Speech.speak(text, {
-      language: speechLang, rate: 0.95,
+      language: speechLang, rate: 0.95, pitch: 1.12, // a little brighter: Sathi's voice
       onDone: () => { setSpeaking(false); onDone?.(); },
       onStopped: () => setSpeaking(false),
       onError: () => setSpeaking(false),
@@ -75,8 +73,7 @@ export function TutorialScreen({ worker, lang, onDone }: { token?: string; worke
 
       <Animated.View style={[styles.center, { opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }]}>
         <View style={styles.artBox}>
-          {ART[step] ? <Image source={ART[step]!} style={styles.art} accessibilityElementsHidden />
-            : <Orb size={150} mood={speaking ? 'speaking' : 'idle'} />}
+          <Sathi size={170} greet mood={speaking ? 'speaking' : last ? 'happy' : 'idle'} celebrate={step === 3 || last ? step : 0} />
         </View>
         <Text style={styles.caption} accessibilityLiveRegion="polite">{text}</Text>
         {!hasVoice && <Text style={styles.note}>{t.noVoice}</Text>}

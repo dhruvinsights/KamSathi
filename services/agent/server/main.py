@@ -293,8 +293,12 @@ async def live(ws: WebSocket, token: str, lang: str | None = None, mode: str | N
             for t in done:
                 if t.exception() and not isinstance(t.exception(), WebSocketDisconnect):
                     log.exception("live session task failed", exc_info=t.exception())
+                    # Every key and model was overloaded or out of quota: the app speaks a "busy" line itself.
+                    busy = is_retryable(t.exception())
                     with contextlib.suppress(Exception):
-                        await send_json({"type": "error", "code": "session_failed", "message": "Voice session ended unexpectedly. Please tap the mic to reconnect."})
+                        await send_json({"type": "error", "code": "busy" if busy else "session_failed",
+                                         "message": "KamSathi is busy right now. Please try again in a minute." if busy
+                                         else "Voice session ended unexpectedly. Please tap the mic to reconnect."})
         finally:
             holder["queue"].close()
             for t in (up, down):

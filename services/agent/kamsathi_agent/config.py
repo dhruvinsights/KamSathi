@@ -10,7 +10,7 @@ load_dotenv()
 class Settings:
     live_model: str = os.getenv("KAMSATHI_LIVE_MODEL", "gemini-3.8-live")
     text_model: str = os.getenv("KAMSATHI_TEXT_MODEL", "gemini-3.8-flash")
-    voice: str = os.getenv("KAMSATHI_VOICE", "Puck")
+    voice: str = os.getenv("KAMSATHI_VOICE", "Leda")  # young, soft female voice for Sathi
     # Used only when every key is overloaded on the main model (empty disables the fallback).
     text_fallback_model: str = os.getenv("KAMSATHI_TEXT_FALLBACK_MODEL", "gemini-flash-lite-latest")
     live_fallback_model: str = os.getenv("KAMSATHI_LIVE_FALLBACK_MODEL", "")

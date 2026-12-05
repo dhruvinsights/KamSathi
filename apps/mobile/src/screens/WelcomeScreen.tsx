@@ -1,6 +1,6 @@
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Sathi } from '../components/Sathi';
 import { Orb } from '../components/Orb';
-import { Logo } from '../components/brand/Logo';
 import { Wordmark } from '../components/brand/Wordmark';
 import { VideoBackdrop } from '../components/VideoBackdrop';
 import { Button, ScreenBg } from '../components/ui';
@@ -17,7 +17,7 @@ export function WelcomeScreen({ onSignUp, onSignIn }: { onSignUp: () => void; on
         <Orb size={orb} mood="idle" />
       </View>
       <View style={styles.content}>
-        <View style={styles.logo}><Logo size={64} blink /></View>
+        <View style={styles.logo}><Sathi size={104} greet /></View>
         <Wordmark size="lg" />
         <Text style={styles.tag}>Your voice has the power to get work done.{'\n'}Speak, and KamSathi takes care of the rest.</Text>
         <Text style={styles.tagHi}>आपकी आवाज़, आपका काम</Text>

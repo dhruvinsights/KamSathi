@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { VoiceEngine } from '../audio/VoiceEngine';
+import { speakBusy } from '../audio/busyVoice';
 import { AGENT_WS_URL } from '../config';
 import type { Lang, Message, Receipt, ServerEvent, TimelineItem } from '../types';
 
@@ -17,6 +18,8 @@ export function useLiveSession(token: string, initialLang: Lang, sessionOpts: { 
   const [timeline, setTimeline] = useState<TimelineItem[]>([]);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [language, setLanguage] = useState<Lang>(initialLang);
+  const langRef = useRef<Lang>(initialLang);
+  langRef.current = language;
   const [emergency, setEmergency] = useState<{ steps: string[]; call: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [muted, setMutedState] = useState(false);
@@ -111,6 +114,8 @@ export function useLiveSession(token: string, initialLang: Lang, sessionOpts: { 
         break;
       case 'error':
         setError(e.message);
+        // Gemini overloaded or out of quota: the phone says it out loud, so the worker is not left in silence.
+        if (e.code === 'busy' || /quota|exhausted|429|overload|high demand|unavailable/i.test(`${e.code} ${e.message}`)) speakBusy(langRef.current);
         break;
     }
   }, [upsertTranscript, finishByVoice]);
