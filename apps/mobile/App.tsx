@@ -37,7 +37,9 @@ const LANG_KEY = 'kamsathi.lang';
 const TOURED_KEY = 'kamsathi.toured';
 
 type Auth = { token: string; worker: Worker };
-type GuestRoute = 'language' | 'welcome' | 'login' | 'signup';
+/** Stand-in profile for the tour before sign-up (the tour shows sample screens only). */
+const GUEST = { id: 'guest', name: '' } as unknown as Worker;
+type GuestRoute = 'language' | 'welcome' | 'tour' | 'login' | 'signup';
 
 export default function App() {
   const [fontsReady] = useFonts({ DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold });
@@ -101,7 +103,7 @@ export default function App() {
   useEffect(() => {
     if (auth !== null) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (guest === 'login' || guest === 'signup') { setGuest('welcome'); return true; }
+      if (guest === 'login' || guest === 'signup' || guest === 'tour') { setGuest('welcome'); return true; }
       return false;
     });
     return () => sub.remove();
@@ -121,7 +123,9 @@ export default function App() {
     key = guest;
     screen = {
       language: <LanguageScreen initial={lang ?? 'hi'} onDone={chooseLanguage} />,
-      welcome: <WelcomeScreen onSignUp={() => setGuest('signup')} onSignIn={() => setGuest('login')} />,
+      // "Get started" teaches first: the spoken tour (with Skip), then the short sign-up form.
+      welcome: <WelcomeScreen lang={lang ?? 'hi'} onSignUp={() => setGuest('tour')} onSignIn={() => setGuest('login')} onLanguage={() => setGuest('language')} />,
+      tour: <TutorialScreen worker={GUEST} lang={lang ?? 'hi'} onDone={() => { SecureStore.setItemAsync(TOURED_KEY, '1').catch(() => {}); setGuest('signup'); }} />,
       login: <LoginScreen initialId={loginId} onSignedIn={signIn} onSignUp={(email) => { if (email) setLoginId(email); setGuest('signup'); }} onBack={() => setGuest('welcome')} />,
       signup: <SignupScreen initialEmail={loginId?.includes('@') ? loginId : ''} initialLanguage={lang ?? 'hi'} onBack={() => setGuest('welcome')} onSignIn={(id) => { setLoginId(id); setGuest('login'); }} />,
     }[guest];

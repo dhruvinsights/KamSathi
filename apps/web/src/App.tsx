@@ -1,18 +1,19 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { Brand, Icon, Wordmark, type BrandName } from './components/Icon';
 import { CountUp, Device, Marquee, Reveal, SplitText, Spotlight, useScrollProgress } from './fx';
-import { LiveHome, LiveVoice } from './screens';
+import { LiveHome, LiveLeave, LiveTicket, LiveVoice } from './screens';
+import { Assistant } from './assistant';
 import type { IconName } from './icons';
 
 const APK = '/downloads/kamsathi.apk';
 const CONTACT = 'dhruvchaturvedi999@gmail.com';
 const PORTAL = 'https://kamsathi-googlu-portal.web.app';
 
-const ApkButton = () => <a className="pill pill-yellow" href={APK} download><Icon name="download" /> Download for Android</a>;
+const ApkButton = () => <a className="pill pill-primary" href={APK} download><Icon name="download" /> Download for Android</a>;
 const Kicker = ({ children }: { children: string }) => <span className="kicker"><i />{children}</span>;
 const LogoMark = ({ size = 30 }: { size?: number }) => <img className="logo-mark" src="/visuals/app-icon.png" width={size} height={size} alt="" />;
 
-const NAV = [['story', 'How it works'], ['product', 'Features'], ['watch', 'Film'], ['integrations', 'Integrations'], ['trust', 'Security'], ['faq', 'FAQ']];
+const NAV = [['story', 'How it works'], ['journey', 'Rollout'], ['product', 'Features'], ['integrations', 'Integrations'], ['trust', 'Security'], ['faq', 'FAQ']];
 
 const BUILT_ON: { brand?: BrandName; word?: 'salesforce' | 'servicenow'; label?: string }[] = [
   { brand: 'gemini', label: 'Google Gemini' }, { brand: 'cloud', label: 'Google Cloud' }, { brand: 'firebase', label: 'Firebase' },
@@ -32,11 +33,35 @@ const ORBIT: [IconName, string, string][] = [
   ['plug', 'Salesforce + ServiceNow', 'Case 00001018 · INC0010017'],
 ];
 
-const STORY: { img: string; kicker: string; title: string; text: string }[] = [
-  { img: '/assets/04-home.png', kicker: 'Open', title: '“Hi KamSathi.”', text: 'No app to learn. Say the wake phrase on the Home screen, or “Hey Google, open KamSathi”. Sathi is already listening.' },
-  { img: '/assets/06-voice.png', kicker: 'Speak', title: 'Your words. Your language.', text: '“Line 2 phir band ho gayi” in Hinglish, Tamil or Marathi. KamSathi knows the worker, the machine and the shift.' },
-  { img: '/assets/10-voice-complaint.png', kicker: 'Confirm', title: 'Nothing filed without a yes.', text: 'Sathi reads the details back. One “haan” and the ticket is created, assigned and written to Salesforce and ServiceNow.' },
-  { img: '/assets/07-leave-salary.png', kicker: 'Done', title: 'Pay, leave and answers.', text: 'Leave balance, payslip explained, canteen timings from company documents. Every action ends with a receipt.' },
+const STORY: { screen: () => ReactElement; kicker: string; title: string; text: string }[] = [
+  { screen: LiveHome, kicker: 'Open', title: '“Hi KamSathi.”', text: 'No app to learn. Say the wake phrase on the Home screen, or “Hey Google, open KamSathi”. Sathi is already listening.' },
+  { screen: LiveVoice, kicker: 'Speak', title: 'Your words. Your language.', text: '“Line 2 phir band ho gayi” in Hinglish, Tamil or Marathi. KamSathi knows the worker, the machine and the shift.' },
+  { screen: LiveTicket, kicker: 'Confirm', title: 'Nothing filed without a yes.', text: 'Sathi reads the details back. One “haan” and the ticket is created, assigned and written to Salesforce and ServiceNow.' },
+  { screen: LiveLeave, kicker: 'Done', title: 'Pay, leave and answers.', text: 'Leave balance, payslip explained, canteen timings from company documents. Every action ends with a receipt.' },
+];
+
+/** What the worker in the photo says, in four of the languages he could use. */
+const SAYS: [string, string][] = [
+  ['Hinglish', 'Line 2 ki machine phir band ho gayi.'],
+  ['Hindi', 'लाइन 2 की मशीन फिर बंद हो गई।'],
+  ['Tamil', 'லைன் 2 மெஷின் மீண்டும் நின்றுவிட்டது.'],
+  ['Marathi', 'लाइन 2 चे मशीन पुन्हा बंद पडले.'],
+];
+
+/** The B2B journey: what the company does, and what each worker does. */
+const JOURNEY: [string, [IconName, string, string][]][] = [
+  ['For the company', [
+    ['layout', 'Register the company', 'An admin signs up on the web with a company email and picks a plan. A 14-day trial needs no card.'],
+    ['plug', 'Connect your systems', 'Link Salesforce, ServiceNow and HR, and upload company documents: SOPs, canteen, bus routes, PF rules.'],
+    ['check', 'Invite and approve workers', 'Share the company code, or let workers join with the company email domain. Supervisors approve in one tap.'],
+    ['gauge', 'Run the shift live', 'The portal shows tickets, approvals, complaints and every voice action as it happens. Export to Sheets anytime.'],
+  ]],
+  ['For every worker', [
+    ['download', 'Download and pick a language', 'Install the app. The first screen asks for the language, once, in that language.'],
+    ['play', 'Learn in one minute', 'Sathi walks through the app by voice before any form. Skip anytime.'],
+    ['mic', 'Say “Hi KamSathi”', 'Report a breakdown, ask about leave or pay, raise a complaint. Sathi reads it back and files it on a yes.'],
+    ['history', 'Get a receipt, follow it up', 'Every action ends with a reference number. Ask again later and Sathi tells the status.'],
+  ]],
 ];
 
 const STATS: [string, string][] = [['2.7B', 'deskless workers worldwide'], ['10.6%', 'of India speaks English'], ['29', 'languages KamSathi speaks'], ['0', 'forms to fill or screens to read']];
@@ -99,7 +124,7 @@ function Nav() {
         </ul>
         <div className="nav-cta">
           <a className="nav-admin" href={PORTAL} rel="noopener">Admin login</a>
-          <a className="pill pill-yellow pill-sm" href="#invest">Sponsor us</a>
+          <a className="pill pill-primary pill-sm" href="#invest">Sponsor us</a>
           <button className="nav-toggle" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="nav-links" onClick={() => setOpen((v) => !v)}>
             <Icon name={open ? 'x' : 'menu'} />
           </button>
@@ -147,7 +172,7 @@ function Hero() {
         <div className="hat-rig" aria-hidden="true">
           <div className="hat-swing">
             <span className="cable c1" /><span className="cable c2" />
-            <img className="hat" src="/visuals/hat-hanging.webp" alt="" draggable={false} />
+            <img className="hat" src="/visuals/sathi-hanging.webp" alt="" draggable={false} />
           </div>
         </div>
         <span className="hat-shadow" aria-hidden="true" />
@@ -168,21 +193,6 @@ function Hero() {
         <span className="scroll-hint" aria-hidden="true">Scroll</span>
       </div>
     </section>
-  );
-}
-
-/** Squares that fill in as you scroll, turning a light section into the black one below. */
-function PixelWipe({ cols = 24, rows = 4 }: { cols?: number; rows?: number }) {
-  const ref = useScrollProgress<HTMLDivElement>(0, undefined, 'pass');
-  const cells = Array.from({ length: cols * rows }, (_, k) => {
-    const r = Math.floor(k / cols);
-    const seed = Math.sin(k * 12.9898) * 43758.5453;
-    return 0.12 + (seed - Math.floor(seed)) * 0.3 + (rows - 1 - r) * 0.07;
-  });
-  return (
-    <div className="pixwipe" ref={ref} aria-hidden="true" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
-      {cells.map((t, k) => <span key={k} style={{ ['--t' as string]: t.toFixed(3) } as CSSProperties} />)}
-    </div>
   );
 }
 
@@ -209,7 +219,7 @@ function Story() {
         <div className="story-device">
           <div className="glow" />
           <Device kind="iphone" className="story-phone">
-            {STORY.map((s, i) => <img key={s.img} src={s.img} alt={i === step ? s.title : ''} className={i === step ? 'on' : ''} draggable={false} />)}
+            {STORY.map((s, i) => <div key={s.kicker} className={`ls-layer ${i === step ? 'on' : ''}`} aria-hidden={i !== step}><s.screen /></div>)}
           </Device>
         </div>
       </div>
@@ -227,8 +237,8 @@ function Devices() {
         <Reveal><p className="sub">Tested and safe on Android devices. Runs smoothly on iPhone 17 Pro (Simulator) and a real iPhone 18 Pro. Built for low-cost phones, gloves and noise.</p></Reveal>
       </div>
       <div className="duo">
-        <div className="duo-item duo-l"><Device kind="pixel" src="/assets/07-leave-salary.png" alt="KamSathi on an Android phone: leave and salary" /><span className="duo-label"><Brand name="android" size={20} /> Android 7+ · available now</span></div>
-        <div className="duo-item duo-r"><Device kind="iphone" src="/assets/10-voice-complaint.png" alt="KamSathi on iPhone: ticket filed by voice" /><span className="duo-label"><Brand name="apple" size={20} /> iOS 16.4+ · App Store soon</span></div>
+        <div className="duo-item duo-l"><Device kind="pixel"><LiveLeave /></Device><span className="duo-label"><Brand name="android" size={20} /> Android 7+ · available now</span></div>
+        <div className="duo-item duo-r"><Device kind="iphone"><LiveTicket /></Device><span className="duo-label"><Brand name="apple" size={20} /> iOS 16.4+ · App Store soon</span></div>
       </div>
       <Reveal className="stores">
         <span className="store"><Brand name="android" size={22} mono="#fff" /><span><small>Coming soon on</small>Google Play</span></span>
@@ -278,7 +288,7 @@ function Invest() {
           <label><span>Company or fund</span><input name="company" autoComplete="organization" /></label>
           <label><span>Interest</span><select name="interest"><option>Sponsorship</option><option>Investment</option><option>Pilot at our plant</option></select></label>
           <label><span>Message</span><textarea name="message" rows={4} required /></label>
-          <button className="pill pill-yellow" type="submit">Send</button>
+          <button className="pill pill-primary" type="submit">Send</button>
           {sent && <p className="fine light">Your email app should open with the message ready. If it did not, write to {CONTACT}.</p>}
         </form>
       </div>
@@ -315,21 +325,38 @@ export function App() {
           </Marquee>
         </section>
 
-        <PixelWipe />
         <Story />
 
         <section className="floor dark">
           <div className="container floor-grid">
-            <Reveal className="floor-photo"><img src="/visuals/worker.webp" alt="A factory worker in a hard hat speaking to KamSathi on his phone" loading="lazy" /></Reveal>
+            <Reveal className="floor-panel">
+              <img src="/visuals/worker-cut.webp" alt="A factory worker in a hard hat speaking to KamSathi on his phone" loading="lazy" />
+              {SAYS.map(([tag, line], i) => <span key={tag} className={`say say-${i}`} lang={tag === 'Hindi' || tag === 'Marathi' ? 'hi' : tag === 'Tamil' ? 'ta' : 'en'}><small>{tag}</small>{line}</span>)}
+            </Reveal>
             <div>
               <Kicker>Built for the floor</Kicker>
               <SplitText text={'Gloves on. Noise on.\nStill heard.'} className="h-xl left" />
-              <Reveal><p className="sub left">Speech detection and gain are tuned for loud factory floors. No typing, no English, no training. If you can talk, you can use KamSathi.</p></Reveal>
+              <Reveal><p className="sub left">The same request, in whatever language comes naturally. Speech detection and gain are tuned for loud factory floors. No typing, no English, no training.</p></Reveal>
               <div className="floor-stats">
                 <Reveal><b><CountUp value="850ms" /></b><span>of silence and Sathi answers</span></Reveal>
                 <Reveal delay={90}><b><CountUp value="29" /></b><span>languages, each in its own script</span></Reveal>
                 <Reveal delay={180}><b><CountUp value="1" /></b><span>yes to file anything</span></Reveal>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="journey" id="journey">
+          <div className="container">
+            <Reveal><Kicker>How companies roll it out</Kicker></Reveal>
+            <SplitText text={'From sign-up to the shop floor\nin a week.'} className="h-xl left" />
+            <div className="journey-tracks">
+              {JOURNEY.map(([who, steps]) => (
+                <div key={who} className="track">
+                  <h3 className="track-h">{who}</h3>
+                  <ol>{steps.map(([ic, h, p], i) => <Reveal as="li" key={h} delay={i * 70}><span className="j-n">{i + 1}</span><span className="tile-ic"><Icon name={ic} /></span><div><b>{h}</b><p>{p}</p></div></Reveal>)}</ol>
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -414,6 +441,7 @@ export function App() {
         <Invest />
         <Closing />
       </main>
+      <Assistant />
 
       <footer className="footer">
         <div className="container foot-grid">
