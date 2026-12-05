@@ -596,3 +596,32 @@ h1, h2, h3, h4, p { margin: 0; }
 .floor-panel img { translate: 0 18%; opacity: 0; transition: translate 1.1s cubic-bezier(.2,.8,.1,1) .1s, opacity .8s ease .1s; }
 .floor-panel.in img { translate: 0 0; opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .loader { display: none; } .hat-rig, .hero-type span { animation: none; } .floor-panel img { translate: none; opacity: 1; } }
+/* navbar: roomier on desktop, 3D Sathi as the mark */
+.logo-mark { border-radius: 0; box-shadow: none; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(40,30,120,.25)); }
+@media (min-width: 961px) {
+  .nav-in { height: 76px; max-width: 1320px; }
+  .brand { font-size: 24px; gap: 12px; }
+  .nav-links { gap: 36px; }
+  .nav-links a, .nav-admin { font-size: 17px; }
+  .nav-links a { position: relative; padding: 6px 0; }
+  .nav-links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px; background: var(--accent); transform: scaleX(0); transition: transform .3s var(--ease); }
+  .nav-links a:hover::after { transform: scaleX(1); }
+  .nav .pill-sm { padding: 11px 22px; font-size: 16px; }
+  html { scroll-padding-top: 84px; }
+}
+/* languages band: every row readable */
+.lang { color: var(--mist); }
+@media (max-width: 760px) { .lang { font-size: 44px; margin-right: 36px; } .lang-rows { gap: 8px; } }
+/* mobile: feature cards come in earlier */
+@media (max-width: 1080px) { .orbit { --o: clamp(0, calc((var(--p, 0) - .3 - var(--d, 0)) / .14), 1); } }
+/* phones: drop expensive effects so scrolling stays smooth */
+@media (max-width: 760px), (pointer: coarse) {
+  .nav, .orbit, .invest-form, .chip-float { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .nav { background: rgba(247,248,252,.97); } .nav-dark { background: rgba(11,12,15,.97); }
+  .orbit { background: #fff; }
+  .hat, .sathi-pop, .sathi-3d img, .logo-mark { filter: none !important; }
+  .hero-type span, .hat-rig, .hero-stage, .story-phone, .duo-item, .browser { will-change: auto; }
+  .device { box-shadow: 0 30px 50px -25px rgba(0,0,0,.5) !important; }
+  .spot::before { display: none; }
+}
+.stats-sec, .features-sec, .devices, .portal, .int-sec, .langs-sec, .trust-sec, .faq-sec, .journey, .invest, .cta-sec, .film-sec { content-visibility: auto; contain-intrinsic-size: auto 900px; }

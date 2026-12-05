@@ -11,7 +11,7 @@ const PORTAL = 'https://kamsathi-googlu-portal.web.app';
 
 const ApkButton = () => <a className="pill pill-primary" href={APK} download><Icon name="download" /> Download for Android</a>;
 const Kicker = ({ children }: { children: string }) => <span className="kicker"><i />{children}</span>;
-const LogoMark = ({ size = 30 }: { size?: number }) => <img className="logo-mark" src="/visuals/app-icon.png" width={size} height={size} alt="" />;
+const LogoMark = ({ size = 40 }: { size?: number }) => <img className="logo-mark" src="/visuals/sathi-3d.webp" width={size} height={size} alt="" />;
 
 const NAV = [['story', 'How it works'], ['journey', 'Rollout'], ['product', 'Features'], ['integrations', 'Integrations'], ['trust', 'Security'], ['faq', 'FAQ']];
 
