@@ -534,3 +534,22 @@ h1, h2, h3, h4, p { margin: 0; }
 .assist-panel form button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; cursor: pointer; }
 .assist-panel form button .ic { width: 18px; height: 18px; transform: rotate(-45deg); }
 @media (max-width: 600px) { .assist-btn { width: 62px; height: 62px; } .assist-tip { display: none; } }
+
+/* Sathi (the animated one) with richer colour and depth */
+.sathi-pop { filter: saturate(1.45) contrast(1.12) drop-shadow(0 10px 14px rgba(40,30,120,.35)); }
+.ls-sathi .sathi { width: 100%; height: auto; }
+.assist-btn { width: auto; height: auto; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+.assist-btn::after { right: 14px; top: 10px; }
+.assist-btn .sathi { display: block; }
+.assist-face { display: block; width: 46px; }
+.assist-face.talk { animation: talkimg .3s ease-in-out infinite alternate; }
+.assist-tip { right: 112px; }
+@media (max-width: 600px) { .assist-btn .sathi { width: 78px; height: auto; } }
+/* phones: black frames with a deep shadow */
+.device.iphone, .device.pixel { background: linear-gradient(150deg, #2b2d33, #0b0c0f 45%, #1c1d22); box-shadow: 0 0 0 1px rgba(255,255,255,.06), inset 0 1px 1px rgba(255,255,255,.12), 0 60px 110px -30px rgba(0,0,0,.75), 0 30px 50px -30px rgba(0,0,0,.6); }
+/* buttons: softer, with a little light */
+.pill-primary { background: linear-gradient(180deg, #6470FF, var(--accent)); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 14px 30px -12px rgba(79,91,240,.8); }
+.pill-primary:hover { background: linear-gradient(180deg, #5A66FF, var(--accent-2)); }
+.pill .ic { width: 1.05em; height: 1.05em; }
+.link-arrow { border-bottom-width: 2px; border-color: rgba(79,91,240,.35); transition: border-color .2s; }
+.link-arrow:hover { border-color: var(--accent); }

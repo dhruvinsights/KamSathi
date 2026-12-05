@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Icon } from './components/Icon';
+import { Sathi } from './components/Sathi';
 
 /** Sathi in 3D, the same art as the app's new look; floats, and bobs while talking. */
-const Mascot = () => <img className="ls-mascot" src="/visuals/sathi-3d.webp" alt="" draggable={false} />;
+const Mascot = () => <Sathi size={200} className="sathi-pop" />;
 
 /** Splits text into user-perceived characters so Devanagari conjuncts type out whole. */
 const graphemes = (s: string) => {

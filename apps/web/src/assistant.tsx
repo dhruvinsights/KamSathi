@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './components/Icon';
+import { Sathi } from './components/Sathi';
 
 const CONTACT = 'dhruvchaturvedi999@gmail.com';
 
@@ -61,7 +62,7 @@ export function Assistant() {
       {open && (
         <section className="assist-panel" role="dialog" aria-label="Chat with Sathi">
           <header>
-            <img className={talking ? 'talk' : ''} src="/visuals/sathi-3d.webp" alt="" />
+            <span className={`assist-face ${talking ? 'talk' : ''}`}><Sathi size={46} className="sathi-pop" /></span>
             <div><b>Sathi</b><small>KamSathi assistant · replies instantly</small></div>
             <button type="button" className={`assist-voice ${voice ? 'on' : ''}`} onClick={() => { setVoice((v) => !v); if (voice) speechSynthesis.cancel(); }} aria-pressed={voice} title={voice ? 'Voice on' : 'Voice off'}>
               <Icon name="headset" />
@@ -79,7 +80,7 @@ export function Assistant() {
         </section>
       )}
       <button type="button" className="assist-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? 'Close chat with Sathi' : 'Chat with Sathi'}>
-        <img src="/visuals/sathi-3d.webp" alt="" />
+        <Sathi size={104} className="sathi-pop" />
         {!open && <span className="assist-tip">Ask Sathi</span>}
       </button>
     </div>
