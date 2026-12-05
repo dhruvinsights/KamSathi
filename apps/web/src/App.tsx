@@ -1,19 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Brand, Icon, Wordmark, type BrandName } from './components/Icon';
-import { Logo } from './components/Logo';
-import { Sathi } from './components/Sathi';
-import { Aurora, CountUp, Device, Marquee, Reveal, SplitText, Spotlight, useScrollProgress } from './fx';
+import { CountUp, Device, Marquee, Reveal, SplitText, Spotlight, useScrollProgress } from './fx';
+import { LiveHome, LiveVoice } from './screens';
 import type { IconName } from './icons';
 
 const APK = '/downloads/kamsathi.apk';
 const CONTACT = 'dhruvchaturvedi999@gmail.com';
 const PORTAL = 'https://kamsathi-googlu-portal.web.app';
-const GEMINI: [string, string, string] = ['#4285F4', '#9B72CB', '#D96570'];
 
-const ApkButton = ({ dark }: { dark?: boolean }) =>
-  <a className={`pill ${dark ? 'pill-light' : 'pill-dark'}`} href={APK} download><Icon name="download" /> Download for Android</a>;
+const ApkButton = () => <a className="pill pill-yellow" href={APK} download><Icon name="download" /> Download for Android</a>;
+const Kicker = ({ children }: { children: string }) => <span className="kicker"><i />{children}</span>;
+const LogoMark = ({ size = 30 }: { size?: number }) => <img className="logo-mark" src="/visuals/app-icon.png" width={size} height={size} alt="" />;
 
-const NAV = [['story', 'Overview'], ['watch', 'Film'], ['product', 'Features'], ['integrations', 'Integrations'], ['trust', 'Security'], ['faq', 'FAQ']];
+const NAV = [['story', 'How it works'], ['product', 'Features'], ['watch', 'Film'], ['integrations', 'Integrations'], ['trust', 'Security'], ['faq', 'FAQ']];
 
 const BUILT_ON: { brand?: BrandName; word?: 'salesforce' | 'servicenow'; label?: string }[] = [
   { brand: 'gemini', label: 'Google Gemini' }, { brand: 'cloud', label: 'Google Cloud' }, { brand: 'firebase', label: 'Firebase' },
@@ -21,9 +20,21 @@ const BUILT_ON: { brand?: BrandName; word?: 'salesforce' | 'servicenow'; label?:
   { brand: 'android', label: 'Android' }, { brand: 'apple', label: 'iOS' },
 ];
 
+/** Feature cards that fly in and settle around the two phones in the hero. */
+const ORBIT: [IconName, string, string][] = [
+  ['wrench', 'Machine tickets', 'MT-1044 · technician assigned'],
+  ['wallet', 'Payslip explained', 'PF, ESI, advances, absences'],
+  ['calendar', 'Leave in one line', '“parso aur uske agle din”'],
+  ['eyeoff', 'Anonymous complaints', 'Identity removed on the server'],
+  ['siren', 'SOS in a second', 'Supervisor and Chat alerted'],
+  ['book', 'Company answers', 'Only from your documents'],
+  ['languages', '29 languages', 'हिन्दी · தமிழ் · मराठी · English'],
+  ['plug', 'Salesforce + ServiceNow', 'Case 00001018 · INC0010017'],
+];
+
 const STORY: { img: string; kicker: string; title: string; text: string }[] = [
-  { img: '/assets/04-home.png', kicker: 'Open', title: '“Hi KamSathi.”', text: 'No app to learn. Say the wake phrase on the Home screen, or ask “Hey Google, open KamSathi”. Sathi is already listening.' },
-  { img: '/assets/06-voice.png', kicker: 'Speak', title: 'Your words. Your language.', text: '“Line 2 phir band ho gayi” in Hinglish, Tamil or Marathi. KamSathi knows the worker, their machine and their shift.' },
+  { img: '/assets/04-home.png', kicker: 'Open', title: '“Hi KamSathi.”', text: 'No app to learn. Say the wake phrase on the Home screen, or “Hey Google, open KamSathi”. Sathi is already listening.' },
+  { img: '/assets/06-voice.png', kicker: 'Speak', title: 'Your words. Your language.', text: '“Line 2 phir band ho gayi” in Hinglish, Tamil or Marathi. KamSathi knows the worker, the machine and the shift.' },
   { img: '/assets/10-voice-complaint.png', kicker: 'Confirm', title: 'Nothing filed without a yes.', text: 'Sathi reads the details back. One “haan” and the ticket is created, assigned and written to Salesforce and ServiceNow.' },
   { img: '/assets/07-leave-salary.png', kicker: 'Done', title: 'Pay, leave and answers.', text: 'Leave balance, payslip explained, canteen timings from company documents. Every action ends with a receipt.' },
 ];
@@ -56,7 +67,7 @@ const FAQ = [
   ['Which phones does it run on?', 'Any Android 7+ phone, including low-cost ones, and iPhone on iOS 16.4+. The Android app is tested and safe on real devices; on iOS it runs on the iPhone 17 Pro Simulator and a real iPhone 18 Pro. Google Play and App Store listings are coming soon.'],
   ['What happens if Salesforce or ServiceNow is down?', 'The report is saved in KamSathi first and confirmed. The CRM record is written as soon as the system is reachable.'],
   ['Can supervisors see who filed an anonymous complaint?', 'No. The identity is removed on the server before the complaint is stored, and the audit log redacts it too.'],
-  ['Does KamSathi listen all the time?', 'Only for the wake phrase while the app is open on the Home screen, and on the phone where possible. Conversations start when the worker says “Hi KamSathi” or taps the mic.'],
+  ['Does KamSathi listen all the time?', 'Only for the wake phrase while the app is open on the Home screen, on the phone where possible. Conversations start when the worker says “Hi KamSathi” or taps the mic.'],
   ['How is it priced?', 'We start with a pilot for one plant. Running KamSathi costs about $2.40 per worker per month on Google Cloud.'],
 ];
 
@@ -67,63 +78,114 @@ function Nav() {
     let raf = 0;
     const check = () => {
       raf = 0;
-      const el = document.elementsFromPoint(innerWidth / 2, 60).find((e) => !e.closest('.nav'));
+      const el = document.elementsFromPoint(innerWidth / 2, 64).find((e) => !e.closest('.nav'));
       setDark(!!el?.closest('.dark'));
+      const max = document.documentElement.scrollHeight - innerHeight;
+      document.documentElement.style.setProperty('--sp', String(max > 0 ? scrollY / max : 0));
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(check); };
     check();
     addEventListener('scroll', on, { passive: true });
-    return () => { removeEventListener('scroll', on); cancelAnimationFrame(raf); };
+    addEventListener('resize', on);
+    return () => { removeEventListener('scroll', on); removeEventListener('resize', on); cancelAnimationFrame(raf); };
   }, []);
   return (
     <header className={`nav ${open ? 'open' : ''} ${dark ? 'nav-dark' : ''}`}>
       <nav className="nav-in" aria-label="Main">
-        <a className="brand" href="#top" aria-label="KamSathi home"><Logo size={26} /><span>KamSathi</span></a>
+        <a className="brand" href="#top" aria-label="KamSathi home"><LogoMark /><span>KamSathi</span></a>
         <ul className="nav-links" id="nav-links" onClick={(e) => { if ((e.target as HTMLElement).tagName === 'A') setOpen(false); }}>
           {NAV.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}
           <li className="nav-only-m"><a href={PORTAL} rel="noopener">Admin login</a></li>
         </ul>
         <div className="nav-cta">
           <a className="nav-admin" href={PORTAL} rel="noopener">Admin login</a>
-          <a className="pill pill-blue pill-sm" href="#invest">Sponsor us</a>
+          <a className="pill pill-yellow pill-sm" href="#invest">Sponsor us</a>
           <button className="nav-toggle" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="nav-links" onClick={() => setOpen((v) => !v)}>
             <Icon name={open ? 'x' : 'menu'} />
           </button>
         </div>
       </nav>
+      <span className="scroll-line" aria-hidden="true" />
     </header>
   );
 }
 
-/** Pinned hero: the headline gives way while an iPhone and a Pixel rise and turn to face the visitor. */
+/** Tilts its children toward the pointer (sets --mx and --my from -1 to 1). */
+function useTilt<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || matchMedia('(pointer: coarse), (prefers-reduced-motion: reduce)').matches) return;
+    let raf = 0;
+    const on = (e: PointerEvent) => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        el.style.setProperty('--mx', ((e.clientX / innerWidth) * 2 - 1).toFixed(3));
+        el.style.setProperty('--my', ((e.clientY / innerHeight) * 2 - 1).toFixed(3));
+      });
+    };
+    addEventListener('pointermove', on, { passive: true });
+    return () => { removeEventListener('pointermove', on); cancelAnimationFrame(raf); };
+  }, []);
+  return ref;
+}
+
+/**
+ * Pinned hero. A hard hat with a headset swings from a crane over the headline; scrolling hoists it away, the
+ * headline splits, a Pixel and an iPhone rise and turn in 3D, and feature cards fly in and settle around them.
+ */
 function Hero() {
   const ref = useScrollProgress<HTMLElement>();
+  const tilt = useTilt<HTMLDivElement>();
   return (
     <section className="hero" ref={ref} id="top">
-      <div className="hero-pin">
-        <Aurora colors={GEMINI} bg="#FFFFFF" amount={0.5} />
-        <div className="hero-copy">
-          <span className="eyebrow"><Brand name="gemini" size={16} /> Built on Google Gemini Live</span>
-          <SplitText as="h1" text={'Speak once.\nThe work gets done.'} className="display" />
-          <p className="lead">The voice companion for frontline teams. Report a breakdown, apply for leave or raise a complaint by speaking, in your own language.</p>
-          <div className="ctas">
-            <ApkButton />
-            <a className="link-arrow" href="#watch">Watch the film <Icon name="arrow" /></a>
+      <div className="hero-pin" ref={tilt}>
+        <h1 className="hero-type" aria-label="Speak once. Work done.">
+          <span className="ht-1" aria-hidden="true">Speak once.</span>
+          <span className="ht-2" aria-hidden="true">Work done.</span>
+        </h1>
+        <div className="hat-rig" aria-hidden="true">
+          <div className="hat-swing">
+            <span className="cable c1" /><span className="cable c2" />
+            <img className="hat" src="/visuals/hat-hanging.webp" alt="" draggable={false} />
           </div>
-          <p className="fine">Android app available now · Coming soon on Google Play and the App Store</p>
         </div>
+        <span className="hat-shadow" aria-hidden="true" />
+        <div className="hero-foot">
+          <p className="lead">The voice companion for frontline teams. Workers report breakdowns, apply for leave and raise complaints by speaking, in their own language.</p>
+          <div className="ctas"><ApkButton /><a className="link-arrow" href="#watch">Watch the film <Icon name="arrow" /></a></div>
+        </div>
+        <p className="hero-meta"><Brand name="gemini" size={16} /> Built on Gemini Live<span>Android now · Google Play and App Store soon</span></p>
         <div className="hero-stage" aria-hidden="true">
-          <Device kind="pixel" src="/assets/04-home.png" className="hp hp-pixel" />
-          <Device kind="iphone" src="/assets/06-voice.png" className="hp hp-iphone" />
-          <div className="chip-float cf-1"><span className="cf-ic ok"><Icon name="check" /></span><div><b>MT-1044 filed</b><small>Salesforce Case 00001018</small></div></div>
-          <div className="chip-float cf-2"><span className="cf-ic"><Icon name="mic" /></span><div><b>“Line 2 ki motor kharab hai”</b><small>Hinglish · understood</small></div></div>
+          <Device kind="pixel" className="hp hp-pixel"><LiveHome /></Device>
+          <Device kind="iphone" className="hp hp-iphone"><LiveVoice /></Device>
+          {ORBIT.map(([ic, h, s], i) => (
+            <div key={h} className={`orbit o${i}`} style={{ ['--d' as string]: (i % 4) * 0.035 + (i > 3 ? 0.02 : 0) } as CSSProperties}>
+              <span className="tile-ic"><Icon name={ic} /></span><div><b>{h}</b><small>{s}</small></div>
+            </div>
+          ))}
         </div>
+        <span className="scroll-hint" aria-hidden="true">Scroll</span>
       </div>
     </section>
   );
 }
 
-/** Pinned scroll story on black: one phone turns slowly while its screen walks through a conversation. */
+/** Squares that fill in as you scroll, turning a light section into the black one below. */
+function PixelWipe({ cols = 24, rows = 4 }: { cols?: number; rows?: number }) {
+  const ref = useScrollProgress<HTMLDivElement>(0, undefined, 'pass');
+  const cells = Array.from({ length: cols * rows }, (_, k) => {
+    const r = Math.floor(k / cols);
+    const seed = Math.sin(k * 12.9898) * 43758.5453;
+    return 0.12 + (seed - Math.floor(seed)) * 0.3 + (rows - 1 - r) * 0.07;
+  });
+  return (
+    <div className="pixwipe" ref={ref} aria-hidden="true" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
+      {cells.map((t, k) => <span key={k} style={{ ['--t' as string]: t.toFixed(3) } as CSSProperties} />)}
+    </div>
+  );
+}
+
 function Story() {
   const [step, setStep] = useState(0);
   const onStep = useCallback((i: number) => setStep(i), []);
@@ -132,7 +194,7 @@ function Story() {
     <section className="story dark" id="story" ref={ref} style={{ height: `${STORY.length * 90 + 60}vh` }}>
       <div className="story-pin">
         <div className="story-copy">
-          <span className="kicker">How it works</span>
+          <Kicker>How it works</Kicker>
           <ol>
             {STORY.map((s, i) => (
               <li key={s.kicker} className={i === step ? 'on' : ''}>
@@ -155,36 +217,33 @@ function Story() {
   );
 }
 
-/** Two phones that swing in from the sides as the section crosses the screen. */
 function Devices() {
   const ref = useScrollProgress<HTMLElement>(0, undefined, 'pass');
   return (
-    <section className="devices light-2" ref={ref}>
+    <section className="devices" ref={ref}>
       <div className="container center">
-        <Reveal><span className="kicker">Android and iPhone</span></Reveal>
+        <Reveal><Kicker>Android and iPhone</Kicker></Reveal>
         <SplitText text={'Works on the phone\nalready in their pocket.'} className="h-xl" />
         <Reveal><p className="sub">Tested and safe on Android devices. Runs smoothly on iPhone 17 Pro (Simulator) and a real iPhone 18 Pro. Built for low-cost phones, gloves and noise.</p></Reveal>
       </div>
       <div className="duo">
-        <div className="duo-item duo-l"><Device kind="pixel" src="/assets/07-leave-salary.png" alt="KamSathi on an Android phone: leave and salary" /><span className="duo-label"><Brand name="android" size={18} /> Android 7+ · available now</span></div>
-        <div className="duo-item duo-r"><Device kind="iphone" src="/assets/10-voice-complaint.png" alt="KamSathi on iPhone: ticket filed by voice" /><span className="duo-label"><Brand name="apple" size={18} /> iOS 16.4+ · App Store soon</span></div>
+        <div className="duo-item duo-l"><Device kind="pixel" src="/assets/07-leave-salary.png" alt="KamSathi on an Android phone: leave and salary" /><span className="duo-label"><Brand name="android" size={20} /> Android 7+ · available now</span></div>
+        <div className="duo-item duo-r"><Device kind="iphone" src="/assets/10-voice-complaint.png" alt="KamSathi on iPhone: ticket filed by voice" /><span className="duo-label"><Brand name="apple" size={20} /> iOS 16.4+ · App Store soon</span></div>
       </div>
       <Reveal className="stores">
-        <span className="store"><Brand name="android" size={20} /><span><small>Coming soon on</small>Google Play</span></span>
-        <span className="store"><Brand name="apple" size={20} /><span><small>Coming soon on the</small>App Store</span></span>
+        <span className="store"><Brand name="android" size={22} mono="#fff" /><span><small>Coming soon on</small>Google Play</span></span>
+        <span className="store"><Brand name="apple" size={22} mono="#fff" /><span><small>Coming soon on the</small>App Store</span></span>
       </Reveal>
     </section>
   );
 }
 
-/** Supervisor portal in a browser frame that tilts flat as it scrolls into view. */
 function Portal() {
   const ref = useScrollProgress<HTMLElement>(0, undefined, 'pass');
   return (
     <section className="portal dark" ref={ref}>
-      <Aurora colors={['#1A73E8', '#7B4DD6', '#0B0B0F']} bg="#000000" amount={0.6} className="dim" />
       <div className="container center rel">
-        <Reveal><span className="kicker">Supervisor portal</span></Reveal>
+        <Reveal><Kicker>Supervisor portal</Kicker></Reveal>
         <SplitText text={'A live control room\nfor every shift.'} className="h-xl" />
         <Reveal><p className="sub">Open tickets, approvals, recurring faults, HR requests and complaints, updated as workers speak.</p></Reveal>
         <Reveal><a className="link-arrow light" href={PORTAL} rel="noopener">Admin login <Icon name="arrow" /></a></Reveal>
@@ -201,10 +260,9 @@ function Invest() {
   const [sent, setSent] = useState(false);
   return (
     <section className="invest dark" id="invest">
-      <Aurora colors={GEMINI} bg="#000000" amount={0.45} className="dim" />
       <div className="container invest-grid rel">
         <div>
-          <span className="kicker">Sponsor or invest</span>
+          <Kicker>Sponsor or invest</Kicker>
           <SplitText text={'Help every frontline\nworker get a voice.'} className="h-xl left" />
           <p className="sub left">We are piloting in Indian plants first. Sponsor a pilot, invest, or bring KamSathi to your factory floor.</p>
           <p className="fine light">Or write to <b>{CONTACT}</b></p>
@@ -220,7 +278,7 @@ function Invest() {
           <label><span>Company or fund</span><input name="company" autoComplete="organization" /></label>
           <label><span>Interest</span><select name="interest"><option>Sponsorship</option><option>Investment</option><option>Pilot at our plant</option></select></label>
           <label><span>Message</span><textarea name="message" rows={4} required /></label>
-          <button className="pill pill-light" type="submit">Send</button>
+          <button className="pill pill-yellow" type="submit">Send</button>
           {sent && <p className="fine light">Your email app should open with the message ready. If it did not, write to {CONTACT}.</p>}
         </form>
       </div>
@@ -228,8 +286,22 @@ function Invest() {
   );
 }
 
+function Closing() {
+  const tilt = useTilt<HTMLElement>();
+  return (
+    <section className="cta-sec" ref={tilt}>
+      <div className="container cta-grid">
+        <div>
+          <SplitText text={'Give every worker a voice\nthat gets things done.'} className="h-xl left" />
+          <div className="ctas left"><ApkButton /><a className="link-arrow" href="#invest">Sponsor us <Icon name="arrow" /></a></div>
+        </div>
+        <div className="sathi-3d" aria-hidden="true"><img src="/visuals/sathi-3d.webp" alt="" draggable={false} /><span /></div>
+      </div>
+    </section>
+  );
+}
+
 export function App() {
-  useEffect(() => { document.documentElement.classList.add('js'); }, []);
   return (
     <>
       <Nav />
@@ -239,32 +311,42 @@ export function App() {
         <section className="logos-strip">
           <p className="fine">Built on Google. Works with the systems your company already runs.</p>
           <Marquee speed={36}>
-            {BUILT_ON.map((b) => <span key={b.label ?? b.word} className="logo-item">{b.brand && <Brand name={b.brand} size={22} />}{b.word ? <Wordmark name={b.word} /> : b.label}</span>)}
+            {BUILT_ON.map((b) => <span key={b.label ?? b.word} className="logo-item">{b.brand && <Brand name={b.brand} size={24} />}{b.word ? <Wordmark name={b.word} /> : b.label}</span>)}
           </Marquee>
         </section>
 
+        <PixelWipe />
         <Story />
 
-        <section className="film-sec dark" id="watch">
-          <div className="container center">
-            <Reveal><span className="kicker">The film · 1:43</span></Reveal>
-            <SplitText text="See KamSathi at work." className="h-xl" />
-            <Reveal className="film"><video src="/media/kamsathi-film.mp4" poster="/media/film-poster.jpg" controls playsInline preload="metadata" aria-label="KamSathi demo film" /></Reveal>
+        <section className="floor dark">
+          <div className="container floor-grid">
+            <Reveal className="floor-photo"><img src="/visuals/worker.webp" alt="A factory worker in a hard hat speaking to KamSathi on his phone" loading="lazy" /></Reveal>
+            <div>
+              <Kicker>Built for the floor</Kicker>
+              <SplitText text={'Gloves on. Noise on.\nStill heard.'} className="h-xl left" />
+              <Reveal><p className="sub left">Speech detection and gain are tuned for loud factory floors. No typing, no English, no training. If you can talk, you can use KamSathi.</p></Reveal>
+              <div className="floor-stats">
+                <Reveal><b><CountUp value="850ms" /></b><span>of silence and Sathi answers</span></Reveal>
+                <Reveal delay={90}><b><CountUp value="29" /></b><span>languages, each in its own script</span></Reveal>
+                <Reveal delay={180}><b><CountUp value="1" /></b><span>yes to file anything</span></Reveal>
+              </div>
+            </div>
           </div>
         </section>
 
         <section className="stats-sec">
           <div className="container">
-            <SplitText text={'The shop floor is locked out\nof its own software.'} className="h-xl" />
+            <Reveal><Kicker>Why now</Kicker></Reveal>
+            <SplitText text={'The shop floor is locked out\nof its own software.'} className="h-xl left" />
             <div className="stats">
-              {STATS.map(([n, l], i) => <Reveal key={l} className="stat" delay={i * 90}><b className="grad"><CountUp value={n} /></b><span>{l}</span></Reveal>)}
+              {STATS.map(([n, l], i) => <Reveal key={l} className="stat" delay={i * 90}><b><CountUp value={n} /></b><span>{l}</span></Reveal>)}
             </div>
           </div>
         </section>
 
-        <section className="features-sec light-2" id="product">
+        <section className="features-sec" id="product">
           <div className="container">
-            <Reveal><span className="kicker">Features</span></Reveal>
+            <Reveal><Kicker>Features</Kicker></Reveal>
             <SplitText text={'Everything a worker needs.\nOne sentence away.'} className="h-xl left" />
             <div className="bento">
               {FEATURES.map(([ic, h, p, cls], i) => (
@@ -276,26 +358,33 @@ export function App() {
           </div>
         </section>
 
-        <Devices />
+        <section className="film-sec dark" id="watch">
+          <div className="container center">
+            <Reveal><Kicker>The film · 1:43</Kicker></Reveal>
+            <SplitText text="See KamSathi at work." className="h-xl" />
+            <Reveal className="film"><video src="/media/kamsathi-film.mp4" poster="/media/film-poster.jpg" controls playsInline preload="metadata" aria-label="KamSathi demo film" /></Reveal>
+          </div>
+        </section>
 
+        <Devices />
         <Portal />
 
         <section className="int-sec" id="integrations">
           <div className="container">
-            <Reveal><span className="kicker">Integrations</span></Reveal>
+            <Reveal><Kicker>Integrations</Kicker></Reveal>
             <SplitText text={'One sentence.\nEvery system. In seconds.'} className="h-xl left" />
             <Reveal><p className="sub left">A breakdown becomes a Salesforce Case and a ServiceNow Incident, routed to the technician. A change in either system flows back to the worker.</p></Reveal>
             <div className="int-grid">
               <Reveal><Spotlight className="tile int"><Wordmark name="salesforce" /><p>Cases with machine, worker, language, recurring-fault links and owner.</p><img src="/assets/salesforce-cases.png" alt="Salesforce Cases created by KamSathi" loading="lazy" /></Spotlight></Reveal>
               <Reveal delay={90}><Spotlight className="tile int"><Wordmark name="servicenow" /><p>Incidents assigned to Plant Maintenance and closed back in KamSathi when resolved.</p><img src="/assets/servicenow-incidents.png" alt="ServiceNow Incidents created by KamSathi" loading="lazy" /></Spotlight></Reveal>
             </div>
-            <Reveal as="ul" className="chips">{WORKSPACE.map(([b, l]) => <li key={l}><Brand name={b} size={18} />{l}</li>)}</Reveal>
+            <Reveal as="ul" className="chips">{WORKSPACE.map(([b, l]) => <li key={l}><Brand name={b} size={20} />{l}</li>)}</Reveal>
           </div>
         </section>
 
         <section className="langs-sec dark">
           <div className="container center">
-            <Reveal><span className="kicker">29 languages</span></Reveal>
+            <Reveal><Kicker>29 languages</Kicker></Reveal>
             <SplitText text={'Speaks the way\nthe floor speaks.'} className="h-xl" />
           </div>
           <div className="lang-rows" lang="mul">
@@ -306,7 +395,7 @@ export function App() {
 
         <section className="trust-sec" id="trust">
           <div className="container">
-            <Reveal><span className="kicker">Security and trust</span></Reveal>
+            <Reveal><Kicker>Security and trust</Kicker></Reveal>
             <SplitText text={'Trusted on the floor.\nAnd in the boardroom.'} className="h-xl left" />
             <div className="trust">
               {TRUST.map(([ic, h, p], i) => <Reveal key={h} delay={(i % 3) * 80}><Spotlight className="tile small"><span className="tile-ic"><Icon name={ic} /></span><h3>{h}</h3><p>{p}</p></Spotlight></Reveal>)}
@@ -314,28 +403,21 @@ export function App() {
           </div>
         </section>
 
-        <section className="faq-sec light-2" id="faq">
+        <section className="faq-sec" id="faq">
           <div className="container narrow">
+            <Reveal><Kicker>FAQ</Kicker></Reveal>
             <SplitText text="Questions teams ask us." className="h-xl left" />
             <div className="faq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}<Icon name="plus" /></summary><p>{a}</p></details>)}</div>
           </div>
         </section>
 
         <Invest />
-
-        <section className="cta-sec">
-          <Aurora colors={GEMINI} bg="#FFFFFF" amount={0.4} />
-          <div className="container center rel">
-            <Sathi size={120} />
-            <SplitText text={'Give every worker a voice\nthat gets things done.'} className="h-xl" />
-            <div className="ctas center"><ApkButton /><a className="link-arrow" href="#watch">Watch the film <Icon name="arrow" /></a></div>
-          </div>
-        </section>
+        <Closing />
       </main>
 
       <footer className="footer">
         <div className="container foot-grid">
-          <div className="foot-brand"><a className="brand" href="#top"><Logo size={26} /><span>KamSathi</span></a><p>The voice companion for every frontline worker.</p><p className="built-on"><Brand name="gemini" size={14} /> Built with Google Gemini</p></div>
+          <div className="foot-brand"><a className="brand" href="#top"><LogoMark size={28} /><span>KamSathi</span></a><p>The voice companion for every frontline worker.</p><p className="built-on"><Brand name="gemini" size={14} /> Built with Google Gemini</p></div>
           <div><h4>Product</h4><a href="#story">How it works</a><a href="#product">Features</a><a href="#integrations">Integrations</a><a href="#trust">Security</a></div>
           <div><h4>Company</h4><a href="#invest">Sponsor us</a><a href="#faq">FAQ</a><a href="/privacy.html">Privacy</a></div>
           <div><h4>Get started</h4><a href={PORTAL} rel="noopener">Admin login</a><a href={APK} download>Android app (APK)</a><a href="#watch">Watch the film</a></div>
