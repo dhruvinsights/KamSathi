@@ -1,5 +1,6 @@
 import { DomainError } from './domain.js';
 import { chunkDocument } from './policies.js';
+import { config } from './config.js';
 
 /**
  * Everything a frontline worker needs beyond the machine: leave, pay, attendance, HR requests,
@@ -32,8 +33,11 @@ const shapeHr = (r) => r && ({
   id: r.id, worker_id: r.worker_id, worker_name: r.worker_name ?? null, type: r.type, type_label: HR_TYPES[r.type] ?? r.type,
   leave_type: r.leave_type ?? null, from_date: r.from_date ?? null, to_date: r.to_date ?? null, days: r.days ?? null,
   details: r.details, status: r.status, decision_note: r.decision_note ?? null, language: r.language ?? null,
-  created_at: r.created_at, updated_at: r.updated_at,
+  report_count: r.report_count ?? 1, follow_ups: r.follow_ups ?? [], created_at: r.created_at, updated_at: r.updated_at,
 });
+/** Created within the duplicate window (24 h by default). */
+const recent = (r) => Date.now() - Date.parse(r.created_at) < config.duplicateWindowHours * 3600_000;
+const overlaps = (a, b) => a.from_date <= b.to_date && b.from_date <= a.to_date;
 
 /** Anonymous complaints never reveal who filed them, except to the person themself. */
 const shapeComplaint = (c, viewer) => {
@@ -43,6 +47,7 @@ const shapeComplaint = (c, viewer) => {
     id: c.id, category: c.category, category_label: COMPLAINT_CATEGORIES[c.category] ?? c.category, details: c.details,
     anonymous: !!c.anonymous, worker_id: hide ? null : c.worker_id, worker_name: hide ? null : c.worker_name ?? null,
     priority: c.priority, status: c.status, resolution: c.resolution ?? null, language: c.language ?? null,
+    report_count: c.report_count ?? 1, follow_ups: c.follow_ups ?? [],
     created_at: c.created_at, updated_at: c.updated_at,
   };
 };
@@ -110,6 +115,13 @@ export function createWorkplace({ store, domain, policies, events }) {
     if (typeof balance === 'number' && balance < n) {
       throw new DomainError(409, 'insufficient_balance', `Only ${balance} ${LEAVE_TYPES[leave_type].toLowerCase()} day(s) left, ${n} requested`);
     }
+    // The same leave applied twice (overlapping dates, still pending or approved) is a duplicate.
+    const mine = await store.query('hr_requests', [['worker_id', '==', w.id]]);
+    const clash = mine.find((r) => r.type === 'leave' && ['pending', 'approved'].includes(r.status) && overlaps(r, { from_date, to_date }));
+    if (clash) {
+      throw new DomainError(409, 'duplicate_leave',
+        `Leave ${clash.id} (${clash.from_date} to ${clash.to_date}) is already ${clash.status} for these dates. Nothing new was filed.`);
+    }
     needConfirm(input, 'leave dates and type');
     return createHr(w, {
       type: 'leave', leave_type, from_date, to_date, days: n, language: input.language ?? null,
@@ -124,6 +136,9 @@ export function createWorkplace({ store, domain, policies, events }) {
     const details = String(input.details ?? '').trim();
     if (details.length < 3) bad('details are required');
     needConfirm(input, 'request');
+    const mine = await store.query('hr_requests', [['worker_id', '==', w.id]]);
+    const same = mine.filter((r) => r.type === type && r.status === 'pending' && recent(r)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
+    if (same) return followUp('hr_requests', same, w, details, 'hr_request_followed_up', HR_TYPES[type]);
     return createHr(w, { type, details: details.slice(0, 1000), language: input.language ?? null }, 'hr_request_raised');
   }
 
@@ -162,6 +177,11 @@ export function createWorkplace({ store, domain, policies, events }) {
     const details = String(input.details ?? '').trim();
     if (details.length < 5) bad('details are required');
     needConfirm(input, 'complaint');
+    // The same complaint again within a day, still open: add to it and remind the supervisor, no duplicate.
+    const mine = await store.query('complaints', [['worker_id', '==', w.id]]);
+    const same = mine.filter((c) => c.category === category && ['submitted', 'under_review'].includes(c.status) && recent(c))
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
+    if (same) return followUp('complaints', same, w, details, 'complaint_followed_up', COMPLAINT_CATEGORIES[category]);
     const seq = await store.nextNumber('complaints', 3001);
     const id = `GRV-${seq}`;
     const ts = nowIso();
@@ -178,6 +198,29 @@ export function createWorkplace({ store, domain, policies, events }) {
     const out = shapeComplaint({ id, ...doc }, null);
     events.emit('complaint', out);
     return { complaint: shapeComplaint({ id, ...doc }, w), receipt: { action: 'complaint_filed', complaint_id: id, category, anonymous, priority, status: 'submitted', worker_confirmed: true } };
+  }
+
+  /** Adds a repeat report to an existing complaint or HR request and reminds the supervisors. */
+  async function followUp(collection, rec, w, details, action, label) {
+    const ts = nowIso();
+    const report_count = (rec.report_count ?? 1) + 1;
+    const follow_ups = [...(rec.follow_ups ?? []), { at: ts, details: details.slice(0, 1000) }];
+    await store.update(collection, rec.id, { report_count, follow_ups, updated_at: ts });
+    const who = rec.anonymous ? 'An anonymous worker' : w.name;
+    for (const s of await supervisorsOf(w)) {
+      await domain.notify({ to: s, from: rec.anonymous ? null : w.id, severity: 'high', ref_id: rec.id,
+        message: `Reminder: ${who} followed up on ${rec.id} (${label}), ${report_count} times in ${config.duplicateWindowHours} h.` });
+    }
+    const updated = { ...rec, report_count, follow_ups, updated_at: ts };
+    if (collection === 'complaints') {
+      const out = shapeComplaint(updated, null);
+      events.emit('complaint', out);
+      return { complaint: shapeComplaint(updated, w), receipt: { action, complaint_id: rec.id, category: rec.category, anonymous: !!rec.anonymous,
+        priority: rec.priority, status: rec.status, report_count, duplicate_of_existing: true, worker_confirmed: true } };
+    }
+    const out = shapeHr(updated);
+    events.emit('hr', out);
+    return { request: out, receipt: { action, request_id: rec.id, type: rec.type, status: rec.status, report_count, duplicate_of_existing: true, worker_confirmed: true } };
   }
 
   async function listComplaints(requester) {

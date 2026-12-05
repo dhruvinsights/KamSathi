@@ -16,6 +16,8 @@ export const config = {
   // Shared secret the agent service uses to act on behalf of an authenticated worker.
   serviceKey: process.env.OPS_SERVICE_KEY ?? 'dev-service-key',
   recurringWindowDays: Number(process.env.RECURRING_WINDOW_DAYS ?? 7),
+  /** Within this window the same report updates the existing record instead of creating a duplicate. */
+  duplicateWindowHours: Number(process.env.DUPLICATE_WINDOW_HOURS ?? 24),
   defaultCrm: process.env.CRM_PROVIDER ?? 'none',
   // Extra CRMs every ticket is also copied to, comma-separated (e.g. CRM_MIRRORS=servicenow).
   defaultCrmMirrors: (process.env.CRM_MIRRORS ?? '').split(',').map((s) => s.trim()).filter(Boolean),

@@ -14,6 +14,10 @@ const titleFor = (r: Receipt, s: ReturnType<typeof strings>) =>
     leave_applied: s.leaveApplied,
     hr_request_raised: s.hrRaised,
     complaint_filed: s.complaintFiled,
+    maintenance_ticket_followed_up: s.ticketFollowedUp,
+    maintenance_ticket_reopened: s.ticketReopened,
+    complaint_followed_up: s.complaintFollowedUp,
+    hr_request_followed_up: s.hrFollowedUp,
   })[r.action] ?? r.action;
 
 export function ReceiptCard({ receipt: r, lang, compact }: { receipt: Receipt; lang: Lang; compact?: boolean }) {
@@ -33,6 +37,7 @@ export function ReceiptCard({ receipt: r, lang, compact }: { receipt: Receipt; l
         <Chip label={`${s.status}: ${status.replace(/_/g, ' ')}`} color={statusColor[status] ?? colors.muted} />
         {r.recurring && <Chip label={s.recurring} color={colors.warn} />}
         {r.anonymous && <Chip label={s.anonymous} color={colors.primary} />}
+        {(r.report_count ?? 1) > 1 && <Chip label={`${r.report_count} ${s.reports}`} color={colors.danger} />}
       </View>
       {!compact && (
         <View style={styles.rows}>

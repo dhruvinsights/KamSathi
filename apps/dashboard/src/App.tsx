@@ -247,6 +247,7 @@ function TicketCard({ t, flash, machineName, workerName, onSchedule, onAdvance }
         <div className="tags">
           <span className={`tag p-${t.priority}`}>{t.priority}</span>
           {t.recurring && <span className="tag recurring">recurring · {t.linked_ticket_ids.join(', ')}</span>}
+          {(t.report_count ?? 1) > 1 && <span className="tag recurring">reported {t.report_count}×</span>}
           {t.language && <span className="tag">{LANG[t.language] ?? t.language}</span>}
           <span className="tag plain">{workerName[t.worker_id] ?? t.worker_id} · {ago(t.created_at)}</span>
         </div>
@@ -286,7 +287,7 @@ function Tickets({ tickets, flash, machineName, workerName, onSchedule, onAdvanc
           <tbody>
             {rows.map((t) => (
               <tr key={t.id} className={flash === t.id ? 'flash' : ''}>
-                <td><b className="tid">{t.id}</b>{t.recurring && <div className="small recurring-txt">↻ {t.linked_ticket_ids.join(', ')}</div>}</td>
+                <td><b className="tid">{t.id}</b>{(t.report_count ?? 1) > 1 && <div className="small recurring-txt">reported {t.report_count}×</div>}{t.recurring && <div className="small recurring-txt">↻ {t.linked_ticket_ids.join(', ')}</div>}</td>
                 <td>{machineName[t.machine_id] ?? t.machine_id}</td>
                 <td className="desc">{t.description}{t.language && <span className="muted small"> · {LANG[t.language] ?? t.language}</span>}</td>
                 <td><span className={`tag p-${t.priority}`}>{t.priority}</span></td>

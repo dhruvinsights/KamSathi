@@ -124,8 +124,15 @@ async def create_maintenance_ticket(
     tool_context: ToolContext,
     safety_hazard: bool = False,
     symptom: str = "",
+    new_issue: bool = False,
 ) -> dict[str, Any]:
     """Creates a maintenance ticket for a machine fault. The backend links earlier incidents and sets priority.
+
+    If the machine already has an open ticket (or one closed in the last 24 hours), the backend does NOT open a
+    duplicate: it adds this report to that ticket, raises its priority and reminds the supervisor and technician
+    (receipt action maintenance_ticket_followed_up or maintenance_ticket_reopened, duplicate_of_existing=true).
+    Then tell the worker the existing ticket number, that it has been raised again (or reopened), and that the
+    supervisor was reminded. Never call it a new ticket.
 
     Before calling with worker_confirmed=true you MUST read back the machine and the problem in one short
     sentence and get an explicit yes from the worker. Only say the ticket is created after this returns ok=true,
@@ -138,6 +145,7 @@ async def create_maintenance_ticket(
       worker_confirmed: True only after the worker explicitly confirmed the read-back.
       safety_hazard: True if there is smoke, sparks, fire, leak or any injury risk.
       symptom: Short English summary of the symptom, e.g. "jam", "overheating", "motor trip".
+      new_issue: True only if the worker says this is a different problem from the machine's open ticket.
     """
     try:
         c = _ctx(tool_context)
@@ -147,6 +155,7 @@ async def create_maintenance_ticket(
         data = await ops_client.call("POST", "/v1/tickets", body={
             "machine_id": mid, "description": description, "still_down": still_down,
             "worker_confirmed": worker_confirmed, "safety_hazard": safety_hazard, "symptom": symptom or None,
+            "new_issue": new_issue,
             # Tag the ticket with the language the worker actually used for this report.
             "language": detect_language(description, c["language"]) or c["language"],
         }, **c)

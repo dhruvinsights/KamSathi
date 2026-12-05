@@ -29,6 +29,9 @@ export type Receipt = {
   priority?: string;
   severity?: string;
   recurring?: boolean;
+  /** Set when a repeat report was added to an existing record instead of creating a duplicate. */
+  report_count?: number;
+  duplicate_of_existing?: boolean;
   linked_previous_incident?: boolean;
   linked_ticket_ids?: string[];
   assigned_team?: string;

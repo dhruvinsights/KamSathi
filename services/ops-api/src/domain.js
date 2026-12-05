@@ -50,6 +50,7 @@ export const shape = {
     still_down: !!t.still_down, safety_hazard: !!t.safety_hazard, priority: t.priority, status: t.status,
     assigned_team: t.assigned_team, assignee_id: t.assignee_id ?? null, recurring: !!t.recurring,
     linked_ticket_ids: t.linked_ticket_ids ?? [], language: t.language ?? null, source: t.source ?? 'voice',
+    report_count: t.report_count ?? 1, last_reported_at: t.last_reported_at ?? null,
     created_at: t.created_at, updated_at: t.updated_at,
   }),
   reassignment: (r) => r && ({
@@ -175,6 +176,16 @@ export function createDomain(store, events) {
     }
 
     const existingOpen = await openTicketForMachine(m.id);
+    // Same machine, same problem: update the record people are already working on instead of opening a duplicate.
+    // The worker can still say it is a different problem (new_issue), which opens a separate ticket.
+    if (input.new_issue !== true) {
+      if (existingOpen) return followUpTicket(existingOpen, w, m, input, 'reported_again');
+      const windowMs = config.duplicateWindowHours * 3600_000;
+      const justClosed = (await ticketsByMachine(m.id))
+        .filter((t) => !OPEN(t) && Date.now() - Date.parse(t.updated_at ?? t.created_at) < windowMs)
+        .sort(byDate('updated_at'))[0];
+      if (justClosed) return followUpTicket(justClosed, w, m, input, 'reopened');
+    }
     const prior = (await previousIncidents(m.id)).filter((t) => !existingOpen || t.id !== existingOpen.id);
     const status = await machineStatus(m.id);
     // Recurrence is decided from records, not from what the model heard.
@@ -220,6 +231,51 @@ export function createDomain(store, events) {
         linked_previous_incident: linked.length > 0, linked_ticket_ids: linked, assigned_team: team,
         assignee: assignee?.name ?? null, supervisor_notified: notified.some((n) => n.to_worker_id === w.supervisor_id),
         status: ticket.status,
+      },
+    };
+  }
+
+  const PRIORITY_ORDER = ['low', 'medium', 'high', 'critical'];
+  const raise = (p, cap = 'high') => {
+    const i = PRIORITY_ORDER.indexOf(p); const c = PRIORITY_ORDER.indexOf(cap);
+    return i >= c ? p : PRIORITY_ORDER[Math.min(i + 1, c)];
+  };
+
+  /**
+   * A repeat report of a fault that is already open (or was closed less than a day ago): add it to that ticket,
+   * count it, raise the priority one step (up to high; critical only for safety), reopen it if it was closed,
+   * and remind the supervisor and technician. No duplicate ticket is created.
+   */
+  async function followUpTicket(t, w, m, input, kind) {
+    const ts = nowIso();
+    const report_count = (t.report_count ?? 1) + 1;
+    const priority = input.safety_hazard === true ? 'critical' : raise(t.priority);
+    const reopened = kind === 'reopened';
+    const note = `${reopened ? 'Reopened: fault is back' : `Reported again (${report_count} reports)`} by ${w.name}: ${String(input.description).slice(0, 300)}`;
+    const status = reopened ? (t.assignee_id ? 'assigned' : 'open') : t.status;
+    const history = [...(t.history ?? []), event(reopened ? 'reopened' : 'reported_again', note, w.id)];
+    if (reopened) history.push(event(status, 'Back in the queue', 'system'));
+    await store.update('tickets', t.id, {
+      report_count, priority, status, recurring: true, updated_at: ts, last_reported_at: ts, history,
+      ...(input.safety_hazard === true ? { safety_hazard: true } : {}), ...(input.still_down !== false ? { still_down: true } : {}),
+    });
+    if (input.still_down !== false) await store.update('machines', m.id, { status: 'down' });
+
+    const notified = [];
+    const msg = `${reopened ? 'Fix did not hold' : 'Reminder'}: ${m.name} ${reopened ? 'is down again' : 'reported again'} by ${w.name} (${t.id}, ${report_count} reports, ${priority}).`;
+    if (w.supervisor_id) notified.push(await notify({ to: w.supervisor_id, from: w.id, severity: priority === 'critical' ? 'emergency' : 'high', message: msg, ref_id: t.id }));
+    if (t.assignee_id) notified.push(await notify({ to: t.assignee_id, from: w.id, severity: 'high', message: msg, ref_id: t.id }));
+
+    const ticket = shape.ticket({ id: t.id, ...(await store.get('tickets', t.id)) });
+    events.emit('ticket', ticket);
+    const assignee = t.assignee_id ? await store.get('workers', t.assignee_id) : null;
+    return {
+      ticket,
+      receipt: {
+        action: reopened ? 'maintenance_ticket_reopened' : 'maintenance_ticket_followed_up', ticket_id: t.id, worker_confirmed: true,
+        duplicate_of_existing: true, report_count, machine: m.name, priority, recurring: true, assigned_team: t.assigned_team,
+        assignee: assignee?.name ?? null, supervisor_notified: notified.some((n) => n.to_worker_id === w.supervisor_id), status,
+        opened_at: t.created_at,
       },
     };
   }

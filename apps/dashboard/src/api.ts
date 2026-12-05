@@ -3,6 +3,7 @@ export const OPS_URL = (import.meta.env.VITE_OPS_URL ?? `${location.protocol}//$
 export type Ticket = {
   id: string; worker_id: string; machine_id: string; description: string; priority: string; status: string;
   recurring: boolean; linked_ticket_ids: string[]; language: string | null; created_at: string; updated_at: string;
+  report_count?: number;
   assignee_id: string | null;
 };
 export type Reassignment = {
