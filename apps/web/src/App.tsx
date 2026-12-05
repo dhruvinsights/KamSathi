@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { Brand, Icon, Wordmark, type BrandName } from './components/Icon';
 import { CountUp, Device, Marquee, Reveal, SplitText, Spotlight, useScrollProgress } from './fx';
-import { LiveHome, LiveLeave, LiveTicket, LiveVoice } from './screens';
+/** A real app screenshot, fitted inside the phone screen. */
+const shot = (src: string) => () => <img src={src} alt="" draggable={false} />;
+const [LiveHome, LiveVoice, LiveTicket, LiveLeave] = ['04-home', '06-voice', '10-voice-complaint', '07-leave-salary'].map((n) => shot(`/assets/${n}.png`));
 import { Assistant } from './assistant';
 import type { IconName } from './icons';
 
@@ -182,8 +184,8 @@ function Hero() {
         </div>
         <p className="hero-meta"><Brand name="gemini" size={16} /> Built on Gemini Live<span>Android now · Google Play and App Store soon</span></p>
         <div className="hero-stage" aria-hidden="true">
-          <Device kind="pixel" className="hp hp-pixel"><LiveHome /></Device>
-          <Device kind="iphone" className="hp hp-iphone"><LiveVoice /></Device>
+          <Device kind="pixel" className="hp hp-pixel" src="/assets/04-home.png" alt="KamSathi home screen" />
+          <Device kind="iphone" className="hp hp-iphone" src="/assets/06-voice.png" alt="KamSathi voice screen" />
           {ORBIT.map(([ic, h, s], i) => (
             <div key={h} className={`orbit o${i}`} style={{ ['--d' as string]: (i % 4) * 0.035 + (i > 3 ? 0.02 : 0) } as CSSProperties}>
               <span className="tile-ic"><Icon name={ic} /></span><div><b>{h}</b><small>{s}</small></div>
@@ -237,8 +239,8 @@ function Devices() {
         <Reveal><p className="sub">Tested and safe on Android devices. Runs smoothly on iPhone 17 Pro (Simulator) and a real iPhone 18 Pro. Built for low-cost phones, gloves and noise.</p></Reveal>
       </div>
       <div className="duo">
-        <div className="duo-item duo-l"><Device kind="pixel"><LiveLeave /></Device><span className="duo-label"><Brand name="android" size={20} /> Android 7+ · available now</span></div>
-        <div className="duo-item duo-r"><Device kind="iphone"><LiveTicket /></Device><span className="duo-label"><Brand name="apple" size={20} /> iOS 16.4+ · App Store soon</span></div>
+        <div className="duo-item duo-l"><Device kind="pixel" src="/assets/07-leave-salary.png" alt="Leave and salary screen" /><span className="duo-label"><Brand name="android" size={20} /> Android 7+ · available now</span></div>
+        <div className="duo-item duo-r"><Device kind="iphone" src="/assets/10-voice-complaint.png" alt="Ticket filed by voice" /><span className="duo-label"><Brand name="apple" size={20} /> iOS 16.4+ · App Store soon</span></div>
       </div>
       <Reveal className="stores">
         <span className="store"><Brand name="android" size={22} mono="#fff" /><span><small>Coming soon on</small>Google Play</span></span>
