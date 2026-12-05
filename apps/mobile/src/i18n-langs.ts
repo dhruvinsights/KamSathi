@@ -202,13 +202,18 @@ export const LEARN: Record<string, string> = {
 };
 
 /** Shown for a few seconds after "Bye KamSathi", before the app closes. */
+/** Said on screen after "Bye KamSathi": the app stays open on Home, ready for the next "Hi KamSathi". */
 export const CLOSING: Record<string, string> = {
-  hi: 'KamSathi बंद हो रहा है…', hinglish: 'KamSathi band ho raha hai…', en: 'Closing KamSathi…', mr: 'KamSathi बंद होत आहे…',
-  gu: 'KamSathi બંધ થઈ રહ્યું છે…', bn: 'KamSathi বন্ধ হচ্ছে…', ta: 'KamSathi மூடப்படுகிறது…', te: 'KamSathi మూసివేయబడుతోంది…',
-  kn: 'KamSathi ಮುಚ್ಚಲಾಗುತ್ತಿದೆ…', ml: 'KamSathi അടയ്ക്കുന്നു…', pa: 'KamSathi ਬੰਦ ਹੋ ਰਿਹਾ ਹੈ…', or: 'KamSathi ବନ୍ଦ ହେଉଛି…',
-  ur: 'KamSathi بند ہو رہا ہے…', ne: 'KamSathi बन्द हुँदैछ…', as: 'KamSathi বন্ধ হৈ আছে…', mai: 'KamSathi बंद भ रहल अछि…',
-  ar: 'جارٍ إغلاق KamSathi…', zh: '正在关闭 KamSathi…', fr: 'Fermeture de KamSathi…', de: 'KamSathi wird geschlossen…',
-  es: 'Cerrando KamSathi…', pt: 'Fechando o KamSathi…', ru: 'KamSathi закрывается…', ja: 'KamSathiを閉じています…',
-  ko: 'KamSathi 종료 중…', id: 'Menutup KamSathi…', it: 'Chiusura di KamSathi…', nl: 'KamSathi wordt gesloten…',
-  pl: 'Zamykanie KamSathi…', th: 'กำลังปิด KamSathi…', tr: 'KamSathi kapatılıyor…', vi: 'Đang đóng KamSathi…',
+  en: 'See you! Just say “Hi KamSathi” when you need me.',
+  hi: 'फिर मिलेंगे! जब ज़रूरत हो, बस बोलिए “Hi KamSathi”।',
+  hinglish: 'Phir milenge! Zaroorat ho to bas boliye “Hi KamSathi”.',
+  mr: 'पुन्हा भेटू! गरज लागली की फक्त म्हणा “Hi KamSathi”.',
+  gu: 'ફરી મળીશું! જરૂર પડે ત્યારે બસ બોલો “Hi KamSathi”.',
+  bn: 'আবার দেখা হবে! দরকার হলে শুধু বলুন “Hi KamSathi”।',
+  ta: 'மீண்டும் சந்திப்போம்! தேவைப்படும்போது “Hi KamSathi” என்று சொல்லுங்கள்.',
+  te: 'మళ్ళీ కలుద్దాం! అవసరమైనప్పుడు “Hi KamSathi” అని చెప్పండి.',
+  kn: 'ಮತ್ತೆ ಸಿಗೋಣ! ಬೇಕಾದಾಗ “Hi KamSathi” ಎಂದು ಹೇಳಿ.',
+  ml: 'വീണ്ടും കാണാം! ആവശ്യമുള്ളപ്പോൾ “Hi KamSathi” എന്ന് പറയൂ.',
+  pa: 'ਫਿਰ ਮਿਲਾਂਗੇ! ਲੋੜ ਹੋਵੇ ਤਾਂ ਬਸ ਕਹੋ “Hi KamSathi”।',
+  ur: 'پھر ملیں گے! ضرورت ہو تو بس کہیں “Hi KamSathi”۔',
 };

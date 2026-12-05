@@ -19,6 +19,7 @@ import { ComplaintsPanel, CompanyPanel, HrPanel, SosPanel } from './src/screens/
 import { SideMenu, type MenuItem } from './src/components/SideMenu';
 import { strings } from './src/i18n';
 import { CLOSING } from './src/i18n-langs';
+import { Sathi } from './src/components/Sathi';
 import { VoiceChatScreen } from './src/screens/VoiceChatScreen';
 import { RequestsScreen } from './src/screens/RequestsScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
@@ -170,17 +171,14 @@ function Main({ token, worker, deviceLang, onLanguage, onSignOut, onWorker }: Ma
     return () => sub.remove();
   }, [listenNow]);
 
-  // "Bye KamSathi": the conversation ends by voice, then a short "Closing KamSathi…" screen.
-  // Android closes the app; iOS does not let apps close themselves, so it returns home.
+  // "Bye KamSathi": the conversation ends by voice and KamSathi goes back to Home with a short goodbye.
+  // The app stays open, so "Hi KamSathi" starts the next conversation straight away.
   const [closing, setClosing] = useState(false);
   useEffect(() => {
     if (!session.endedByVoice) return;
     setRoute('home');
     setClosing(true);
-    const t = setTimeout(() => {
-      setClosing(false);
-      if (Platform.OS === 'android') BackHandler.exitApp();
-    }, 5000);
+    const t = setTimeout(() => setClosing(false), 3200);
     return () => clearTimeout(t);
   }, [session.endedByVoice]);
 
@@ -243,8 +241,8 @@ function Main({ token, worker, deviceLang, onLanguage, onSignOut, onWorker }: Ma
         {route === 'tour' && <TutorialScreen token={token} worker={worker} lang={session.language} onDone={finishTour} />}
       </Transition>
       {closing && (
-        <View style={styles.closing} accessibilityLiveRegion="polite">
-          <ActivityIndicator size="large" color={colors.primary} />
+        <View style={styles.closing} accessibilityLiveRegion="polite" pointerEvents="none">
+          <Sathi size={64} compact mood="happy" />
           <Text style={styles.closingText}>{CLOSING[session.language] ?? CLOSING.en}</Text>
         </View>
       )}
@@ -269,6 +267,7 @@ function Transition({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: gradients.screen[0] ?? colors.bg },
-  closing: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 16, backgroundColor: 'rgba(247,248,252,0.96)' },
-  closingText: { fontSize: 18, fontFamily: 'DMSans_500Medium', color: colors.text },
+  closing: { position: 'absolute', left: 16, right: 16, bottom: 110, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, paddingRight: 18,
+    borderRadius: 24, backgroundColor: '#FFFFFF', shadowColor: '#343A60', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  closingText: { flex: 1, fontSize: 16, lineHeight: 22, fontFamily: 'DMSans_500Medium', color: colors.text },
 });
