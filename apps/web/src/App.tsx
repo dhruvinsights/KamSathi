@@ -6,6 +6,7 @@ import type { IconName } from './icons';
 
 const APK = '/downloads/kamsathi.apk';
 const CONTACT = 'dhruvchaturvedi999@gmail.com';
+const PORTAL = 'https://kamsathi-googlu-portal.web.app';
 /** Flip to true once the release APK (built against the Cloud Run backend) is in public/downloads/. */
 const APK_READY = true;
 const ApkButton = ({ ghost }: { ghost?: boolean }) => APK_READY
@@ -110,6 +111,7 @@ function Nav() {
           {NAV.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}
         </ul>
         <div className="nav-cta">
+          <a className="btn btn-ghost btn-sm" href={PORTAL} rel="noopener">Admin login</a>
           <a className="btn btn-primary btn-sm" href="#demo">Book a demo</a>
         </div>
         <button className="nav-toggle" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="nav-links" onClick={() => setOpen((v) => !v)}>
@@ -126,6 +128,7 @@ export function App() {
       <Nav />
       <main id="top">
         <section className="hero">
+          <div className="aurora" aria-hidden="true"><span /><span /><span /></div>
           <div className="container hero-grid">
             <Reveal className="hero-copy">
               <span className="eyebrow"><Brand name="gemini" size={16} /> Built on Google Gemini Live</span>
@@ -359,7 +362,7 @@ export function App() {
           </div>
           <div><h4>Product</h4><a href="#how">How it works</a><a href="#product">Features</a><a href="#integrations">Integrations</a><a href="#trust">Security</a></div>
           <div><h4>Company</h4><a href="#industries">Industries</a><a href="#faq">FAQ</a><a href="#demo">Contact</a></div>
-          <div><h4>Get started</h4><a href="#demo">Book a demo</a>{APK_READY && <a href={APK} download>Android app (APK)</a>}<a href="#watch">Watch the demo</a></div>
+          <div><h4>Get started</h4><a href={PORTAL} rel="noopener">Admin login</a><a href="#demo">Book a demo</a>{APK_READY && <a href={APK} download>Android app (APK)</a>}<a href="#watch">Watch the demo</a></div>
         </div>
         <div className="container foot-base"><span>© 2026 KamSathi · Team Googlu</span><span>Made in India for frontline teams everywhere</span></div>
       </footer>
