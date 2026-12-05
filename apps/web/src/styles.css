@@ -310,3 +310,12 @@ h2 { font-size: clamp(30px, 3.8vw, 46px); font-weight: 700; }
 @keyframes aur3 { to { transform: translate(-6vw, -10vh) scale(1.2); } }
 @media (prefers-reduced-motion: reduce) { .aurora span { animation: none; } }
 @media (max-width: 900px) { .nav-cta .btn-ghost { display: inline-flex; } }
+
+/* Navbar, Apple/Google style: calm links, one action. */
+.nav { height: 60px; }
+.nav-links { gap: 2px; }
+.nav-links a { font-size: 14.5px; padding: 8px 12px; }
+.nav-cta { gap: 14px; }
+.nav-link { font-size: 14.5px; font-weight: 500; color: var(--text-soft); white-space: nowrap; }
+.nav-link:hover { color: var(--text); }
+@media (max-width: 900px) { .nav-link { display: none; } }

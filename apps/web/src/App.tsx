@@ -13,7 +13,7 @@ const ApkButton = ({ ghost }: { ghost?: boolean }) => APK_READY
   ? <a className={`btn ${ghost ? 'btn-glass' : 'btn-primary'}`} href={APK} download><Icon name="download" /> Download the Android app</a>
   : <span className="btn btn-glass btn-soon" aria-disabled="true"><Icon name="download" /> Android app · coming soon</span>;
 
-const NAV = [['watch', 'Demo'], ['how', 'How it works'], ['product', 'Product'], ['integrations', 'Integrations'], ['trust', 'Security'], ['invest', 'Invest'], ['faq', 'FAQ']];
+const NAV = [['watch', 'Demo'], ['product', 'Product'], ['integrations', 'Integrations'], ['trust', 'Security'], ['faq', 'FAQ']];
 
 const BUILT_ON: { brand?: BrandName; word?: 'salesforce' | 'servicenow'; label?: string }[] = [
   { brand: 'gemini', label: 'Google Gemini' }, { brand: 'cloud', label: 'Google Cloud' }, { brand: 'firebase', label: 'Firebase' },
@@ -111,8 +111,8 @@ function Nav() {
           {NAV.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}
         </ul>
         <div className="nav-cta">
-          <a className="btn btn-ghost btn-sm" href={PORTAL} rel="noopener">Admin login</a>
-          <a className="btn btn-primary btn-sm" href="#demo">Book a demo</a>
+          <a className="nav-link" href={PORTAL} rel="noopener">Admin login</a>
+          <a className="btn btn-primary btn-sm" href="#invest">Sponsor us</a>
         </div>
         <button className="nav-toggle" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="nav-links" onClick={() => setOpen((v) => !v)}>
           <Icon name={open ? 'x' : 'menu'} />
@@ -135,7 +135,7 @@ export function App() {
               <h1>Speak once.<br /><span className="grad">The work gets done.</span></h1>
               <p className="lead">KamSathi is the voice companion for frontline teams. Workers report breakdowns, apply for leave, check their pay and raise complaints by speaking, in their own language. Every request is confirmed, filed in your systems and followed through.</p>
               <div className="hero-ctas">
-                <a className="btn btn-primary" href="#demo"><Icon name="mic" /> Book a demo</a>
+                <ApkButton />
                 <a className="btn btn-glass" href="#watch"><Icon name="play" /> Watch the demo</a>
               </div>
               <ul className="hero-proof">
