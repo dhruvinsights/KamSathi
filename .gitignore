@@ -27,3 +27,4 @@ services/ops-api/.demo-users.json
 apps/web/public/downloads/
 services/ops-api/.judge-users.json
 apps/web/src/judges.local.json
+deliverables/
