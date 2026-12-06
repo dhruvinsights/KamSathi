@@ -314,7 +314,9 @@ The model never touches the database. It calls typed tools, and the Operations A
 
 **Grok / Claude handoff:** see [docs/HANDOFF_TO_GROK_CLAUDE.md](docs/HANDOFF_TO_GROK_CLAUDE.md) for the current state, completed work, remaining tasks, and secret-handling rules.
 
-**Design and deployment decisions:** see [docs/UI_UX_TOOLKIT.md](docs/UI_UX_TOOLKIT.md) and [docs/DEPLOYMENT_PLAN.md](docs/DEPLOYMENT_PLAN.md).
+**Current project documentation:** [technical documentation](docs/TECHNICAL_DOCUMENTATION.md), [marketing documentation](docs/MARKETING_DOCUMENTATION.md), [GTM strategy](docs/GTM_STRATEGY.md), and the [landing page review](docs/LANDING_PAGE_REVIEW.md).
+
+**Design and deployment:** see [docs/UI_UX_TOOLKIT.md](docs/UI_UX_TOOLKIT.md) and [docs/DEPLOY.md](docs/DEPLOY.md). `docs/DEPLOYMENT_PLAN.md` is an older proposal and needs reconciliation with the deployed setup.
 
 ```bash
 ./scripts/setup.sh                # installs everything, keeps existing .env files
