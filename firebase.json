@@ -77,6 +77,10 @@
         {
           "source": "/journey",
           "destination": "/index.html"
+        },
+        {
+          "source": "/judges-b925c3/deck",
+          "destination": "/index.html"
         }
       ],
       "headers": [

@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
-import { useState, type ReactNode } from 'react';
+import { Suspense, lazy, useState, type ReactNode } from 'react';
+const Deck = lazy(() => import('./deck').then((m) => ({ default: m.Deck })));
 import { Brand, Icon } from './components/Icon';
 import { Sathi } from './components/Sathi';
 import { Reveal } from './fx';
@@ -83,8 +84,8 @@ const FEATURES: [IconName, string, string][] = [
 /** Everything a judge may want to look at quickly: the film, the deck and the three papers, previewed page by page. */
 const FILES = '/judges-b925c3-files';
 const DOCS = [
+  { id: 'pitch-deck', label: 'Pitch deck', pages: 0, note: 'Live animated deck · click or use ← → · press F or Present for fullscreen', pdf: true, pptx: true },
   { id: 'film', label: 'Demo film', pages: 0, note: '1:43 walkthrough of the app and portal' },
-  { id: 'pitch-deck', label: 'Pitch deck', pages: 18, note: '18 slides', pdf: true },
   { id: 'technical', label: 'Technical', pages: 6, note: 'Architecture, voice and noise handling, scale to 1M users', pdf: true, docx: true },
   { id: 'marketing', label: 'Marketing', pages: 6, note: 'Market evidence, personas, positioning, channels', pdf: true, docx: true },
   { id: 'gtm', label: 'Go-to-market', pages: 5, note: 'Market size, pricing, sales motion, launch plan', pdf: true, docx: true },
@@ -103,8 +104,10 @@ function Preview() {
         <div className="pv-tabs" role="tablist">
           {DOCS.map((d) => <button key={d.id} role="tab" aria-selected={doc.id === d.id} className={doc.id === d.id ? 'on' : ''} onClick={() => pick(d)}>{d.label}</button>)}
         </div>
-        <div className={`pv-stage ${doc.id === 'pitch-deck' || doc.id === 'film' ? 'wide' : 'paper'}`}>
-          {doc.id === 'film' ? (
+        <div className={`pv-stage ${doc.id === 'pitch-deck' ? 'deck' : doc.id === 'film' ? 'wide' : 'paper'}`}>
+          {doc.id === 'pitch-deck' ? (
+            <Suspense fallback={null}><Deck /></Suspense>
+          ) : doc.id === 'film' ? (
             <video src="/media/kamsathi-film.mp4" poster="/media/film-poster.jpg" controls playsInline preload="auto" aria-label="KamSathi demo film" />
           ) : (
             <>
@@ -120,6 +123,8 @@ function Preview() {
           <span className="pv-links">
             {doc.pdf && <a href={`${FILES}/${doc.id}.pdf`} target="_blank" rel="noopener">Open PDF</a>}
             {doc.docx && <a href={`${FILES}/${doc.id}.docx`} download>Download Word</a>}
+            {'pptx' in doc && <a href={`${FILES}/${doc.id}.pptx`} download>Download PowerPoint</a>}
+            {doc.id === 'pitch-deck' && <a href={`${location.pathname.replace(/\/$/, '')}/deck`} target="_blank" rel="noopener">Open deck alone</a>}
           </span>
         </div>
         {doc.pages > 0 && (
@@ -255,7 +260,7 @@ const DAYS: { date: string; title: string; text: string; tags: string[] }[] = [
   { date: '28 Nov', title: 'Day one: the whole skeleton in 41 commits', text: 'Operations API with tickets, reassignment rules and SOP search; a live voice agent on Gemini with a typed tool gateway; the worker app; Firestore; the first supervisor portal with a knowledge base, HR requests and complaints.', tags: ['Ops API', 'ADK agent', 'Expo app', 'Portal'] },
   { date: '29 Nov', title: 'Day two: real systems', text: 'Salesforce and ServiceNow records with full ticket context, Google sign-in and multilingual worker profiles, distributed tracing and semantic search, Cloud Run deployment.', tags: ['CRM', 'Google sign-in', 'Tracing', 'Cloud Run'] },
   { date: '5 Dec', title: 'Sathi gets a face and a voice', text: 'An animated assistant who blinks, glances and gestures; a softer voice; the “Hi KamSathi” wake phrase; duplicate-free tickets; language and script locks for 29 languages.', tags: ['Sathi', 'Wake phrase', 'Languages'] },
-  { date: '6 Dec', title: 'Ready for people', text: 'A spoken tour before sign-up, the release APK, the film, and this website with a crane you can play with.', tags: ['Tour', 'APK', 'Website', 'Film'] },
+  { date: '6 Dec', title: 'Ready for people', text: 'A spoken tour before sign-up, the release APK, the film, this website with a crane you can play with, a portal anyone can explore, research papers and benchmarks.', tags: ['Tour', 'APK', 'Website', 'Film'] },
 ];
 
 const CHALLENGES: [string, string, string][] = [
@@ -267,18 +272,44 @@ const CHALLENGES: [string, string, string][] = [
   ['AI quotas on demo day', 'Free tiers run out exactly when you need them.', 'Key and model failover, and a spoken “busy” message instead of silence.'],
 ];
 
+const STATS: [string, string][] = [['101', 'commits'], ['4', 'build days'], ['35k', 'lines of code'], ['1,095', 'file changes'], ['29', 'languages'], ['5', 'live services']];
+const PER_DAY: [string, number][] = [['28 Nov', 41], ['29 Nov', 23], ['5 Dec', 14], ['6 Dec', 23]];
+const PHOTOS: { src: string; cap: string; cls?: string }[] = [
+  { src: 'office', cap: 'Team Googlu, laptops open, the day KamSathi got its first voice.', cls: 'wide' },
+  { src: 'heads-down', cap: 'Heads down: wiring the agent to real tickets.', cls: 'tall' },
+  { src: 'selfie-peace', cap: 'Evening walk after the first end-to-end voice ticket worked.' },
+  { src: 'late-night-call', cap: 'Late-night pairing: code on one side, Kunal on Meet on the other.', cls: 'wide' },
+  { src: 'window-desk', cap: 'Testing Sathi\'s voice by the window.' },
+  { src: 'meet-kamsathi-bg', cap: 'Even our Meet background became KamSathi.', cls: 'wide' },
+  { src: 'selfie-cafe', cap: 'Chai, a plan, and the next fix.' },
+  { src: 'meet-call', cap: '7 PM stand-up: what broke today, what ships tonight.', cls: 'wide' },
+  { src: 'office-2', cap: 'Demo prep: one more run-through.' },
+  { src: 'selfie-evening', cap: 'Two builders, one idea.' },
+];
+const UI: { src: string; when: string; title: string; text: string }[] = [
+  { src: 'ui-1-cards', when: '28 Nov · v1', title: 'Cards and menus', text: 'A tidy grid of buttons. It worked, but a worker still had to read and tap.' },
+  { src: 'ui-2-orb', when: '28 Nov · v2', title: 'Voice first', text: 'One glossy orb: press and speak. Example phrases in Hindi teach by showing.' },
+  { src: 'ui-2-language', when: '29 Nov · v3', title: 'Your language first', text: 'Language chosen before anything else, written in its own script.' },
+  { src: 'ui-4-sathi', when: '5 Dec · v4', title: 'Sathi arrives', text: 'A friendly face in a hard hat with a headset. Blinks, listens, answers. No typing needed.' },
+];
+
 export function Journey() {
+  const max = Math.max(...PER_DAY.map(([, n]) => n));
   return (
     <div className="page">
       <PageNav />
       <main>
-        <section className="pg-hero jr-hero">
-          <div className="container center">
-            <span className="kicker"><i />Dev journey · Team Googlu</span>
-            <h1 className="h-xl">How we built KamSathi.</h1>
-            <p className="sub">Two people, one idea: a factory worker should be able to get work done just by speaking, in their own language. 95 commits, four build days, a lot of chai.</p>
-            <img className="jr-team" src="/team/team-googlu.png" alt="Team Googlu" />
+        <section className="jr-hero2">
+          <img className="jr-hero-bg" src="/journey/office.jpg" alt="" />
+          <div className="container jr-hero2-in">
+            <span className="kicker light"><i />Dev journey · Team Googlu</span>
+            <h1 className="h-xl left">How two people built<br />a voice for the shop floor.</h1>
+            <p className="sub left">A factory worker should get work done just by speaking, in their own language. Here is everything it took: the late nights, the rewrites, and every screen that got thrown away on the way.</p>
           </div>
+        </section>
+
+        <section className="jr-stats container">
+          {STATS.map(([n, l], i) => <Reveal key={l} className="jr-stat" delay={i * 60}><b>{n}</b><span>{l}</span></Reveal>)}
         </section>
 
         <div className="container">
@@ -300,6 +331,46 @@ export function Journey() {
                 <p>Added Google sign-in and multilingual worker profiles, distributed tracing and semantic search, iOS simulator and sign-in fixes, and kept careful test and handoff notes.</p>
                 <ul className="chips">{['Google sign-in', 'Tracing', 'Testing', 'Docs'].map((c) => <li key={c}>{c}</li>)}</ul>
               </div>
+            </Reveal>
+          </section>
+
+          <section className="jr-wall">
+            <Reveal><span className="kicker"><i />Behind the build</span><h2 className="h-xl left">The part nobody sees.</h2></Reveal>
+            <div className="wall">
+              {PHOTOS.map((p, i) => (
+                <Reveal key={p.src} className={`wall-item ${p.cls ?? ''}`} delay={(i % 3) * 70}>
+                  <img src={`/journey/${p.src}.jpg`} alt={p.cap} loading="lazy" />
+                  <span>{p.cap}</span>
+                </Reveal>
+              ))}
+            </div>
+          </section>
+
+          <section className="jr-commits">
+            <Reveal><span className="kicker"><i />The effort, in commits</span><h2 className="h-xl left">101 commits. Every one shipped something.</h2></Reveal>
+            <div className="bars">
+              {PER_DAY.map(([d, n], i) => (
+                <Reveal key={d} className="bar" delay={i * 90}>
+                  <b>{n}</b><i style={{ height: `${(n / max) * 100}%` }} /><span>{d}</span>
+                </Reveal>
+              ))}
+            </div>
+            <p className="muted">Commits per build day from our Git history: 49,847 lines added and 5,348 removed across 1,095 file changes.</p>
+          </section>
+
+          <section className="jr-ui">
+            <Reveal><span className="kicker"><i />How the app changed</span><h2 className="h-xl left">Four versions of one screen.</h2></Reveal>
+            <div className="evo">
+              {UI.map((u, i) => (
+                <Reveal key={u.src} className="evo-step" delay={i * 90}>
+                  <div className="evo-phone"><img src={`/journey/${u.src}.jpg`} alt={u.title} loading="lazy" /></div>
+                  <span className="evo-when">{u.when}</span><b>{u.title}</b><p>{u.text}</p>
+                </Reveal>
+              ))}
+            </div>
+            <Reveal className="evo-web">
+              <div><span className="evo-when">29 Nov · first website</span><img src="/journey/web-v1.jpg" alt="The first KamSathi website" loading="lazy" /></div>
+              <p>The first website was one long page of text and screenshots. The one you are reading has a crane you can swing, a Sathi that follows your cursor, and real app screens in every phone.</p>
             </Reveal>
           </section>
 
@@ -325,7 +396,7 @@ export function Journey() {
           </section>
 
           <section className="jr-gallery">
-            <Says>More photos from the build are coming soon!</Says>
+            <Says>And we are not done. Next stop: a real production line.</Says>
           </section>
         </div>
       </main>
