@@ -16,7 +16,29 @@ const ApkButton = () => <a className="pill pill-primary" href={APK} download><Ic
 const Kicker = ({ children }: { children: string }) => <span className="kicker"><i />{children}</span>;
 const LogoMark = ({ size = 40 }: { size?: number }) => <img className="logo-mark" src="/visuals/sathi-3d.webp" width={size} height={size} alt="" />;
 
-const NAV = [['story', 'How it works'], ['journey', 'Rollout'], ['product', 'Features'], ['integrations', 'Integrations'], ['trust', 'Security'], ['faq', 'FAQ']];
+/** Start the demo film from any "Live demo" link; the click counts as the gesture that lets it play with sound. */
+function playFilm() {
+  const v = document.querySelector<HTMLVideoElement>('#watch video');
+  if (!v) return;
+  v.preload = 'auto';
+  setTimeout(() => { v.play().catch(() => {}); }, 600);
+}
+
+/** Begin buffering the film well before it scrolls into view, so it plays at once. */
+function useFilmPreload() {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = ref.current; if (!v) return;
+    const warm = () => { v.preload = 'auto'; v.load(); io.disconnect(); };
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) warm(); }, { rootMargin: '2500px 0px' });
+    io.observe(v);
+    const t = setTimeout(warm, 4000);
+    return () => { io.disconnect(); clearTimeout(t); };
+  }, []);
+  return ref;
+}
+
+const NAV = [['watch', 'Live demo'], ['story', 'How it works'], ['journey', 'Rollout'], ['product', 'Features'], ['integrations', 'Integrations'], ['trust', 'Security'], ['faq', 'FAQ']];
 
 const BUILT_ON: { brand?: BrandName; word?: 'salesforce' | 'servicenow'; label?: string }[] = [
   { brand: 'gemini', label: 'Google Gemini' }, { brand: 'cloud', label: 'Google Cloud' }, { brand: 'firebase', label: 'Firebase' },
@@ -121,7 +143,7 @@ function Nav() {
     <header className={`nav ${open ? 'open' : ''} ${dark ? 'nav-dark' : ''}`}>
       <nav className="nav-in" aria-label="Main">
         <a className="brand" href="#top" aria-label="KamSathi home"><LogoMark /><span>KamSathi</span></a>
-        <ul className="nav-links" id="nav-links" onClick={(e) => { if ((e.target as HTMLElement).tagName === 'A') setOpen(false); }}>
+        <ul className="nav-links" id="nav-links" onClick={(e) => { const a = e.target as HTMLElement; if (a.tagName !== 'A') return; setOpen(false); if (a.getAttribute('href') === '#watch') playFilm(); }}>
           {NAV.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}
           <li className="nav-only-m"><a href={PORTAL} rel="noopener">Admin login</a></li>
         </ul>
@@ -232,7 +254,7 @@ function Hero() {
         <span className="hat-shadow" aria-hidden="true" />
         <div className="hero-foot">
           <p className="lead">The voice companion for frontline teams. Workers report breakdowns, apply for leave and raise complaints by speaking, in their own language.</p>
-          <div className="ctas"><ApkButton /><a className="link-arrow" href="#watch">Watch the film <Icon name="arrow" /></a></div>
+          <div className="ctas"><ApkButton /><a className="link-arrow" href="#watch" onClick={playFilm}>Watch the film <Icon name="arrow" /></a></div>
         </div>
         <p className="hero-meta"><Brand name="gemini" size={16} /> Built on Gemini Live<span>Android now · Google Play and App Store soon</span></p>
         <div className="hero-stage" aria-hidden="true">
@@ -423,6 +445,7 @@ function Loader() {
 }
 
 export function App() {
+  const filmRef = useFilmPreload();
   return (
     <>
       <Loader />
@@ -499,7 +522,7 @@ export function App() {
           <div className="container center">
             <Reveal><Kicker>The film · 1:43</Kicker></Reveal>
             <SplitText text="See KamSathi at work." className="h-xl" />
-            <Reveal className="film"><video src="/media/kamsathi-film.mp4" poster="/media/film-poster.jpg" controls playsInline preload="metadata" aria-label="KamSathi demo film" /></Reveal>
+            <Reveal className="film"><video ref={filmRef} src="/media/kamsathi-film.mp4" poster="/media/film-poster.jpg" controls playsInline preload="metadata" aria-label="KamSathi demo film" /></Reveal>
           </div>
         </section>
 

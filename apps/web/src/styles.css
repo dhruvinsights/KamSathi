@@ -766,3 +766,29 @@ h1, h2, h3, h4, p { margin: 0; }
 .ch-card p + p span { background: #E6F4EA; color: #188038; }
 .jr-gallery { padding: 30px 0 80px; }
 .pg-hero .h-xl { font-size: clamp(40px, 5vw, 74px); }
+
+/* Judges-only notice on the unlisted guide */
+.judge-note{position:relative;z-index:5;max-width:1100px;margin:16px auto 0;padding:12px 18px;display:flex;gap:10px;align-items:flex-start;border-radius:14px;background:#FFF6DB;border:1px solid #F2D27A;color:#5A4300;font-size:15px;line-height:1.45}
+.judge-note svg{flex:none;width:18px;height:18px;margin-top:2px}
+@media (max-width:1140px){.judge-note{margin:12px 16px 0}}
+
+/* Quick preview of the film, deck and papers on the judges' guide */
+.pv { padding: 60px 0 30px; }
+.pv-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.pv-tabs button { font: inherit; font-size: 15px; font-weight: 600; padding: 9px 16px; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--ink-2); cursor: pointer; }
+.pv-tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pv-stage { position: relative; margin: 0 auto; background: #0B0C0F; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 70px -30px rgba(15,20,60,.45); }
+.pv-stage.wide { max-width: 1000px; aspect-ratio: 16 / 9; }
+.pv-stage.paper { max-width: 640px; aspect-ratio: 1 / 1.414; background: #E9EBF3; }
+.pv-stage video, .pv-stage img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.pv-stage img { cursor: pointer; }
+.pv-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(11,12,15,.6); color: #fff; font-size: 28px; line-height: 1; cursor: pointer; }
+.pv-arrow.l { left: 10px; } .pv-arrow.r { right: 10px; }
+.pv-arrow:disabled { opacity: .25; cursor: default; }
+.pv-bar { max-width: 1000px; margin: 14px auto 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 15px; }
+.pv-links { display: flex; gap: 16px; }
+.pv-links a { color: var(--accent); font-weight: 600; }
+.pv-thumbs { max-width: 1000px; margin: 14px auto 0; display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+.pv-thumbs button { flex: none; width: 84px; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: #fff; cursor: pointer; }
+.pv-thumbs button.on { border-color: var(--accent); }
+.pv-thumbs img { display: block; width: 100%; }

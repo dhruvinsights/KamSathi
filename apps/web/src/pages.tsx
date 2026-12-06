@@ -80,6 +80,62 @@ const FEATURES: [IconName, string, string][] = [
   ['gauge', 'Supervisor portal', 'Live tickets, approvals, HR, complaints and voice activity.'],
 ];
 
+/** Everything a judge may want to look at quickly: the film, the deck and the three papers, previewed page by page. */
+const FILES = '/judges-b925c3-files';
+const DOCS = [
+  { id: 'film', label: 'Demo film', pages: 0, note: '1:43 walkthrough of the app and portal' },
+  { id: 'pitch-deck', label: 'Pitch deck', pages: 18, note: '18 slides', pdf: true },
+  { id: 'technical', label: 'Technical', pages: 6, note: 'Architecture, voice and noise handling, scale to 1M users', pdf: true, docx: true },
+  { id: 'marketing', label: 'Marketing', pages: 6, note: 'Market evidence, personas, positioning, channels', pdf: true, docx: true },
+  { id: 'gtm', label: 'Go-to-market', pages: 5, note: 'Market size, pricing, sales motion, launch plan', pdf: true, docx: true },
+];
+
+function Preview() {
+  const [doc, setDoc] = useState(DOCS[0]);
+  const [page, setPage] = useState(1);
+  const pick = (d: typeof DOCS[number]) => { setDoc(d); setPage(1); };
+  const go = (n: number) => setPage((p) => Math.min(doc.pages, Math.max(1, p + n)));
+  return (
+    <section className="pv" id="preview">
+      <div className="container">
+        <span className="ch-n">Quick preview</span>
+        <h2 className="ch-h">Film, deck and papers, right here.</h2>
+        <div className="pv-tabs" role="tablist">
+          {DOCS.map((d) => <button key={d.id} role="tab" aria-selected={doc.id === d.id} className={doc.id === d.id ? 'on' : ''} onClick={() => pick(d)}>{d.label}</button>)}
+        </div>
+        <div className={`pv-stage ${doc.id === 'pitch-deck' || doc.id === 'film' ? 'wide' : 'paper'}`}>
+          {doc.id === 'film' ? (
+            <video src="/media/kamsathi-film.mp4" poster="/media/film-poster.jpg" controls playsInline preload="auto" aria-label="KamSathi demo film" />
+          ) : (
+            <>
+              <img key={doc.id + page} src={`${FILES}/${doc.id}/${page}.jpg`} alt={`${doc.label}, page ${page} of ${doc.pages}`} onClick={() => go(1)} />
+              {page < doc.pages && <link rel="prefetch" href={`${FILES}/${doc.id}/${page + 1}.jpg`} />}
+              <button className="pv-arrow l" onClick={() => go(-1)} disabled={page === 1} aria-label="Previous page">‹</button>
+              <button className="pv-arrow r" onClick={() => go(1)} disabled={page === doc.pages} aria-label="Next page">›</button>
+            </>
+          )}
+        </div>
+        <div className="pv-bar">
+          <span className="muted">{doc.note}{doc.pages ? ` · page ${page} of ${doc.pages}` : ''}</span>
+          <span className="pv-links">
+            {doc.pdf && <a href={`${FILES}/${doc.id}.pdf`} target="_blank" rel="noopener">Open PDF</a>}
+            {doc.docx && <a href={`${FILES}/${doc.id}.docx`} download>Download Word</a>}
+          </span>
+        </div>
+        {doc.pages > 0 && (
+          <div className="pv-thumbs">
+            {Array.from({ length: doc.pages }, (_, i) => (
+              <button key={i} className={page === i + 1 ? 'on' : ''} onClick={() => setPage(i + 1)} aria-label={`Page ${i + 1}`}>
+                <img src={`${FILES}/${doc.id}/${i + 1}.jpg`} alt="" loading="lazy" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function Guide() {
   const worker = JUDGES.filter((j) => j.id.startsWith('W'));
   const sup = JUDGES.find((j) => j.id.startsWith('S'));
@@ -87,17 +143,22 @@ export function Guide() {
     <div className="page">
       <PageNav />
       <main>
+        <div className="judge-note" role="note">
+          <Icon name="shield" /> <span><b>For hackathon judges only.</b> These logins are for testing. Please do not share this page or post it publicly. The page is unlisted and will be removed after the hackathon.</span>
+        </div>
         <section className="pg-hero">
           <div className="container pg-hero-in">
             <div>
               <span className="kicker"><i />KamSathi guide · 3 minutes</span>
               <h1 className="h-xl left">Namaste! Let me<br />show you around.</h1>
               <p className="sub left">Install the app, sign in with the judge login, talk to me, and watch your requests land in the supervisor portal live. Everything you need is on this page.</p>
-              <div className="ctas left"><a className="pill pill-primary" href={APK} download><Icon name="download" /> Download for Android</a><a className="link-arrow" href="#logins">Get the logins <Icon name="arrow" /></a></div>
+              <div className="ctas left"><a className="pill pill-primary" href={APK} download><Icon name="download" /> Download for Android</a><a className="link-arrow" href="#logins">Get the logins <Icon name="arrow" /></a><a className="link-arrow" href="#preview">Film, deck and papers <Icon name="arrow" /></a></div>
             </div>
             <div className="pg-hero-sathi"><Sathi size={300} className="sathi-pop" /></div>
           </div>
         </section>
+
+        <Preview />
 
         <div className="container book">
           <Chapter n={1} title="Your logins" id="logins">
