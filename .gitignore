@@ -25,3 +25,5 @@ kamsathi-secrets.env
 services/ops-api/.demo-users.json
 .firebase/
 apps/web/public/downloads/
+services/ops-api/.judge-users.json
+apps/web/src/judges.local.json

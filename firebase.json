@@ -50,7 +50,17 @@
       "ignore": [
         "**/.*"
       ],
-      "cleanUrls": true
+      "cleanUrls": true,
+      "rewrites": [
+        {
+          "source": "/guide",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/journey",
+          "destination": "/index.html"
+        }
+      ]
     }
   ]
 }
