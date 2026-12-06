@@ -1050,3 +1050,18 @@ h1, h2, h3, h4, p { margin: 0; }
 .ms-say { background: #0B0C0F; color: #fff; border-radius: 18px; padding: 12px 18px; font-size: 17px; margin-bottom: 8px; animation: sgIn .4s cubic-bezier(.2,1.4,.4,1); }
 .d-ms { position: absolute; left: 0; bottom: 40px; transform: rotate(-10deg); }
 @media (max-width: 860px) { .ms-in { grid-template-columns: 1fr; padding: 26px; } }
+
+/* Template deck on the web: image slides with animated transitions */
+.dk2 { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 18px; background: #0B0C0F; box-shadow: 0 30px 70px -30px rgba(15,20,60,.5); user-select: none; touch-action: pan-y; }
+.dk2:fullscreen { border-radius: 0; aspect-ratio: auto; width: 100vw; height: 100vh; display: grid; place-items: center; }
+.dk2-slide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; cursor: pointer; animation: dk2In .75s cubic-bezier(.2,.8,.2,1) both; }
+.dk2-slide.back { animation-name: dk2Back; }
+@keyframes dk2In { from { opacity: 0; transform: translateX(4%) scale(1.04); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes dk2Back { from { opacity: 0; transform: translateX(-4%) scale(1.04); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.dk2-ctl { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 99px; background: rgba(11,12,15,.72); color: #fff; font-size: 13px; opacity: .3; transition: opacity .3s; z-index: 2; backdrop-filter: blur(8px); }
+.dk2:hover .dk2-ctl { opacity: 1; }
+.dk2-ctl button { border: 0; background: transparent; color: #fff; font: inherit; font-size: 20px; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; }
+.dk2-ctl button:disabled { opacity: .3; }
+.dk2-ctl .dk2-full { width: auto; font-size: 13px; font-weight: 600; padding: 0 12px; background: #4F5BF0; border-radius: 99px; }
+.dk2-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.1); z-index: 2; }
+.dk2-prog i { display: block; height: 100%; background: linear-gradient(90deg, #4F5BF0, #E66BD9); transition: width .5s; }

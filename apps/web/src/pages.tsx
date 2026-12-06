@@ -84,7 +84,7 @@ const FEATURES: [IconName, string, string][] = [
 /** Everything a judge may want to look at quickly: the film, the deck and the three papers, previewed page by page. */
 const FILES = '/judges-b925c3-files';
 const DOCS = [
-  { id: 'pitch-deck', label: 'Pitch deck', pages: 0, note: 'Live animated deck · click or use ← → · press F or Present for fullscreen', pdf: true, pptx: true },
+  { id: 'pitch-deck', label: 'Pitch deck', pages: 0, note: '18 slides, official template · click, swipe or use ← → · press F or Present for fullscreen', pdf: true, pptx: true },
   { id: 'film', label: 'Demo film', pages: 0, note: '1:43 walkthrough of the app and portal' },
   { id: 'technical', label: 'Technical', pages: 6, note: 'Architecture, voice and noise handling, scale to 1M users', pdf: true, docx: true },
   { id: 'marketing', label: 'Marketing', pages: 6, note: 'Market evidence, personas, positioning, channels', pdf: true, docx: true },
