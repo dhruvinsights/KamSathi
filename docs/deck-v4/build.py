@@ -443,11 +443,39 @@ tb(pd, 6.7, 2.6, 2.85, 2.55, [
     [('Security: ', {'bold': True, 'size': 7.5, 'color': INK}), ('least-privilege CRM users, deny-all database rules, secret scanning on every commit, penetration testing under way', {'size': 7})],
 ])
 
+# ---------- New · Every screen we designed (after features) ----------
+ui = dup_base(S[12], 10)
+header(ui, 'WIREFRAMES / MOCK-UPS · EVERY APP SCREEN', '21 app screens, one design system',
+       'Hundreds of design changes made me look like this. Every screen is real and running.', badge_w=3.6)
+shots = ['app-assets-04-home', 'app-assets-10-voice-complaint', 'app-assets-07-leave-salary', 'app-assets-06-voice', 'app-app-01-language', 'app-android-welcome',
+         'app-android-sos', 'app-android-company', 'app-android-tickets', 'app-app-05-menu', 'app-android-profile', 'app-android-hr']
+for k, n in enumerate(shots):
+    xx, yy = 0.4 + (k % 6) * 1.0, 1.5 + (k // 6) * 1.92
+    card(ui, xx, yy, 0.92, 1.84, fill='111218', line=None, radius=0.12)
+    pic(ui, A + n + '.jpg', xx + 0.04, yy + 0.04, 0.84, 1.76)
+card(ui, 6.5, 1.5, 3.1, 3.76, fill='F4F5FF')
+tb(ui, 6.6, 1.56, 2.95, 3.65, [
+    [('Premium design system', {'bold': True, 'size': 10, 'color': ACC})],
+    [('One set of tokens in the app, portal and website', {'size': 7.5})],
+    [('', {'size': 4})],
+    [('Colour  ', {'bold': True, 'size': 7.5, 'color': INK}), ('indigo #4F5BF0, paper #F7F8FC, night #0B0C0F, safety yellow', {'size': 7})],
+    [('Type  ', {'bold': True, 'size': 7.5, 'color': INK}), ('Bricolage Grotesque, Inter, Noto Sans Devanagari', {'size': 7})],
+    [('Mascot  ', {'bold': True, 'size': 7.5, 'color': INK}), ('Sathi, drawn by hand: 6 moods, 6 gestures, no 3D engine', {'size': 7})],
+    [('Language  ', {'bold': True, 'size': 7.5, 'color': INK}), ('every screen in the worker\'s own script, 29 languages', {'size': 7})],
+    [('', {'size': 4})],
+    [('Iteration', {'bold': True, 'size': 10, 'color': ACC})],
+    [('4 versions of the home screen: cards → voice orb → language first → Sathi', {'size': 7})],
+    [('17 bug-fix commits, 6 hard problems solved (silent speaker, wake phrase restarts, Hindi script, duplicate tickets, tour narration, AI quotas)', {'size': 7})],
+    [('', {'size': 4})],
+    [('Real Android and iPhone screens, Hindi shown', {'size': 6.5, 'italic': True})],
+])
+doodle(ui, 6.75, 4.82, 2.8, '100s of design changes!', 13, -3)
+
 # ---------- Order: drop "Just say it" (6), "Trust" (13) and "Impact" (15); benchmarks after slide 12 ----------
 lst = prs.slides._sldIdLst
 ids = list(lst)
-bench_id, scale_id, pdlc_id = ids[18], ids[19], ids[20]
-order = [ids[i] for i in (0, 1, 2, 3, 4, 6, 7, 8, 9)] + [scale_id] + [ids[i] for i in (10, 11)] + [bench_id, pdlc_id] + [ids[i] for i in (13, 15, 16, 17)]
+bench_id, scale_id, pdlc_id, ui_id = ids[18], ids[19], ids[20], ids[21]
+order = [ids[i] for i in (0, 1, 2, 3, 4)] + [ui_id] + [ids[i] for i in (6, 7, 8, 9)] + [scale_id] + [ids[i] for i in (10, 11)] + [bench_id, pdlc_id] + [ids[i] for i in (13, 15, 16, 17)]
 for i in (5, 12, 14):
     prs.part.drop_rel(ids[i].get(qn('r:id')))
 for el in ids:

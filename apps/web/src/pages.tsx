@@ -84,7 +84,7 @@ const FEATURES: [IconName, string, string][] = [
 /** Everything a judge may want to look at quickly: the film, the deck and the three papers, previewed page by page. */
 const FILES = '/judges-b925c3-files';
 const DOCS = [
-  { id: 'pitch-deck', label: 'Pitch deck', pages: 0, note: '18 slides, official template · click, swipe or use ← → · press F or Present for fullscreen', pdf: true, pptx: true },
+  { id: 'pitch-deck', label: 'Pitch deck', pages: 0, note: '19 slides, official template · click, swipe or use ← → · press F or Present for fullscreen', pdf: true, pptx: true },
   { id: 'film', label: 'Demo film', pages: 0, note: '1:43 walkthrough of the app and portal' },
   { id: 'technical', label: 'Technical', pages: 6, note: 'Architecture, voice and noise handling, scale to 1M users', pdf: true, docx: true },
   { id: 'marketing', label: 'Marketing', pages: 6, note: 'Market evidence, personas, positioning, channels', pdf: true, docx: true },
@@ -379,6 +379,14 @@ export function Journey() {
         </section>
 
         <div className="container">
+          <section className="jr-film" data-sathi="laugh|This is me at work. Press play!">
+            <Reveal><span className="kicker"><i />The demo film</span><h2 className="h-xl left">Watch me work, end to end.</h2></Reveal>
+            <Reveal className="jr-yt">
+              <iframe src="https://www.youtube-nocookie.com/embed/82uAuXLTNyE?rel=0" title="KamSathi demo film" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+            </Reveal>
+            <p className="muted">Also on YouTube: <a href="https://youtu.be/82uAuXLTNyE" target="_blank" rel="noopener">youtu.be/82uAuXLTNyE</a></p>
+          </section>
+
           <section className="jr-people" data-sathi="love|These two built me. Dhruv leads, Kunal keeps everything running.">
             <Reveal className="person lead">
               <img className="round" src="/team/dhruv.png" alt="Dhruv Chaturvedi" />

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * The prototype deck (official Build with Gemini template), presented on the web: slides glide in with a
  * soft zoom, and the deck can go fullscreen and be driven with the keyboard, a click or a swipe.
  */
-const COUNT = 18;
+const COUNT = 19;
 const src = (n: number) => `/judges-b925c3-files/pitch-deck/${n}.jpg`;
 
 export function Deck({ start = 0 }: { start?: number; still?: boolean }) {
