@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { onIdTokenChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
+import { onIdTokenChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
 import { auth } from './firebase';
 import { call, OPS_URL, type AuditRow, type Ticket, type Worker } from './api';
 import { usePortalData, type PortalState as PortalData } from './data';
@@ -41,7 +41,13 @@ export function App() {
     call<{ worker: Me }>(user.token, '/v1/auth/session').then((r) => {
       if (r.worker.role === 'operator') { setErr('This portal is for supervisors and technicians.'); signOut(auth); return; }
       setMe(r.worker); setErr(null);
-    }).catch((e) => { setErr((e as Error).message); signOut(auth); });
+    }).catch((e) => {
+      const code = (e as { code?: string }).code;
+      const email = user.u.email ?? 'this account';
+      setErr(code === 'not_registered' ? `${email} is not set up for the portal yet. Ask your KamSathi admin to add it, or request access below.`
+        : (e as Error).message || 'Could not reach KamSathi. Check your connection and try again.');
+      signOut(auth);
+    });
   }, [user?.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const logout = useCallback(() => { forgetGoogle(); signOut(auth).catch(() => {}); }, []);
@@ -55,14 +61,24 @@ function Login({ initialError }: { initialError: string | null }) {
   const [password, setPassword] = useState('');
   const [err, setErr] = useState<string | null>(initialError);
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   useEffect(() => setErr(initialError), [initialError]);
+  const reset = async () => {
+    setNote(null);
+    if (!email.trim().includes('@')) { setErr('Type your email above, then tap Forgot password.'); return; }
+    try { await sendPasswordResetEmail(auth, email.trim()); setErr(null); setNote(`If ${email.trim()} has an account, a reset link is on its way. Check your inbox and spam.`); }
+    catch { setErr('Could not send the reset email. Check the address and try again.'); }
+  };
   const go = async (fn: () => Promise<unknown>) => {
     setBusy(true); setErr(null);
     try { await fn(); } catch (e) {
       const code = (e as { code?: string }).code ?? '';
-      setErr(code === 'auth/invalid-credential' ? 'Wrong email or password'
+      setErr(code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' ? 'Wrong email or password'
+        : code === 'auth/too-many-requests' ? 'Too many attempts. Wait a minute, or reset your password.'
+        : code === 'auth/popup-blocked' ? 'Your browser blocked the Google window. Allow pop-ups for this site and try again.'
+        : code === 'auth/network-request-failed' ? 'No connection. Check your internet and try again.'
         : code === 'auth/operation-not-allowed' ? 'Google sign-in is not enabled yet. Use email and password.'
-        : code === 'auth/popup-closed-by-user' ? null : (e as Error).message);
+        : code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' ? null : (e as Error).message);
     } finally { setBusy(false); }
   };
   return (
@@ -76,8 +92,11 @@ function Login({ initialError }: { initialError: string | null }) {
         <label>Email<input className="input" value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="username" placeholder="you@company.com" autoFocus /></label>
         <label>Password<input className="input" value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete="current-password" /></label>
         <button type="submit" className="btn wide" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <button type="button" className="linkbtn" onClick={reset}>Forgot password?</button>
         {err && <p className="error">{err}</p>}
-        <p className="muted small">Google sign-in works after you link Google under Integrations.</p>
+        {note && <p className="ok-note">{note}</p>}
+        <p className="muted small">For supervisors and admins. Workers use the KamSathi app.
+          {' '}New company or need access? <a href="mailto:dhruvchaturvedi999@gmail.com?subject=KamSathi%20portal%20access">Request access</a>.</p>
       </form>
     </div>
   );

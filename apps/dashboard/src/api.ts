@@ -46,6 +46,6 @@ export async function call<T>(token: string | null, path: string, init: RequestI
     headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(init.headers ?? {}) },
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(body.message ?? res.statusText), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(body.message ?? res.statusText), { status: res.status, code: body.error as string | undefined });
   return body as T;
 }
