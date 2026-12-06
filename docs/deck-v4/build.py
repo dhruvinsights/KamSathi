@@ -372,6 +372,12 @@ for sid, t in [(90, 'No HR on site: questions wait for days'), (93, 'Wages cut, 
                (102, 'Avoidable resignations and layoffs')]:
     set_runs(s, sid, t)
 ring(s, 6.55, 2.75, 2.2, 0.42)
+for x in s.shapes:
+    if x.has_text_frame and x.text_frame.text.startswith('KAMSATHI SAYS'):
+        runs = [r for para in x.text_frame.paragraphs for r in para.runs]
+        runs[-1].text = 'HR teams lose their whole day to the same pay and leave questions. I answer them in seconds.'
+        for r in runs[1:-1]:
+            r.text = ''
 doodle(s, 8.05, 2.52, 1.9, 'problems everywhere!', 11, -4)
 
 # ---------- New · Scalability plan (after architecture) ----------
