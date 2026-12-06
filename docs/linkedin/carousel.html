@@ -9,7 +9,7 @@
   :root { --ink: #14151A; --accent: #4F5BF0; --pink: #E14FC0; --yellow: #FFC531; --night: #0B0C0F; --paper: #F7F8FC; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: Inter, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .pg { position: relative; width: 1080px; height: 1350px; overflow: hidden; page-break-after: always; background: var(--paper); padding: 76px 72px; }
+  .pg { position: relative; width: 1080px; height: 1350px; overflow: hidden; page-break-after: always; background: radial-gradient(45% 35% at 100% 0%, rgba(79,91,240,.22), transparent 70%), radial-gradient(40% 30% at 0% 60%, rgba(225,79,192,.16), transparent 70%), radial-gradient(45% 30% at 80% 100%, rgba(255,197,49,.28), transparent 70%), radial-gradient(circle, rgba(79,91,240,.13) 1.6px, transparent 1.8px) 0 0 / 28px 28px, var(--paper); padding: 64px 64px; }
   .dark { background: radial-gradient(60% 45% at 90% 5%, rgba(255,143,227,.55) 0%, rgba(255,143,227,0) 60%), radial-gradient(70% 55% at 0% 100%, rgba(255,197,49,.35) 0%, rgba(255,197,49,0) 60%), linear-gradient(160deg, #2F2CC4 0%, #5B3FE6 50%, #9B3FD8 100%); color: #fff; }
   .pop { background: linear-gradient(150deg, #4F5BF0 0%, #8A4FF0 45%, #E14FC0 100%); color: #fff; }
   h1, h2 { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; letter-spacing: -.05em; line-height: .92; }
@@ -63,16 +63,23 @@
 
 <!-- 1 · Cover -->
 <section class="pg">
-  <div class="sponsor" style="width: 520px; margin: -10px auto 0;"><img src="img/sponsors-ink.png" alt="YourStory presents Build with Google Gemini, with support from Google Cloud, powered by Hack2skill" /></div>
-  <div style="margin-top: 26px;"><span class="ribbon">🎉 Shortlisted in the ideation round</span></div>
-  <div class="kick" style="margin-top: 30px;">Our hackathon dev journey</div>
-  <h1 style="margin-top: 14px; font-size: 84px; width: 540px;">4 days.<br />104 commits.<br /><span class="hl">1 voice</span><br />for every<br />frontline<br />worker.</h1>
-  <div class="phone" style="position: absolute; right: 230px; top: 470px; width: 240px; transform: rotate(-7deg); z-index: 2;"><img src="img/app-assets-04-home.jpg" alt="" /></div>
-  <div class="phone" style="position: absolute; right: 40px; top: 430px; width: 250px; transform: rotate(6deg); z-index: 3;"><img src="img/app-assets-10-voice-complaint.jpg" alt="" /></div>
-  <img class="sathi" src="../../apps/web/public/visuals/sathi-3d.webp" style="right: 380px; top: 930px; width: 180px; z-index: 4;" alt="" />
-  <div class="doodle" style="right: 70px; top: 340px; transform: rotate(5deg);">the real app ↓</div>
-  <div class="bubble" style="left: 72px; bottom: 90px; width: 560px; font-size: 26px;"><small>KAMSATHI SAYS</small>Namaste! I'm <b>KamSathi</b> 👋 Swipe to see how my team built me in 4 days.</div>
-  <div class="doodle" style="right: 80px; bottom: 110px;">swipe →</div>
+  <div class="sponsor" style="width: 500px; margin: -16px auto 0;"><img src="img/sponsors-ink.png" alt="YourStory presents Build with Google Gemini, with support from Google Cloud, powered by Hack2skill" /></div>
+  <div style="margin-top: 14px; display: flex; gap: 12px; flex-wrap: wrap;"><span class="ribbon">🎉 Shortlisted in the ideation round</span><span class="ribbon" style="background: var(--accent); color: #fff; transform: rotate(1deg);">🚀 Still building: prototype round</span></div>
+  <div class="kick" style="margin-top: 26px;">Our hackathon dev journey</div>
+  <h1 style="margin-top: 12px; font-size: 76px; width: 520px;">4 days.<br />104 commits.<br /><span class="hl">1 voice</span><br />for every<br />frontline<br />worker.</h1>
+  <div class="phone" style="position: absolute; right: 340px; top: 450px; width: 200px; transform: rotate(-10deg); z-index: 1;"><img src="img/app-assets-07-leave-salary.jpg" alt="" /></div>
+  <div class="phone" style="position: absolute; right: 175px; top: 400px; width: 220px; transform: rotate(-3deg); z-index: 2;"><img src="img/app-assets-04-home.jpg" alt="" /></div>
+  <div class="phone" style="position: absolute; right: 24px; top: 360px; width: 230px; transform: rotate(6deg); z-index: 3;"><img src="img/app-assets-10-voice-complaint.jpg" alt="" /></div>
+  <div class="doodle" style="right: 60px; top: 300px; transform: rotate(4deg);">the real app ↓</div>
+  <div class="grid" style="position: absolute; left: 64px; right: 64px; top: 965px; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+    <div class="card stat" style="padding: 18px 20px;"><b style="color: var(--accent); font-size: 60px;">21</b><span>app screens</span></div>
+    <div class="card stat" style="padding: 18px 20px;"><b style="color: var(--pink); font-size: 60px;">29</b><span>languages</span></div>
+    <div class="card stat" style="padding: 18px 20px;"><b style="color: var(--accent); font-size: 60px;">20</b><span>AI agent actions</span></div>
+    <div class="card stat" style="padding: 18px 20px;"><b style="color: var(--pink); font-size: 60px;">65/65</b><span>tests passing</span></div>
+  </div>
+  <img class="sathi" src="../../apps/web/public/visuals/sathi-3d.webp" style="right: 60px; bottom: 30px; width: 200px; z-index: 4;" alt="" />
+  <div class="bubble" style="left: 64px; bottom: 60px; width: 640px; font-size: 26px;"><small>KAMSATHI SAYS</small>Namaste! I'm <b>KamSathi</b> 👋 Swipe to see how my team built me in 4 days, and we're <b>still going!</b></div>
+  <div class="doodle" style="right: 280px; bottom: 210px;">swipe →</div>
 </section>
 
 <!-- 2 · Why -->
@@ -104,7 +111,7 @@
 <section class="pg">
   <div class="kick">The product</div>
   <h2 style="margin-top: 22px;">No touch.<br />No typing.<br /><span class="hl">Just speak.</span></h2>
-  <div class="flow" style="width: 720px; margin-top: 40px;">
+  <div class="flow" style="width: 690px; margin-top: 36px;">
     <div><i>1</i><p><b>“Hey Google, open KamSathi”</b><span>the phone opens the app by voice</span></p></div>
     <div><i>2</i><p><b>“Line 2 phir band ho gayi”</b><span>speak in any of 29 languages</span></p></div>
     <div><i>3</i><p><b>“Ticket bana doon?” … “Haan”</b><span>read back, nothing filed without a yes</span></p></div>
@@ -112,8 +119,10 @@
     <div><i>5</i><p><b>Leave, payslip, complaints, SOS</b><span>plus answers from the company's own SOPs</span></p></div>
     <div><i>6</i><p><b>“Bye KamSathi”</b><span>and the app closes itself</span></p></div>
   </div>
-  <img class="sathi" src="../../apps/web/public/visuals/sathi-3d.webp" style="right: -20px; top: 300px; width: 300px;" alt="" />
-  <div class="doodle" style="right: 60px; top: 220px;">0 taps!</div>
+  <img class="sathi" src="../../apps/web/public/visuals/sathi-3d.webp" style="right: 20px; top: 200px; width: 230px;" alt="" />
+  <div class="phone" style="position: absolute; right: 40px; top: 520px; width: 250px; transform: rotate(5deg); z-index: 2;"><img src="img/app-assets-06-voice.jpg" alt="" /></div>
+  <div class="doodle" style="right: 60px; top: 1120px;">works in Hindi, Tamil, Marathi…</div>
+  <div class="doodle" style="right: 280px; top: 150px;">0 taps!</div>
   <div class="num">03</div><div class="swipe">→</div>
 </section>
 
@@ -137,6 +146,15 @@
   <div class="doodle" style="left: 72px; bottom: 80px;">Hindi first · 29 languages · SOS in a second</div>
 </section>
 
+<!-- 4b · All screens -->
+<section class="pg dark">
+  <div class="kick">Every screen we shipped</div>
+  <h2 style="margin-top: 18px;"><span style="color:#FFD866">21/21</span> screens.<br />All real. All running.</h2>
+  <div class="grid" style="grid-template-columns: repeat(7, 1fr); gap: 10px; margin-top: 34px;"><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-android-company.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-android-complaints.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-android-home.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-android-hr.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-android-menu.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-android-profile.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-android-sos.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-android-tickets.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-android-welcome.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-app-01-language.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-app-04-home.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-app-05-menu.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-app-06-voice.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-app-07-leave-salary.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-app-08-complaints.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-app-10-voice-complaint.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-app-11-profile.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-assets-04-home.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-assets-06-voice.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-assets-07-leave-salary.jpg" alt="" /></div><div class="phone" style="padding:5px;border-radius:22px;"><img style="border-radius:18px" src="img/app-assets-10-voice-complaint.jpg" alt="" /></div></div>
+  <div class="doodle" style="right: 64px; top: 120px; transform: rotate(5deg);">✓ every single one!</div>
+  <div class="doodle" style="left: 64px; bottom: 44px; font-size: 34px;">home · voice · tickets · leave · salary · complaints · SOS · profile · tour</div>
+</section>
+
 <!-- 5 · Design evolution + design system -->
 <section class="pg">
   <div class="kick">Design · iteration after iteration</div>
@@ -151,6 +169,10 @@
     <p style="font-size: 26px; font-weight: 800; color: var(--accent); margin-bottom: 14px;">A premium design system, used everywhere</p>
     <span class="swatch"><i style="background:#4F5BF0"></i>Indigo #4F5BF0</span><span class="swatch"><i style="background:#F7F8FC;border:1px solid #ddd"></i>Paper #F7F8FC</span><span class="swatch"><i style="background:#0B0C0F"></i>Night #0B0C0F</span><span class="swatch"><i style="background:#FFC531"></i>Safety yellow</span>
     <p style="font-size: 21px; color: #4A4D5A; margin-top: 6px;">Bricolage Grotesque + Inter + Noto Devanagari · one mascot, Sathi, drawn by hand with 6 moods · the same tokens in app, portal and website</p>
+  </div>
+  <div class="card" style="margin-top: 18px; background: #14151A; color: #fff;">
+    <p style="font-size: 26px; font-weight: 800; color: #FFD866; margin-bottom: 10px;">17 bug-fix commits. 6 hard problems solved.</p>
+    <p style="font-size: 21px; line-height: 1.5; opacity: .9;">🔇 Sathi went silent on Android &nbsp;·&nbsp; 🔁 wake phrase kept restarting &nbsp;·&nbsp; 🔤 Hindi came back in English letters &nbsp;·&nbsp; 🎫 one fault became five tickets &nbsp;·&nbsp; 🎙 tour read its own stage directions &nbsp;·&nbsp; ⛽ AI quotas ran out on demo day</p>
   </div>
   <div class="doodle" style="right: 80px; top: 150px;">that's me now! ★</div>
   <div class="num">05</div><div class="swipe">→</div>
@@ -242,7 +264,7 @@
   <img class="sathi" src="../../apps/web/public/visuals/sathi-hanging.webp" style="right: 40px; top: -60px; width: 230px;" alt="" />
   <div class="kick">What's next</div>
   <h2 style="margin-top: 22px; font-size: 96px;">Shortlisted.<br />Now the<br />prototype round.</h2>
-  <p class="big" style="margin-top: 30px; width: 700px;">We cleared the ideation round and built the prototype in 4 days. Hoping to go all the way. 🤞</p>
+  <p class="big" style="margin-top: 30px; width: 700px;">We cleared the ideation round and built the prototype in 4 days. Still going, still building for the prototype round. Hoping to go all the way. 🤞</p>
   <div class="card" style="position: relative; z-index: 4; margin-top: 36px; font-size: 28px; line-height: 1.55;">
     <b style="color: var(--accent);">kamsathi.web.app</b> · app, film and live portal<br />
     <b style="color: var(--accent);">kamsathi.web.app/journey</b> · our full build story<br />
