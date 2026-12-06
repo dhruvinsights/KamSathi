@@ -557,7 +557,7 @@ export function App() {
         <div className="container foot-grid">
           <div className="foot-brand"><a className="brand" href="#top"><LogoMark size={28} /><span>KamSathi</span></a><p>The voice companion for every frontline worker.</p><p className="built-on"><Brand name="gemini" size={14} /> Built with Google Gemini</p></div>
           <div><h4>Product</h4><a href="#story">How it works</a><a href="#product">Features</a><a href="#integrations">Integrations</a><a href="#trust">Security</a></div>
-          <div><h4>Company</h4><a href="/guide">KamSathi guide</a><a href="/journey">Our journey</a><a href="#invest">Sponsor us</a><a href="#faq">FAQ</a><a href="/privacy.html">Privacy</a></div>
+          <div><h4>Company</h4><a href="/journey">Our journey</a><a href="#invest">Sponsor us</a><a href="#faq">FAQ</a><a href="/privacy.html">Privacy</a></div>
           <div><h4>Get started</h4><a href={PORTAL} rel="noopener">Admin login</a><a href={APK} download>Android app (APK)</a><a href="#watch">Watch the film</a></div>
         </div>
         <div className="container foot-base"><span>© 2026 KamSathi · Team Googlu</span><span>Made in India for frontline teams everywhere</span></div>

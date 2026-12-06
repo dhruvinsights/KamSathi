@@ -13,6 +13,7 @@ const CONTACT = 'dhruvchaturvedi999@gmail.com';
 type Judge = { id: string; email: string; password: string; name: string };
 const found = import.meta.glob<{ default: Judge[] }>('./judges.local.json', { eager: true });
 const JUDGES: Judge[] = Object.values(found)[0]?.default ?? [];
+const onGuide = () => location.pathname.startsWith('/judges-');
 
 function PageNav() {
   return (
@@ -20,7 +21,7 @@ function PageNav() {
       <nav className="nav-in">
         <a className="brand" href="/"><img className="logo-mark" src="/visuals/sathi-3d.webp" width={40} height={40} alt="" /><span>KamSathi</span></a>
         <ul className="pg-links">
-          <li><a href="/guide">Guide</a></li><li><a href="/journey">Our journey</a></li><li><a href="/">Home</a></li>
+          {onGuide() && <li><a href={location.pathname}>Guide</a></li>}<li><a href="/journey">Our journey</a></li><li><a href="/">Home</a></li>
         </ul>
         <a className="pill pill-primary pill-sm" href={APK} download><Icon name="download" /> Android app</a>
       </nav>
@@ -278,7 +279,7 @@ function PageFoot() {
     <footer className="footer">
       <div className="container foot-base" style={{ borderTop: 0, marginTop: 0 }}>
         <span><Brand name="gemini" size={14} /> KamSathi · Team Googlu · Built with Google Gemini</span>
-        <span><a href="/">Home</a> · <a href="/guide">Guide</a> · <a href="/journey">Journey</a> · <a href="/privacy.html">Privacy</a></span>
+        <span><a href="/">Home</a>{onGuide() && <> · <a href={location.pathname}>Guide</a></>} · <a href="/journey">Journey</a> · <a href="/privacy.html">Privacy</a></span>
       </div>
     </footer>
   );
