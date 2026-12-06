@@ -302,7 +302,7 @@ links = [
     ('Android app', 'kamsathi.web.app/downloads/kamsathi.apk', 'Install and say “Hi KamSathi”'),
     ('Supervisor portal', 'kamsathi-googlu-portal.web.app', 'Explore a sample plant, no account needed'),
     ('Judges\' page', 'kamsathi.web.app/judges-b925c3', 'Test logins, one-click portal, film, deck, papers'),
-    ('Dev journey', 'kamsathi.web.app/journey', 'Photos, 101 commits, 4 versions of the app'),
+    ('Dev journey', 'kamsathi.web.app/journey', 'Photos, 104 commits, 4 versions of the app'),
     ('Demo film', 'kamsathi.web.app/#watch', '1:43, real voice, real records'),
     ('Source code', 'github.com/dhruvinsights/KamSathi', 'App, agent, API, portal, website'),
 ]
@@ -316,9 +316,11 @@ squiggle(s, 4.7, 1.42, 1.0)
 
 # ---------- 17 · Team & build journey ----------
 s = S[16]
-set_runs(s, 130, 'Team Leader · Product & Eng.')
-set_runs(s, 133, 'Co-builder · Backend & Deploy')
-set_runs(s, 135, '101')
+set_runs(s, 130, 'Team Leader · 95 commits')
+set_runs(s, 133, 'Co-builder · 9 commits')
+set_runs(s, 135, '104')
+drop(s, 128)
+pic(s, A + 'dhruv.png', 2.4, 1.55, 1.0, 1.0, cover=False)
 set_runs(s, 138, '~35K')
 set_runs(s, 141, '65')
 set_runs(s, 142, 'automated tests')
@@ -329,7 +331,7 @@ pic(s, A + 'selfie-peace.jpg', 5.25, 4.07, 2.05, 1.0)
 doodle(s, 5.35, 1.08, 1.9, 'late nights ☕', 12, -4)
 tb(s, 5.2, 5.12, 2.2, 0.2, [[('Real photos from the build', {'size': 7, 'italic': True})]], align=PP_ALIGN.CENTER)
 paras = shape(s, 159).text_frame.paragraphs
-for para, t in zip(paras, ['101 commits in 4 build days, 73 green CI runs', '4 versions of the app screen', 'Sathi drawn by hand: 6 moods, no 3D engine', 'Photos and story: kamsathi.web.app/journey']):
+for para, t in zip(paras, ['104 commits in 4 build days, 75+ green CI runs', '4 versions of the app screen', 'Sathi drawn by hand: 6 moods, no 3D engine', 'Photos and story: kamsathi.web.app/journey']):
     for k, r in enumerate(para.runs):
         r.text = t if k == 0 else ''
 
@@ -452,6 +454,23 @@ for el in ids:
     lst.remove(el)
 for el in order:
     lst.append(el)
+
+# Section headings: centre each kicker inside its badge.
+for sl in prs.slides:
+    badge = next((x for x in sl.shapes if x.name == 'Section badge'), None)
+    if not badge:
+        continue
+    for x in sl.shapes:
+        if x.has_text_frame and x.text_frame.text.isupper() and len(x.text_frame.text) > 8 and x.top < I(1.0) and x is not badge:
+            x.top, x.height = badge.top, badge.height
+            tf = x.text_frame
+            tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+            tf.margin_top = tf.margin_bottom = 0
+            tf.word_wrap = False
+            bodyPr = tf._txBody.find(qn('a:bodyPr'))
+            for c in list(bodyPr):
+                if c.tag in (qn('a:spAutoFit'), qn('a:normAutofit')):
+                    bodyPr.remove(c)
 
 # Gentle fade between slides when presented.
 P = 'http://schemas.openxmlformats.org/presentationml/2006/main'

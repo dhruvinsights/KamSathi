@@ -1065,3 +1065,5 @@ h1, h2, h3, h4, p { margin: 0; }
 .dk2-ctl .dk2-full { width: auto; font-size: 13px; font-weight: 600; padding: 0 12px; background: #4F5BF0; border-radius: 99px; }
 .dk2-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.1); z-index: 2; }
 .dk2-prog i { display: block; height: 100%; background: linear-gradient(90deg, #4F5BF0, #E66BD9); transition: width .5s; }
+
+.person img.round { border-radius: 50%; background: #EEF2FF; object-fit: cover; }

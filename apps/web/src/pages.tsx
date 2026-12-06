@@ -272,9 +272,11 @@ const CHALLENGES: [string, string, string][] = [
   ['AI quotas on demo day', 'Free tiers run out exactly when you need them.', 'Key and model failover, and a spoken “busy” message instead of silence.'],
 ];
 
-const STATS: [string, string][] = [['101', 'commits'], ['4', 'build days'], ['35k', 'lines of code'], ['1,095', 'file changes'], ['29', 'languages'], ['5', 'live services']];
-const PER_DAY: [string, number][] = [['28 Nov', 41], ['29 Nov', 23], ['5 Dec', 14], ['6 Dec', 23]];
+const STATS: [string, string][] = [['104', 'commits'], ['4', 'build days'], ['35k', 'lines of code'], ['1,203', 'file changes'], ['29', 'languages'], ['5', 'live services']];
+const PER_DAY: [string, number][] = [['28 Nov', 41], ['29 Nov', 23], ['5 Dec', 14], ['6 Dec', 26]];
 const PHOTOS: { src: string; cap: string; cls?: string }[] = [
+  { src: 'meet-website-hero', cap: 'Online review: walking Kunal through the new website on Meet.' },
+  { src: 'meet-website-features', cap: 'Feature check on a call: every phone shows the real app.' },
   { src: 'office', cap: 'Team Googlu, laptops open, the day KamSathi got its first voice.' },
   { src: 'heads-down', cap: 'Heads down: wiring the agent to real tickets.', cls: 'tall' },
   { src: 'selfie-peace', cap: 'Evening walk after the first end-to-end voice ticket worked.' },
@@ -379,18 +381,18 @@ export function Journey() {
         <div className="container">
           <section className="jr-people" data-sathi="love|These two built me. Dhruv leads, Kunal keeps everything running.">
             <Reveal className="person lead">
-              <img src="/team/team-dhruv.jpg" alt="Dhruv Chaturvedi" />
+              <img className="round" src="/team/dhruv.png" alt="Dhruv Chaturvedi" />
               <div>
-                <span className="kicker"><i />Team leader · product and engineering</span>
+                <span className="kicker"><i />Team leader · product and engineering · 95 commits</span>
                 <h2>Dhruv Chaturvedi</h2>
                 <p>Took KamSathi from idea to a working product: the voice agent on Gemini Live, the operations API, the worker app and Sathi, the supervisor portal, the Salesforce and ServiceNow integrations, Google Cloud deployment, the film and this website.</p>
                 <ul className="chips">{['Voice agent', 'Ops API', 'Mobile app', 'Portal', 'Cloud', 'Design', 'Film'].map((c) => <li key={c}>{c}</li>)}</ul>
               </div>
             </Reveal>
             <Reveal className="person">
-              <img src="/team/team-kunal.png" alt="Kunal Gola" />
+              <img className="round" src="/team/team-kunal.png" alt="Kunal Gola" />
               <div>
-                <span className="kicker"><i />Co-builder · backend and deployment</span>
+                <span className="kicker"><i />Co-builder · backend and deployment · 9 commits</span>
                 <h2>Kunal Gola</h2>
                 <p>Added Google sign-in and multilingual worker profiles, distributed tracing and semantic search, iOS simulator and sign-in fixes, and kept careful test and handoff notes.</p>
                 <ul className="chips">{['Google sign-in', 'Tracing', 'Testing', 'Docs'].map((c) => <li key={c}>{c}</li>)}</ul>
@@ -410,8 +412,8 @@ export function Journey() {
             </div>
           </section>
 
-          <section className="jr-commits" data-sathi="surprised|101 commits in 4 days? Phew!">
-            <Reveal><span className="kicker"><i />The effort, in commits</span><h2 className="h-xl left">101 commits. Every one shipped something.</h2></Reveal>
+          <section className="jr-commits" data-sathi="surprised|104 commits in 4 days? Phew!">
+            <Reveal><span className="kicker"><i />The effort, in commits</span><h2 className="h-xl left">104 commits. Every one shipped something.</h2></Reveal>
             <div className="bars">
               {PER_DAY.map(([d, n], i) => (
                 <Reveal key={d} className="bar" delay={i * 90}>
@@ -419,7 +421,7 @@ export function Journey() {
                 </Reveal>
               ))}
             </div>
-            <p className="muted">Commits per build day from our Git history: 49,847 lines added and 5,348 removed across 1,095 file changes.</p>
+            <p className="muted">Commits per build day from our Git history: 51,133 lines added and 5,694 removed across 1,203 file changes. Dhruv: 95 commits · Kunal: 9 commits.</p>
           </section>
 
           <section className="jr-ui" data-sathi="think|Look how I changed. I used to be just a shiny ball!">
