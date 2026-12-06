@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { call, OPS_URL, type AuditRow, type Machine, type Metrics, type Notification, type Reassignment, type Signup, type Ticket, type Worker, type HrRequest, type Complaint } from './api';
+import { call, isDemo, OPS_URL, type AuditRow, type Machine, type Metrics, type Notification, type Reassignment, type Signup, type Ticket, type Worker, type HrRequest, type Complaint } from './api';
 
 export type PortalData = {
   tickets: Ticket[]; audit: AuditRow[]; metrics: Metrics | null; reassign: Reassignment[];
@@ -37,6 +37,7 @@ export function usePortalData(token: string, onUnauthorized: () => void) {
 
   useEffect(() => {
     load();
+    if (isDemo()) return; // sample data: no live stream
     const es = new EventSource(`${OPS_URL}/v1/events?token=${encodeURIComponent(token)}`);
     const schedule = () => {
       if (timer.current) window.clearTimeout(timer.current);

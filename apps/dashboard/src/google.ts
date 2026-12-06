@@ -1,5 +1,6 @@
 import { GoogleAuthProvider, linkWithPopup, reauthenticateWithPopup, signInWithPopup, type User, type UserCredential } from 'firebase/auth';
 import { auth } from './firebase';
+import { askToUpgrade, isDemo } from './api';
 
 /**
  * Google Workspace from the supervisor's own Google account. The OAuth access token stays in this
@@ -47,12 +48,14 @@ export const signInWithGoogle = async () => { await signInWithPopup(auth, provid
 
 /** Portal: link Google to the signed-in KamSathi account the first time, then just refresh the token. */
 export async function connectGoogle(): Promise<GoogleSession> {
+  if (isDemo()) { askToUpgrade(); throw Object.assign(new Error('Available once your company workspace is live'), { code: 'demo_locked' }); }
   const user = auth.currentUser;
   if (!user) throw new Error('Sign in first');
   return remember(hasGoogleLinked(user) ? await reauthenticateWithPopup(user, provider()) : await linkWithPopup(user, provider()));
 }
 
 async function gapi<T>(url: string, init: RequestInit = {}): Promise<T> {
+  if (isDemo()) { askToUpgrade(); throw Object.assign(new Error('Available once your company workspace is live'), { code: 'demo_locked' }); }
   const s = googleSession();
   if (!s) throw Object.assign(new Error('Connect Google Workspace first'), { code: 'google_not_connected' });
   const res = await fetch(url, { ...init, headers: { authorization: `Bearer ${s.accessToken}`, 'content-type': 'application/json', ...(init.headers ?? {}) } });

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { onIdTokenChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
+import { createUserWithEmailAndPassword, onIdTokenChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
 import { auth } from './firebase';
-import { call, OPS_URL, type AuditRow, type Ticket, type Worker } from './api';
+import { call, setDemo, OPS_URL, type AuditRow, type Ticket, type Worker } from './api';
 import { usePortalData, type PortalState as PortalData } from './data';
 import { forgetGoogle, signInWithGoogle } from './google';
 import { KnowledgeView } from './knowledge';
+import { PLANS, Upgrade } from './upgrade';
 import { ComplaintsView, HrView } from './people';
 import { EmailDialog, exportReport, GoogleG, ScheduleDialog, shiftReportHtml, useGoogle, WorkspacePanel } from './workspace';
 
@@ -35,6 +36,10 @@ export function App() {
   const [user, setUser] = useState<{ token: string; u: User } | null | undefined>(undefined);
   const [me, setMe] = useState<Me | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  // Explore mode: no account (guest) or an account without a company workspace yet (explore).
+  const [guest, setGuest] = useState(false);
+  const [explore, setExplore] = useState(false);
+  const [plans, setPlans] = useState(false);
   useEffect(() => onIdTokenChanged(auth, async (u) => setUser(u ? { token: await u.getIdToken(), u } : null)), []);
   useEffect(() => {
     if (!user) { setMe(null); return; }
@@ -43,25 +48,40 @@ export function App() {
       setMe(r.worker); setErr(null);
     }).catch((e) => {
       const code = (e as { code?: string }).code;
-      const email = user.u.email ?? 'this account';
-      setErr(code === 'not_registered' ? `${email} is not set up for the portal yet. Ask your KamSathi admin to add it, or request access below.`
-        : (e as Error).message || 'Could not reach KamSathi. Check your connection and try again.');
+      if (code === 'not_registered') { setExplore(true); setErr(null); return; } // signed up, no company yet: explore the sample plant
+      setErr((e as Error).message || 'Could not reach KamSathi. Check your connection and try again.');
       signOut(auth);
     });
   }, [user?.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const logout = useCallback(() => { forgetGoogle(); signOut(auth).catch(() => {}); }, []);
+  const logout = useCallback(() => { forgetGoogle(); setGuest(false); setExplore(false); setDemo(false); signOut(auth).catch(() => {}); }, []);
+  if (guest || explore) {
+    setDemo(true);
+    const who = user?.u.displayName || user?.u.email || 'Guest';
+    return (
+      <>
+        <div className="demo-bar">
+          <span><b>Explore mode</b> · a sample plant with real-looking data. Look around freely; actions unlock when your company goes live.</span>
+          <button type="button" className="btn small" onClick={() => setPlans(true)}>See plans</button>
+          <button type="button" className="btn ghost small" onClick={logout}>{user ? 'Sign out' : 'Exit'}</button>
+        </div>
+        <Portal token="demo" me={{ id: 'demo', name: who, role: 'supervisor' }} onLogout={logout} />
+        <Upgrade email={user?.u.email} open={plans} onClose={() => setPlans(false)} />
+      </>
+    );
+  }
   if (user === undefined || (user && !me && !err)) return <div className="center muted">Loading…</div>;
-  if (!user || !me) return <Login initialError={err} />;
+  if (!user || !me) return <Login initialError={err} onExplore={() => setGuest(true)} />;
   return <Portal token={user.token} me={me} onLogout={logout} />;
 }
 
-function Login({ initialError }: { initialError: string | null }) {
+function Login({ initialError, onExplore }: { initialError: string | null; onExplore: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [err, setErr] = useState<string | null>(initialError);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [create, setCreate] = useState(false);
   useEffect(() => setErr(initialError), [initialError]);
   const reset = async () => {
     setNote(null);
@@ -73,7 +93,9 @@ function Login({ initialError }: { initialError: string | null }) {
     setBusy(true); setErr(null);
     try { await fn(); } catch (e) {
       const code = (e as { code?: string }).code ?? '';
-      setErr(code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' ? 'Wrong email or password'
+      setErr(code === 'auth/email-already-in-use' ? 'This email already has an account. Sign in instead.'
+        : code === 'auth/weak-password' ? 'Use a stronger password (at least 8 characters).'
+        : code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' ? 'Wrong email or password'
         : code === 'auth/too-many-requests' ? 'Too many attempts. Wait a minute, or reset your password.'
         : code === 'auth/popup-blocked' ? 'Your browser blocked the Google window. Allow pop-ups for this site and try again.'
         : code === 'auth/network-request-failed' ? 'No connection. Check your internet and try again.'
@@ -83,20 +105,38 @@ function Login({ initialError }: { initialError: string | null }) {
   };
   return (
     <div className="login-page">
-      <form className="login" onSubmit={(e) => { e.preventDefault(); go(() => signInWithEmailAndPassword(auth, email.trim(), password)); }}>
+      <aside className="login-intro">
         <Brand />
-        <h1>Admin portal</h1>
-        <p className="muted">Tickets, approvals, team and integrations for your plant.</p>
+        <h2>The control room for your frontline.</h2>
+        <p>Workers speak to KamSathi in their own language. Everything they report lands here, live: machine tickets, leave and HR requests, anonymous complaints and SOS alerts, already written to Salesforce and ServiceNow.</p>
+        <ul>
+          <li>Live tickets by line, machine and spoken language</li>
+          <li>Approve leave and sign-ups in one click</li>
+          <li>Every voice action audited, with outcome and latency</li>
+          <li>Your SOPs and documents become Sathi's answers</li>
+        </ul>
+        <button type="button" className="btn wide light" onClick={onExplore}>Explore the dashboard, no account needed</button>
+        <p className="login-price">Plans from <b>{PLANS[1].price}</b> per worker per month. Free 30-day pilot.</p>
+      </aside>
+      <form className="login" onSubmit={(e) => {
+        e.preventDefault();
+        if (create && password.length < 8) { setErr('Use at least 8 characters for the password.'); return; }
+        go(() => (create ? createUserWithEmailAndPassword : signInWithEmailAndPassword)(auth, email.trim(), password));
+      }}>
+        <h1>{create ? 'Create your account' : 'Admin portal'}</h1>
+        <p className="muted">{create ? 'Free. Explore the full dashboard with a sample plant, then go live when you are ready.' : 'Tickets, approvals, team and integrations for your plant.'}</p>
         <button type="button" className="btn ghost wide" onClick={() => go(signInWithGoogle)} disabled={busy}><GoogleG /> Continue with Google</button>
         <div className="or"><span>or</span></div>
         <label>Email<input className="input" value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="username" placeholder="you@company.com" autoFocus /></label>
-        <label>Password<input className="input" value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete="current-password" /></label>
-        <button type="submit" className="btn wide" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        <button type="button" className="linkbtn" onClick={reset}>Forgot password?</button>
+        <label>Password<input className="input" value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete={create ? 'new-password' : 'current-password'} /></label>
+        <button type="submit" className="btn wide" disabled={busy}>{busy ? 'Please wait…' : create ? 'Create account' : 'Sign in'}</button>
+        <div className="login-links">
+          {!create && <button type="button" className="linkbtn" onClick={reset}>Forgot password?</button>}
+          <button type="button" className="linkbtn" onClick={() => { setCreate((c) => !c); setErr(null); setNote(null); }}>{create ? 'I already have an account' : 'New here? Create an account'}</button>
+        </div>
         {err && <p className="error">{err}</p>}
         {note && <p className="ok-note">{note}</p>}
-        <p className="muted small">For supervisors and admins. Workers use the KamSathi app.
-          {' '}New company or need access? <a href="mailto:dhruvchaturvedi999@gmail.com?subject=KamSathi%20portal%20access">Request access</a>.</p>
+        <p className="muted small">For supervisors and admins. Workers use the KamSathi app.</p>
       </form>
     </div>
   );

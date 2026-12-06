@@ -40,7 +40,26 @@ export type Complaint = {
 export type Workspace = { company: { id: string; name: string } | null; chat_connected: boolean; chat_source: 'company' | 'server' | null; chat_space: string | null };
 export type Notification = { id: number; message: string; severity: string; created_at: string; ref_id: string | null };
 
+/**
+ * Explore mode: visitors without a company workspace see a realistic sample plant. Reads come from a bundled
+ * snapshot; anything that would change data opens the plans screen instead.
+ */
+let demo = false;
+export const isDemo = () => demo;
+export const setDemo = (on: boolean) => { demo = on; };
+export const LOCKED = 'kamsathi:locked';
+export const askToUpgrade = () => window.dispatchEvent(new Event(LOCKED));
+let sample: Record<string, unknown> | null = null;
+
 export async function call<T>(token: string | null, path: string, init: RequestInit = {}): Promise<T> {
+  if (demo) {
+    if ((init.method ?? 'GET').toUpperCase() !== 'GET') {
+      askToUpgrade();
+      throw Object.assign(new Error('Available once your company workspace is live'), { status: 402, code: 'demo_locked' });
+    }
+    sample ??= (await import('./demo-data.json')).default as Record<string, unknown>;
+    return (sample[path.split('?')[0]] ?? []) as T;
+  }
   const res = await fetch(`${OPS_URL}${path}`, {
     ...init,
     headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(init.headers ?? {}) },

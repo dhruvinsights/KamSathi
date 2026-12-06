@@ -182,3 +182,45 @@ textarea.input { resize: vertical; min-height: 80px; line-height: 1.5; }
 .linkbtn { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 14px; color: #4F5BF0; cursor: pointer; justify-self: start; align-self: flex-start; }
 .linkbtn:hover { text-decoration: underline; }
 .ok-note { color: #188038; background: #E6F4EA; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin: 0; }
+
+/* login: intro panel beside the form */
+.login-page { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 24px; padding: 32px 20px; min-height: 100vh; }
+.login-intro { flex: 1 1 380px; max-width: 520px; background: #0E1020; color: #F5F5F2; border-radius: 24px; padding: 36px; display: flex; flex-direction: column; gap: 14px; }
+.login-intro h2 { font-size: 30px; line-height: 1.15; margin: 8px 0 0; letter-spacing: -.02em; }
+.login-intro p { color: #A3A8B8; margin: 0; line-height: 1.55; }
+.login-intro ul { margin: 4px 0 8px; padding-left: 20px; color: #D9DCE6; line-height: 1.8; }
+.login-intro .brand { color: #fff; }
+.btn.light { background: #fff; color: #1F2230; }
+.btn.light:hover { background: #EEF0F6; }
+.login-price { font-size: 14px; }
+.login-price b { color: #fff; }
+.login-page .login { flex: 1 1 360px; max-width: 440px; align-self: center; }
+.login-links { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+/* explore mode banner */
+.demo-bar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 18px; background: linear-gradient(90deg, #4F5BF0, #6B5BF0); color: #fff; font-size: 14px; }
+.demo-bar span { flex: 1; min-width: 220px; }
+.demo-bar .btn.small { padding: 7px 14px; font-size: 13px; background: #fff; color: #4F5BF0; }
+.demo-bar .btn.ghost.small { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); }
+/* plans and contact */
+.up-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(14,16,32,.55); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+.up { position: relative; width: min(1040px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: #fff; border-radius: 24px; padding: 28px; box-shadow: 0 40px 100px -30px rgba(0,0,0,.5); }
+.up-x { position: absolute; right: 14px; top: 10px; border: 0; background: none; font-size: 30px; line-height: 1; color: #7A8094; cursor: pointer; }
+.up-tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #4F5BF0; background: #E8EAFE; padding: 4px 10px; border-radius: 99px; }
+.up-head h2 { font-size: 30px; margin: 10px 0 6px; letter-spacing: -.02em; }
+.up-plans { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 10px; }
+@media (max-width: 900px) { .up-plans { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .up-plans { grid-template-columns: 1fr; } }
+.up-plan { position: relative; text-align: left; font: inherit; background: #F7F8FC; border: 2px solid #E5E8EF; border-radius: 18px; padding: 18px 16px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: border-color .2s, transform .2s; }
+.up-plan:hover { transform: translateY(-2px); }
+.up-plan.on { border-color: #4F5BF0; background: #fff; box-shadow: 0 16px 30px -18px rgba(79,91,240,.6); }
+.up-plan b { font-size: 18px; }
+.up-who { font-size: 13px; color: #7A8094; }
+.up-price { font-size: 28px; font-weight: 800; margin: 8px 0 4px; color: #1F2230; }
+.up-price small { font-size: 13px; font-weight: 500; color: #7A8094; }
+.up-plan ul { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; color: #4A4F63; line-height: 1.6; }
+.up-best { position: absolute; top: -11px; right: 14px; font-size: 11px; font-weight: 700; background: #4F5BF0; color: #fff; padding: 3px 9px; border-radius: 99px; }
+.up-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.up-form textarea, .up-form button, .up-form .error { grid-column: 1 / -1; }
+@media (max-width: 600px) { .up-form { grid-template-columns: 1fr; } }
+.up-done { margin-top: 14px; padding: 16px; border-radius: 14px; background: #E6F4EA; color: #188038; }
+.login-intro { align-self: center; }
