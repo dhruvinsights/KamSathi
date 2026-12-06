@@ -230,6 +230,10 @@ def bar_chart(slide, x, y, w, h, cats, series, colors, horizontal=True, maxv=Non
 replace_text(S[0], 'Lead, Full Stack', 'Team Leader, Product & Engineering')
 replace_text(S[0], 'Backend & Deployment', 'Co-builder, Backend & Deployment')
 
+replace_text(S[1], 'The floor is locked out of its software', 'The frontline is locked out of its software')
+replace_text(S[3], 'Hands-free on a noisy floor', 'Hands-free in noisy workplaces')
+replace_text(S[3], 'Remembers the floor', 'Remembers every fault')
+
 # ---------- 3 · Solution: current app screens ----------
 s = S[2]
 drop(s, 103, 104)
@@ -368,7 +372,7 @@ ring(b, 5.93, 1.43, 1.85, 0.98)
 s = S[1]
 set_runs(s, 87, 'What workers face every day')
 for sid, t in [(90, 'No HR on site: questions wait for days'), (93, 'Wages cut, and nobody explains why'),
-               (96, 'Portals too complex, and only in English'), (99, 'Confusion turns into fights on the floor'),
+               (96, 'Portals too complex, and only in English'), (99, 'Confusion turns into fights at work'),
                (102, 'Avoidable resignations and layoffs')]:
     set_runs(s, sid, t)
 ring(s, 6.55, 2.75, 2.2, 0.42)

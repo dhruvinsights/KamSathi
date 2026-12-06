@@ -363,7 +363,7 @@ export function Journey() {
           <div className="container jr-hero3-in">
             <div>
               <span className="kicker"><i />Dev journey · Team Googlu</span>
-              <h1 className="h-xl left">How two people built a voice for the shop floor.</h1>
+              <h1 className="h-xl left">How two people built a voice for every frontline worker.</h1>
               <p className="sub left">A factory worker should get work done just by speaking, in their own language. Here is everything it took: the late nights, the rewrites, and every screen that got thrown away on the way.</p>
             </div>
             <div className="jr-stack" aria-hidden="true">

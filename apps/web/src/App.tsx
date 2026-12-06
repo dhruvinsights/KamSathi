@@ -482,7 +482,7 @@ export function App() {
         <section className="journey" id="journey">
           <div className="container">
             <Reveal><Kicker>How companies roll it out</Kicker></Reveal>
-            <SplitText text={'From sign-up to the shop floor\nin a week.'} className="h-xl left" />
+            <SplitText text={'From sign-up to the frontline\nin a week.'} className="h-xl left" />
             <div className="journey-tracks">
               {JOURNEY.map(([who, steps]) => (
                 <div key={who} className="track">
@@ -497,7 +497,7 @@ export function App() {
         <section className="stats-sec">
           <div className="container">
             <Reveal><Kicker>Why now</Kicker></Reveal>
-            <SplitText text={'The shop floor is locked out\nof its own software.'} className="h-xl left" />
+            <SplitText text={'Frontline workers are locked out\nof their own software.'} className="h-xl left" />
             <div className="stats">
               {STATS.map(([n, l], i) => <Reveal key={l} className="stat" delay={i * 90}><b><CountUp value={n} /></b><span>{l}</span></Reveal>)}
             </div>
