@@ -30,6 +30,8 @@ export const config = {
   allowPinLogin: (process.env.ALLOW_PIN_LOGIN ?? (production ? 'false' : 'true')) !== 'false',
   // Browser origins allowed to call the API (the admin portal). Empty = any origin (development only).
   corsOrigins: (process.env.CORS_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+  // One-click portal sign-in for hackathon judges (the judges' page never shows this account's password). Unset = off.
+  judgePortalEmail: (process.env.JUDGE_PORTAL_EMAIL ?? '').trim().toLowerCase() || null,
   // Load the demo plant into an empty database. Turn off for a real customer deployment.
   seedDemo: (process.env.SEED_DEMO ?? 'true') !== 'false',
 };

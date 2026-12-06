@@ -792,3 +792,5 @@ h1, h2, h3, h4, p { margin: 0; }
 .pv-thumbs button { flex: none; width: 84px; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: #fff; cursor: pointer; }
 .pv-thumbs button.on { border-color: var(--accent); }
 .pv-thumbs img { display: block; width: 100%; }
+
+.lc-note { font-size: 15px; opacity: .8; margin: 6px 0 16px; }

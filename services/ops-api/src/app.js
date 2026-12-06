@@ -188,6 +188,20 @@ export function createApp({ store, config }) {
     } catch (e) { next(e); }
   });
 
+  // Judges' one-click portal sign-in: a short-lived Firebase custom token for the judge supervisor account only.
+  const judgeHits = [];
+  app.post('/v1/auth/judge-portal', async (_req, res, next) => {
+    try {
+      if (!config.judgePortalEmail || !firebase?.auth) throw new DomainError(404, 'not_found', 'Not available');
+      const now = Date.now();
+      while (judgeHits.length && now - judgeHits[0] > 60_000) judgeHits.shift();
+      if (judgeHits.length >= 30) throw new DomainError(429, 'rate_limited', 'Too many requests, try again in a minute');
+      judgeHits.push(now);
+      const user = await firebase.auth.getUserByEmail(config.judgePortalEmail);
+      res.json({ token: await firebase.auth.createCustomToken(user.uid) });
+    } catch (e) { next(e); }
+  });
+
   // Self-signup: creates a pending operator that a supervisor at the same site must approve.
   app.get('/v1/auth/signup-options', h(() => domain.signupOptions()));
   app.post('/v1/auth/signup', async (req, res, next) => {

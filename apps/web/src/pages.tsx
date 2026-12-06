@@ -176,9 +176,8 @@ export function Guide() {
                 <div className="login-card dark">
                   <span className="lc-tag"><Icon name="gauge" /> Portal · supervisor</span>
                   <b>{sup.name}</b>
-                  <div className="lc-row"><small>Email</small><code>{sup.email}</code><Copy text={sup.email} /></div>
-                  <div className="lc-row"><small>Password</small><code>{sup.password}</code><Copy text={sup.password} /></div>
-                  <a className="link-arrow light" href={PORTAL} target="_blank" rel="noopener">Open the portal <Icon name="arrow" /></a>
+                  <p className="lc-note">No password needed. One click signs you in to the supervisor portal.</p>
+                  <a className="pill pill-primary" href={`${PORTAL}/#judge`} target="_blank" rel="noopener">Open portal as judge <Icon name="arrow" /></a>
                 </div>
               )}
               {!JUDGES.length && <p className="sub left">Ask the KamSathi team for your judge login: {CONTACT}</p>}
@@ -232,7 +231,7 @@ export function Guide() {
               <li><b>Complaints</b> anonymous ones show no name, by design.</li>
               <li><b>Voice activity</b> every step Sathi took, with outcome and latency.</li>
             </ul>
-            <a className="pill pill-primary" href={PORTAL} target="_blank" rel="noopener">Open the supervisor portal <Icon name="arrow" /></a>
+            <a className="pill pill-primary" href={`${PORTAL}/#judge`} target="_blank" rel="noopener">Open the supervisor portal <Icon name="arrow" /></a>
           </Chapter>
 
           <Chapter n={6} title="Everything KamSathi does">

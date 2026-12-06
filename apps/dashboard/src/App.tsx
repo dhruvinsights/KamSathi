@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { createUserWithEmailAndPassword, onIdTokenChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
+import { createUserWithEmailAndPassword, onIdTokenChanged, signInWithCustomToken, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
 import { auth } from './firebase';
 import { call, setDemo, OPS_URL, type AuditRow, type Ticket, type Worker } from './api';
 import { usePortalData, type PortalState as PortalData } from './data';
@@ -41,6 +41,15 @@ export function App() {
   const [explore, setExplore] = useState(false);
   const [plans, setPlans] = useState(false);
   useEffect(() => onIdTokenChanged(auth, async (u) => setUser(u ? { token: await u.getIdToken(), u } : null)), []);
+  // Judges arrive from their guide with #judge and are signed in as the judge supervisor without seeing a password.
+  useEffect(() => {
+    if (location.hash !== '#judge') return;
+    history.replaceState(null, '', location.pathname);
+    fetch(`${OPS_URL}/v1/auth/judge-portal`, { method: 'POST' })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('unavailable'))))
+      .then((d: { token: string }) => signInWithCustomToken(auth, d.token))
+      .catch(() => {});
+  }, []);
   useEffect(() => {
     if (!user) { setMe(null); return; }
     call<{ worker: Me }>(user.token, '/v1/auth/session').then((r) => {
