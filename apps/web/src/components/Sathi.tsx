@@ -39,7 +39,19 @@ export function Sathi({ size = 180, className = '' }: { size?: number; className
       later(blink, rand(1800, 5600));
     };
     // Pupils glance around.
+    // His eyes follow the pointer; random glances resume a few seconds after it stops moving.
+    let followed = 0;
+    const onPointer = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height * 0.45);
+      const d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 260);
+      set('--look-x', `${((dx / d) * 2.6 * k).toFixed(2)}px`);
+      set('--look-y', `${((dy / d) * 1.7 * k).toFixed(2)}px`);
+      followed = Date.now();
+    };
+    addEventListener('pointermove', onPointer, { passive: true });
     const glance = () => {
+      if (Date.now() - followed < 2500) { later(glance, 1200); return; }
       const x = Math.random() < 0.4 ? 0 : rand(-2.2, 2.2);
       set('--look-x', `${x.toFixed(2)}px`);
       set('--look-y', `${rand(-1.2, 1.2).toFixed(2)}px`);
@@ -56,7 +68,7 @@ export function Sathi({ size = 180, className = '' }: { size?: number; className
       later(gesture, rand(2800, 7500));
     };
     drift(); later(blink, rand(800, 2500)); later(glance, 1200); later(gesture, rand(1500, 3500));
-    return () => timers.forEach(clearTimeout);
+    return () => { timers.forEach(clearTimeout); removeEventListener('pointermove', onPointer); };
   }, []);
 
   return (

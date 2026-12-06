@@ -5,6 +5,7 @@ import { CountUp, Device, Marquee, Reveal, SplitText, Spotlight, useScrollProgre
 const shot = (src: string) => () => <img src={src} alt="" draggable={false} />;
 const [LiveHome, LiveVoice, LiveTicket, LiveLeave] = ['04-home', '06-voice', '10-voice-complaint', '07-leave-salary'].map((n) => shot(`/assets/${n}.png`));
 import { Assistant } from './assistant';
+import { Sathi } from './components/Sathi';
 import type { IconName } from './icons';
 
 const APK = '/downloads/kamsathi.apk';
@@ -369,10 +370,48 @@ function Closing() {
           <SplitText text={'Give every worker a voice\nthat gets things done.'} className="h-xl left" />
           <div className="ctas left"><ApkButton /><a className="link-arrow" href="#invest">Sponsor us <Icon name="arrow" /></a></div>
         </div>
-        <div className="sathi-3d" aria-hidden="true"><img src="/visuals/sathi-3d.webp" alt="" draggable={false} /><span /></div>
+        <div className="sathi-3d" aria-hidden="true"><Sathi size={320} className="sathi-pop" /><span /></div>
       </div>
     </section>
   );
+}
+
+/**
+ * Custom cursor for mouse users: an indigo dot that tracks exactly, and a soft ring that follows with a little lag,
+ * grows over anything clickable and says "Drag" over Sathi on the crane.
+ */
+function Cursor() {
+  const dot = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!matchMedia('(pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.documentElement.classList.add('has-cursor');
+    let x = innerWidth / 2, y = innerHeight / 2, rx = x, ry = y, raf = 0;
+    const move = (e: PointerEvent) => {
+      x = e.clientX; y = e.clientY;
+      dot.current!.style.transform = `translate(${x}px, ${y}px)`;
+      const t = e.target as HTMLElement;
+      const r = ring.current!;
+      r.classList.toggle('hover', !!t.closest('a, button, summary, select, label, .assist-btn'));
+      r.classList.toggle('drag', !!t.closest('.hat'));
+      r.classList.toggle('text', !!t.closest('input, textarea'));
+    };
+    const tick = () => {
+      rx += (x - rx) * 0.18; ry += (y - ry) * 0.18;
+      ring.current!.style.transform = `translate(${rx.toFixed(1)}px, ${ry.toFixed(1)}px)`;
+      raf = requestAnimationFrame(tick);
+    };
+    const down = () => ring.current!.classList.add('press'), up = () => ring.current!.classList.remove('press');
+    const leave = () => document.documentElement.classList.add('cursor-out'), enter = () => document.documentElement.classList.remove('cursor-out');
+    addEventListener('pointermove', move, { passive: true }); addEventListener('pointerdown', down); addEventListener('pointerup', up);
+    document.addEventListener('mouseleave', leave); document.addEventListener('mouseenter', enter);
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf); document.documentElement.classList.remove('has-cursor');
+      removeEventListener('pointermove', move); removeEventListener('pointerdown', down); removeEventListener('pointerup', up);
+      document.removeEventListener('mouseleave', leave); document.removeEventListener('mouseenter', enter);
+    };
+  }, []);
+  return <><div className="cur-dot" ref={dot} aria-hidden="true" /><div className="cur-ring" ref={ring} aria-hidden="true"><span>Drag</span></div></>;
 }
 
 /** Intro: "Kam" and "Sathi" slide in from both sides, meet, then the curtain lifts. */
@@ -387,6 +426,7 @@ export function App() {
   return (
     <>
       <Loader />
+      <Cursor />
       <Nav />
       <main>
         <Hero />

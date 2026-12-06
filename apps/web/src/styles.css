@@ -661,3 +661,20 @@ h1, h2, h3, h4, p { margin: 0; }
 .hat-swing.dragging .hat { cursor: grabbing; transition: none; }
 .cable { bottom: calc(var(--H) - 4px - var(--st, 0px)); }
 @media (pointer: fine) { .hat-swing .hat { touch-action: none; } }
+/* closing Sathi: the animated one, large */
+.sathi-3d .sathi { width: min(340px, 72%); height: auto; }
+/* custom cursor (mouse only) */
+.cur-dot, .cur-ring { display: none; }
+.has-cursor, .has-cursor * { cursor: none !important; }
+.has-cursor input, .has-cursor textarea { cursor: text !important; }
+.has-cursor .cur-dot, .has-cursor .cur-ring { display: block; position: fixed; left: 0; top: 0; z-index: 200; pointer-events: none; }
+.cur-dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px rgba(255,255,255,.9); }
+.cur-ring { width: 36px; height: 36px; margin: -18px 0 0 -18px; }
+.cur-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(79,91,240,.55); background: rgba(79,91,240,.06); transition: transform .25s var(--ease), background .25s, border-color .25s; }
+.cur-ring span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.6); font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #fff; opacity: 0; transition: opacity .2s, transform .25s var(--ease); }
+.cur-ring.hover::before { transform: scale(1.5); background: rgba(79,91,240,.12); border-color: var(--accent); }
+.cur-ring.drag::before { transform: scale(1.9); background: var(--accent); border-color: var(--accent); }
+.cur-ring.drag span { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.cur-ring.press::before { transform: scale(.8); }
+.cur-ring.text { opacity: 0; }
+.cursor-out .cur-dot, .cursor-out .cur-ring { opacity: 0; }
