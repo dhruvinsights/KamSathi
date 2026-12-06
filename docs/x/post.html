@@ -1,0 +1,98 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=Inter:wght@500;600;700;800&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--ink:#14151A;--accent:#4F5BF0;--pink:#E14FC0;--yellow:#FFC531}
+body{width:1600px;height:1040px;overflow:hidden;font-family:Inter,sans-serif;color:var(--ink);position:relative;
+background:radial-gradient(40% 40% at 100% 0%,rgba(79,91,240,.25),transparent 70%),radial-gradient(35% 35% at 0% 100%,rgba(225,79,192,.18),transparent 70%),radial-gradient(40% 30% at 60% 100%,rgba(255,197,49,.25),transparent 70%),radial-gradient(circle,rgba(79,91,240,.12) 1.6px,transparent 1.8px) 0 0/28px 28px,#F7F8FC;padding:44px 52px}
+h1{font-family:"Bricolage Grotesque";font-weight:800;letter-spacing:-.05em;line-height:.9;font-size:96px}
+.hl{position:relative;z-index:0;white-space:nowrap}.hl:after{content:"";position:absolute;left:-5px;right:-5px;bottom:4px;height:20px;background:var(--yellow);z-index:-1}
+.kick{font-size:16px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+.card{background:#fff;border-radius:22px;padding:18px 20px;box-shadow:0 24px 50px -32px rgba(20,20,60,.45)}
+.card h3{font-size:15px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.card p,.card li{font-size:15px;line-height:1.45;color:#3B3E4A}
+.card ul{list-style:none}.card li{padding-left:16px;position:relative}.card li:before{content:"";position:absolute;left:0;top:8px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.phone{border-radius:28px;padding:7px;background:#0B0C0F;box-shadow:0 30px 50px -26px rgba(0,0,0,.6)}
+.phone img{display:block;width:100%;aspect-ratio:9/19.5;object-fit:cover;object-position:top;border-radius:22px}
+.stat b{display:block;font-family:"Bricolage Grotesque";font-weight:800;font-size:46px;letter-spacing:-.04em;line-height:1}
+.stat span{font-size:13px;font-weight:700;color:#4A4D5A}
+.pill{display:inline-block;padding:9px 16px;border-radius:99px;font-weight:800;font-size:15px}
+.doodle{position:absolute;font-family:Caveat,cursive;font-weight:700;color:#FF3D6E;font-size:36px;transform:rotate(-5deg);line-height:1}
+.bar{display:grid;grid-template-columns:150px 1fr 44px;gap:8px;align-items:center;font-size:13px;font-weight:700;margin:5px 0}
+.bar i{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,#4F5BF0,#8E96FF)}
+.grid{display:grid;gap:14px}
+.chev{display:flex;gap:5px;flex-wrap:wrap}.chev span{font-size:12px;font-weight:800;padding:6px 10px;border-radius:9px;background:var(--accent);color:#fff}
+.chev .ip{background:var(--yellow);color:var(--ink)}.chev .wt{background:#fff;color:var(--ink);border:1.5px dashed #999}
+</style></head><body>
+
+<div style="display:flex;justify-content:space-between;align-items:flex-start">
+  <div>
+    <div style="display:flex;gap:10px;margin-bottom:16px"><span class="pill" style="background:var(--yellow)">🎉 Shortlisted · ideation round</span><span class="pill" style="background:var(--accent);color:#fff">🚀 Still building · prototype round</span></div>
+    <div class="kick">KamSathi · Team Googlu · 4-day hackathon build</div>
+    <h1 style="margin-top:10px">Speak once. <span class="hl">Work done.</span></h1>
+    <p style="font-size:22px;font-weight:600;margin-top:14px;width:1050px;color:#3B3E4A">A voice-first AI companion for frontline workers. Speak in any of 29 languages and KamSathi files the ticket, leave, payslip query, complaint or SOS in real company systems. No touch. No typing.</p>
+  </div>
+  <img src="../linkedin/img/sponsors-ink.png" style="width:400px;margin-top:-6px">
+</div>
+
+<div class="grid" style="grid-template-columns:repeat(6,1fr);margin-top:22px">
+  <div class="card stat"><b style="color:var(--accent)">104</b><span>commits in 4 days</span></div>
+  <div class="card stat"><b style="color:var(--pink)">21</b><span>app screens</span></div>
+  <div class="card stat"><b style="color:var(--accent)">29</b><span>languages</span></div>
+  <div class="card stat"><b style="color:var(--pink)">20</b><span>AI agent actions</span></div>
+  <div class="card stat"><b style="color:var(--accent)">65/65</b><span>tests passing</span></div>
+  <div class="card stat"><b style="color:var(--pink)">₹0.03</b><span>of our $100 credit used</span></div>
+</div>
+
+<div class="grid" style="grid-template-columns:1.05fr 1fr 1fr 1fr;margin-top:16px;align-items:start">
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px">
+    <div class="phone"><img src="../linkedin/img/now-01-home.jpg"></div>
+    <div class="phone"><img src="../linkedin/img/now-05-receipt.jpg"></div>
+    <div class="phone"><img src="../linkedin/img/now-08-leave-salary.jpg"></div>
+  </div>
+  <div class="card" style="height:100%">
+    <h3>How it works</h3>
+    <ul><li>“Hey Google, open KamSathi”</li><li>“Line 2 phir band ho gayi” in any language</li><li>Read back; nothing filed without “haan”</li><li>Ticket + Salesforce case + ServiceNow incident in seconds</li><li>Leave, payslip, anonymous complaints, SOS, company SOPs</li><li>“Bye KamSathi” closes it, hands-free</li></ul>
+  </div>
+  <div class="card" style="height:100%">
+    <h3>Tested in noise</h3>
+    <div class="bar"><span>Machine + press</span><i style="width:96%"></i><b>96%</b></div>
+    <div class="bar"><span>People talking</span><i style="width:95%"></i><b>95%</b></div>
+    <div class="bar"><span>Metal impacts</span><i style="width:100%"></i><b>100%</b></div>
+    <div class="bar"><span>Industrial fan</span><i style="width:52%;background:linear-gradient(90deg,#E14FC0,#FF8FE3)"></i><b>52%</b></div>
+    <p style="font-size:12px;margin-top:6px">Speech caught with noise as loud as the voice · 52 test clips</p>
+    <h3 style="margin-top:12px">Live speed</h3>
+    <p><b>268 ms</b> API · <b>267 ms</b> agent · Pune → Mumbai</p>
+  </div>
+  <div class="card" style="height:100%">
+    <h3>Built on Google</h3>
+    <p>Gemini Live (native audio, barge-in) · Google ADK · Cloud Run · Firebase · Firestore · Workspace</p>
+    <h3 style="margin-top:12px">Enterprise ready</h3>
+    <p>Salesforce + ServiceNow · live supervisor portal · confirm-before-write · anonymous complaints · audit trail · secret scanning</p>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns:1.2fr 1fr 1fr;margin-top:16px">
+  <div class="card">
+    <h3>Process, not just AI · Agile / Scrum</h3>
+    <div class="chev"><span>Discover ✓</span><span>Define ✓</span><span>Design ✓</span><span>Build ✓</span><span>Test ✓</span><span>Deploy ✓</span><span class="ip">Pen test…</span><span class="wt">Payments</span><span class="wt">Launch</span></div>
+    <p style="margin-top:10px">3 sprints · 10 epics · 43 stories · 75+ green CI runs · Dhruv Chaturvedi 95 commits · Kunal Gola 9 commits</p>
+  </div>
+  <div class="card">
+    <h3>Scale plan</h3>
+    <p>1 plant today → 25 → 250 plants → <b>1 million workers</b> across thousands of companies. ~8,300 peak voice calls, sharded across Google projects, Cloud Run autoscaling.</p>
+  </div>
+  <div class="card">
+    <h3>Who it helps</h3>
+    <p>2.5 lakh+ factories in India · construction · warehouses · pharma · FMCG · textiles · hospitals · retail. 2.7 B deskless workers worldwide.</p>
+  </div>
+</div>
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px">
+  <p style="font-size:18px;font-weight:800">kamsathi.web.app &nbsp;·&nbsp; youtu.be/82uAuXLTNyE &nbsp;·&nbsp; github.com/dhruvinsights/KamSathi</p>
+  <span class="pill" style="background:var(--ink);color:#fff">#BuildWithGemini</span>
+</div>
+
+<img src="../../apps/web/public/visuals/sathi-3d.webp" style="position:absolute;right:250px;bottom:10px;width:110px;filter:drop-shadow(0 16px 24px rgba(60,40,180,.4))">
+<div class="doodle" style="right:370px;bottom:30px;font-size:32px">hi, I'm Sathi →</div>
+</body></html>
