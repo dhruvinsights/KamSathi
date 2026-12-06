@@ -161,9 +161,60 @@ function useTilt<T extends HTMLElement>() {
  * Pinned hero. A hard hat with a headset swings from a crane over the headline; scrolling hoists it away, the
  * headline splits, a Pixel and an iPhone rise and turn in 3D, and feature cards fly in and settle around them.
  */
+/**
+ * Lets the visitor grab Sathi: dragging swings him on the cable (angle around the hook's pivot) and pulling
+ * stretches the cable. On release a damped spring brings him back, then the idle swing takes over again.
+ */
+function useCrane() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let raf = 0, dragging = false, start = { ang: 0, len: 0 }, ang = 0, len = 0, va = 0, vl = 0, pivot = { x: 0, y: 0 };
+    const apply = () => { el.style.transform = `rotate(${ang.toFixed(2)}deg)`; el.style.setProperty('--st', `${len.toFixed(1)}px`); };
+    const polar = (e: PointerEvent) => {
+      const dx = e.clientX - pivot.x, dy = e.clientY - pivot.y;
+      return { ang: (Math.atan2(-dx, dy) * 180) / Math.PI, len: Math.hypot(dx, dy) };
+    };
+    const down = (e: PointerEvent) => {
+      if (e.button > 0) return;
+      cancelAnimationFrame(raf);
+      const r = el.getBoundingClientRect();
+      pivot = { x: r.left + r.width / 2, y: r.top };
+      const p = polar(e);
+      start = { ang: p.ang - ang, len: p.len - len };
+      dragging = true;
+      el.classList.add('dragging');
+      el.setPointerCapture(e.pointerId);
+    };
+    const move = (e: PointerEvent) => {
+      if (!dragging) return;
+      const p = polar(e);
+      ang = Math.max(-38, Math.min(38, p.ang - start.ang));
+      len = Math.max(-30, Math.min(170, (p.len - start.len) * 0.85));
+      apply();
+    };
+    const spring = () => {
+      va += -0.06 * ang - 0.06 * va; ang += va;
+      vl += -0.12 * len - 0.1 * vl; len += vl;
+      apply();
+      if (Math.abs(ang) + Math.abs(va) + Math.abs(len) + Math.abs(vl) > 0.08) raf = requestAnimationFrame(spring);
+      else { ang = len = va = vl = 0; el.style.transform = ''; el.style.removeProperty('--st'); el.classList.remove('dragging'); }
+    };
+    const up = () => { if (!dragging) return; dragging = false; va = vl = 0; raf = requestAnimationFrame(spring); };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    return () => { cancelAnimationFrame(raf); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+  }, []);
+  return ref;
+}
+
 function Hero() {
   const ref = useScrollProgress<HTMLElement>();
   const tilt = useTilt<HTMLDivElement>();
+  const crane = useCrane();
   return (
     <section className="hero" ref={ref} id="top">
       <div className="hero-pin" ref={tilt}>
@@ -172,7 +223,7 @@ function Hero() {
           <span className="ht-2" aria-hidden="true">Work done.</span>
         </h1>
         <div className="hat-rig" aria-hidden="true">
-          <div className="hat-swing">
+          <div className="hat-swing" ref={crane} title="Grab Sathi and give him a swing">
             <span className="cable c1" /><span className="cable c2" />
             <img className="hat" src="/visuals/sathi-hanging.webp" alt="" draggable={false} />
           </div>

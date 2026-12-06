@@ -654,3 +654,10 @@ h1, h2, h3, h4, p { margin: 0; }
   .hero-foot .lead { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .hero-pin { --H: min(33svh, 68vw); }
 }
+/* playable crane: grab Sathi, swing and stretch the cable */
+.hat-rig { pointer-events: none; }
+.hat-swing .hat { pointer-events: auto; cursor: grab; touch-action: pan-y; translate: 0 var(--st, 0px); -webkit-user-drag: none; }
+.hat-swing.dragging { animation: none; }
+.hat-swing.dragging .hat { cursor: grabbing; transition: none; }
+.cable { bottom: calc(var(--H) - 4px - var(--st, 0px)); }
+@media (pointer: fine) { .hat-swing .hat { touch-action: none; } }
