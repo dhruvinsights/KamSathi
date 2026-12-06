@@ -245,8 +245,9 @@ doodle(s, 8.35, 1.08, 1.6, 'real app!', 13, 6)
 
 # ---------- 5 · Features: current leave & salary screen ----------
 s = S[4]
-drop(s, 115)
+drop(s, 115, 116)
 phone(s, A + 'phone-leave.png', 6.72, 1.55, 3.45)
+phone(s, A + 'phone-sos.png', 8.05, 1.75, 3.45)
 
 # ---------- 10 / 12 · tool count ----------
 for k in (9, 11):
@@ -457,8 +458,8 @@ tb(pd, 6.7, 2.6, 2.85, 2.55, [
 ui = dup_base(S[12], 10)
 header(ui, 'WIREFRAMES / MOCK-UPS · EVERY APP SCREEN', '21 app screens, one design system',
        'Hundreds of design changes made me look like this. Every screen is real and running.', badge_w=3.6)
-shots = ['app-assets-04-home', 'app-assets-10-voice-complaint', 'app-assets-07-leave-salary', 'app-assets-06-voice', 'app-app-01-language', 'app-android-welcome',
-         'app-android-sos', 'app-android-company', 'app-android-tickets', 'app-app-05-menu', 'app-android-profile', 'app-android-hr']
+shots = ['now-01-home', 'now-02-voice-hello', 'now-03-voice-fault', 'now-05-receipt', 'now-08-leave-salary', 'now-09-leave-history',
+         'now-10-tickets', 'now-11-complaints', 'now-14-company', 'now-16-sos', 'now-17-language', 'now-18-tour-1']
 for k, n in enumerate(shots):
     xx, yy = 0.4 + (k % 6) * 1.0, 1.5 + (k // 6) * 1.92
     card(ui, xx, yy, 0.92, 1.84, fill='111218', line=None, radius=0.12)
