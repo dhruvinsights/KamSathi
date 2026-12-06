@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
-import { Suspense, lazy, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
 const Deck = lazy(() => import('./deck').then((m) => ({ default: m.Deck })));
 import { Brand, Icon } from './components/Icon';
-import { Sathi } from './components/Sathi';
+import { Sathi, type Mood } from './components/Sathi';
 import { Reveal } from './fx';
 import type { IconName } from './icons';
 
@@ -275,7 +275,7 @@ const CHALLENGES: [string, string, string][] = [
 const STATS: [string, string][] = [['101', 'commits'], ['4', 'build days'], ['35k', 'lines of code'], ['1,095', 'file changes'], ['29', 'languages'], ['5', 'live services']];
 const PER_DAY: [string, number][] = [['28 Nov', 41], ['29 Nov', 23], ['5 Dec', 14], ['6 Dec', 23]];
 const PHOTOS: { src: string; cap: string; cls?: string }[] = [
-  { src: 'office', cap: 'Team Googlu, laptops open, the day KamSathi got its first voice.', cls: 'wide' },
+  { src: 'office', cap: 'Team Googlu, laptops open, the day KamSathi got its first voice.' },
   { src: 'heads-down', cap: 'Heads down: wiring the agent to real tickets.', cls: 'tall' },
   { src: 'selfie-peace', cap: 'Evening walk after the first end-to-end voice ticket worked.' },
   { src: 'late-night-call', cap: 'Late-night pairing: code on one side, Kunal on Meet on the other.', cls: 'wide' },
@@ -286,12 +286,69 @@ const PHOTOS: { src: string; cap: string; cls?: string }[] = [
   { src: 'office-2', cap: 'Demo prep: one more run-through.' },
   { src: 'selfie-evening', cap: 'Two builders, one idea.' },
 ];
-const UI: { src: string; when: string; title: string; text: string }[] = [
-  { src: 'ui-1-cards', when: '28 Nov · v1', title: 'Cards and menus', text: 'A tidy grid of buttons. It worked, but a worker still had to read and tap.' },
-  { src: 'ui-2-orb', when: '28 Nov · v2', title: 'Voice first', text: 'One glossy orb: press and speak. Example phrases in Hindi teach by showing.' },
-  { src: 'ui-2-language', when: '29 Nov · v3', title: 'Your language first', text: 'Language chosen before anything else, written in its own script.' },
-  { src: 'ui-4-sathi', when: '5 Dec · v4', title: 'Sathi arrives', text: 'A friendly face in a hard hat with a headset. Blinks, listens, answers. No typing needed.' },
+const UI: { src: string; when: string; title: string; text: string; doodle: string }[] = [
+  { src: 'ui-1-cards', when: '28 Nov · v1', title: 'Cards and menus', text: 'A tidy grid of buttons. It worked, but a worker still had to read and tap.', doodle: 'too many taps!' },
+  { src: 'ui-2-orb', when: '28 Nov · v2', title: 'Voice first', text: 'One glossy orb: press and speak. Example phrases in Hindi teach by showing.', doodle: 'shiny… but no face' },
+  { src: 'ui-2-language', when: '29 Nov · v3', title: 'Your language first', text: 'Language chosen before anything else, written in its own script.', doodle: 'हिंदी first!' },
+  { src: 'ui-4-sathi', when: '5 Dec · v4', title: 'Sathi arrives', text: 'A friendly face in a hard hat with a headset. Blinks, listens, answers. No typing needed.', doodle: 'that\'s me now! ★' },
 ];
+
+/** Sathi walks visitors through the journey: he reads the section in view and reacts to it. */
+function SathiGuide() {
+  const [say, setSay] = useState<{ text: string; mood: Mood }>({ text: 'Hi! I am Sathi. Let me show you how I was built.', mood: 'laugh' });
+  useEffect(() => {
+    const els = Array.from(document.querySelectorAll<HTMLElement>('[data-sathi]'));
+    const io = new IntersectionObserver((es) => {
+      const hit = es.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!hit) return;
+      const [mood, text] = (hit.target as HTMLElement).dataset.sathi!.split('|');
+      setSay({ mood: mood as Mood, text });
+    }, { threshold: [0.25, 0.5], rootMargin: '-20% 0px -30% 0px' });
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div className="sg" aria-live="polite">
+      <div className="sg-bubble" key={say.text}>{say.text}</div>
+      <Sathi size={104} mood={say.mood} className="sathi-pop" />
+    </div>
+  );
+}
+
+const MOODS: { mood: Mood; label: string; line: string }[] = [
+  { mood: 'laugh', label: 'Laugh', line: 'Haha! Ticket filed in three seconds!' },
+  { mood: 'sad', label: 'Sad', line: 'Oh no… Line 2 has stopped again.' },
+  { mood: 'surprised', label: 'Surprised', line: 'Whoa, you speak Tamil too?' },
+  { mood: 'think', label: 'Think', line: 'Hmm, let me check the company SOP…' },
+  { mood: 'love', label: 'Love', line: 'Aww, thank you for using me!' },
+  { mood: 'idle', label: 'Just me', line: 'I float, blink, look at you and wave on my own.' },
+];
+
+function MeetSathi() {
+  const [i, setI] = useState(0);
+  const [held, setHeld] = useState(false);
+  useEffect(() => { if (held) return; const t = setInterval(() => setI((v) => (v + 1) % MOODS.length), 2600); return () => clearInterval(t); }, [held]);
+  const m = MOODS[i];
+  return (
+    <section className="ms" data-sathi="laugh|See? I can laugh, cry, think and even fall in love. Try the buttons!">
+      <div className="ms-in">
+        <div>
+          <span className="kicker"><i />Meet Sathi · made by hand</span>
+          <h2 className="h-xl left">I can move, see, laugh, cry and think.</h2>
+          <p className="sub left">No heavy 3D model. We drew Sathi as vector layers and wrote every reaction ourselves: eyes that follow your cursor, real blinks, brows, tears and hearts, so he reacts the way a person would. It all runs smoothly on a budget phone.</p>
+          <div className="ms-btns">
+            {MOODS.map((x, k) => <button key={x.mood} className={k === i ? 'on' : ''} onClick={() => { setI(k); setHeld(true); }}>{x.label}</button>)}
+          </div>
+        </div>
+        <div className="ms-stage">
+          <div className="ms-say" key={m.line}>{m.line}</div>
+          <Sathi size={300} mood={m.mood} className="sathi-pop" />
+          <span className="doodle d-ms">that's me! ↙</span>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export function Journey() {
   const max = Math.max(...PER_DAY.map(([, n]) => n));
@@ -299,12 +356,19 @@ export function Journey() {
     <div className="page">
       <PageNav />
       <main>
-        <section className="jr-hero2">
-          <img className="jr-hero-bg" src="/journey/office.jpg" alt="" />
-          <div className="container jr-hero2-in">
-            <span className="kicker light"><i />Dev journey · Team Googlu</span>
-            <h1 className="h-xl left">How two people built<br />a voice for the shop floor.</h1>
-            <p className="sub left">A factory worker should get work done just by speaking, in their own language. Here is everything it took: the late nights, the rewrites, and every screen that got thrown away on the way.</p>
+        <SathiGuide />
+        <section className="jr-hero3" data-sathi="laugh|Hi! I am Sathi. Let me show you how I was built.">
+          <div className="container jr-hero3-in">
+            <div>
+              <span className="kicker"><i />Dev journey · Team Googlu</span>
+              <h1 className="h-xl left">How two people built a voice for the shop floor.</h1>
+              <p className="sub left">A factory worker should get work done just by speaking, in their own language. Here is everything it took: the late nights, the rewrites, and every screen that got thrown away on the way.</p>
+            </div>
+            <div className="jr-stack" aria-hidden="true">
+              <img className="st st1" src="/journey/selfie-peace.jpg" alt="" />
+              <img className="st st2" src="/journey/late-night-call.jpg" alt="" />
+              <img className="st st3" src="/journey/office.jpg" alt="" />
+            </div>
           </div>
         </section>
 
@@ -313,11 +377,11 @@ export function Journey() {
         </section>
 
         <div className="container">
-          <section className="jr-people">
+          <section className="jr-people" data-sathi="love|These two built me. Dhruv leads, Kunal keeps everything running.">
             <Reveal className="person lead">
               <img src="/team/team-dhruv.jpg" alt="Dhruv Chaturvedi" />
               <div>
-                <span className="kicker"><i />Founder · product and engineering</span>
+                <span className="kicker"><i />Team leader · product and engineering</span>
                 <h2>Dhruv Chaturvedi</h2>
                 <p>Took KamSathi from idea to a working product: the voice agent on Gemini Live, the operations API, the worker app and Sathi, the supervisor portal, the Salesforce and ServiceNow integrations, Google Cloud deployment, the film and this website.</p>
                 <ul className="chips">{['Voice agent', 'Ops API', 'Mobile app', 'Portal', 'Cloud', 'Design', 'Film'].map((c) => <li key={c}>{c}</li>)}</ul>
@@ -326,7 +390,7 @@ export function Journey() {
             <Reveal className="person">
               <img src="/team/team-kunal.png" alt="Kunal Gola" />
               <div>
-                <span className="kicker"><i />Co-builder</span>
+                <span className="kicker"><i />Co-builder · backend and deployment</span>
                 <h2>Kunal Gola</h2>
                 <p>Added Google sign-in and multilingual worker profiles, distributed tracing and semantic search, iOS simulator and sign-in fixes, and kept careful test and handoff notes.</p>
                 <ul className="chips">{['Google sign-in', 'Tracing', 'Testing', 'Docs'].map((c) => <li key={c}>{c}</li>)}</ul>
@@ -334,11 +398,11 @@ export function Journey() {
             </Reveal>
           </section>
 
-          <section className="jr-wall">
+          <section className="jr-wall" data-sathi="laugh|Late nights, chai and a lot of Meet calls!">
             <Reveal><span className="kicker"><i />Behind the build</span><h2 className="h-xl left">The part nobody sees.</h2></Reveal>
             <div className="wall">
               {PHOTOS.map((p, i) => (
-                <Reveal key={p.src} className={`wall-item ${p.cls ?? ''}`} delay={(i % 3) * 70}>
+                <Reveal key={p.src} className="wall-item" delay={(i % 3) * 70}>
                   <img src={`/journey/${p.src}.jpg`} alt={p.cap} loading="lazy" />
                   <span>{p.cap}</span>
                 </Reveal>
@@ -346,7 +410,7 @@ export function Journey() {
             </div>
           </section>
 
-          <section className="jr-commits">
+          <section className="jr-commits" data-sathi="surprised|101 commits in 4 days? Phew!">
             <Reveal><span className="kicker"><i />The effort, in commits</span><h2 className="h-xl left">101 commits. Every one shipped something.</h2></Reveal>
             <div className="bars">
               {PER_DAY.map(([d, n], i) => (
@@ -358,12 +422,13 @@ export function Journey() {
             <p className="muted">Commits per build day from our Git history: 49,847 lines added and 5,348 removed across 1,095 file changes.</p>
           </section>
 
-          <section className="jr-ui">
+          <section className="jr-ui" data-sathi="think|Look how I changed. I used to be just a shiny ball!">
             <Reveal><span className="kicker"><i />How the app changed</span><h2 className="h-xl left">Four versions of one screen.</h2></Reveal>
             <div className="evo">
               {UI.map((u, i) => (
                 <Reveal key={u.src} className="evo-step" delay={i * 90}>
                   <div className="evo-phone"><img src={`/journey/${u.src}.jpg`} alt={u.title} loading="lazy" /></div>
+                  <span className={`doodle d-evo d${i}`}>{u.doodle}</span>
                   <span className="evo-when">{u.when}</span><b>{u.title}</b><p>{u.text}</p>
                 </Reveal>
               ))}
@@ -374,7 +439,9 @@ export function Journey() {
             </Reveal>
           </section>
 
-          <section className="jr-days">
+          <MeetSathi />
+
+          <section className="jr-days" data-sathi="idle|Here is how the four days went.">
             <Reveal><span className="kicker"><i />Timeline</span><h2 className="h-xl left">Four days that mattered.</h2></Reveal>
             <ol className="timeline">
               {DAYS.map((d, i) => (
@@ -386,7 +453,7 @@ export function Journey() {
             </ol>
           </section>
 
-          <section className="jr-challenges">
+          <section className="jr-challenges" data-sathi="sad|These broke along the way… but we fixed every one.">
             <Reveal><span className="kicker"><i />Things that broke</span><h2 className="h-xl left">Challenges we hit, and fixed.</h2></Reveal>
             <div className="ch-grid">
               {CHALLENGES.map(([h, problem, fix], i) => (

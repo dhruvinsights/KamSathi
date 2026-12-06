@@ -421,7 +421,10 @@ h1, h2, h3, h4, p { margin: 0; }
 .sathi .s-move { transform: translateY(var(--float)) rotate(var(--sway)); transform-origin: 100px 200px; transition: transform var(--drift-ms) ease-in-out; }
 .sathi .s-shadow { opacity: .14; }
 .sathi .s-eyes { transform-origin: 50% 50%; transition: transform .08s ease; }
-.sathi.blink .s-eyes { transform: scaleY(.1); }
+.sathi .s-closed { opacity: 0; transition: opacity .06s; }
+.sathi.blink .s-eyes { opacity: 0; }
+.sathi.blink .s-closed { opacity: 1; }
+.sathi .s-eyes { transition: opacity .06s; }
 .sathi .s-pupils { transform: translate(var(--look-x), var(--look-y)); transition: transform .35s cubic-bezier(.3,1.4,.5,1); }
 .sathi .s-gesture { transform-origin: 100px 200px; }
 .sathi .s-wave { transform-origin: 25% 10%; }
@@ -975,3 +978,75 @@ h1, h2, h3, h4, p { margin: 0; }
 .dk-prog i { display: block; height: 100%; background: linear-gradient(90deg, #4F5BF0, #E66BD9); transition: width .5s; }
 .pv-stage.deck { max-width: 1100px; background: transparent; box-shadow: none; overflow: visible; }
 .dk-sathi-stage { height: 900px; }
+
+/* Dev journey v3: photo stack hero, uncropped masonry */
+.jr-hero3 { padding: 120px 0 90px; background: radial-gradient(60% 80% at 85% 30%, #E8EAFE, transparent 70%); overflow: hidden; }
+.jr-hero3-in { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; align-items: center; }
+.jr-stack { position: relative; height: 520px; }
+.jr-stack .st { position: absolute; width: 78%; border-radius: 22px; border: 8px solid #fff; box-shadow: 0 30px 70px -30px rgba(15,20,60,.55); object-fit: cover; }
+.jr-stack .st1 { top: 0; right: 0; transform: rotate(6deg); }
+.jr-stack .st2 { top: 90px; left: 0; transform: rotate(-5deg); }
+.jr-stack .st3 { bottom: 0; right: 6%; transform: rotate(2deg); }
+@supports (animation-timeline: scroll()) {
+  .jr-stack .st { animation: stFan linear both; animation-timeline: scroll(root); animation-range: 0 700px; }
+  .jr-stack .st1 { --tx: 60px; --ty: -40px; --r: 12deg; }
+  .jr-stack .st2 { --tx: -70px; --ty: 20px; --r: -12deg; }
+  .jr-stack .st3 { --tx: 20px; --ty: 70px; --r: 0deg; }
+  @keyframes stFan { to { transform: translate(var(--tx), var(--ty)) rotate(var(--r)) scale(1.04); } }
+}
+@media (max-width: 860px) { .jr-hero3-in { grid-template-columns: 1fr; } .jr-stack { height: 380px; } }
+.jr-stats { margin-top: 0; }
+.wall { display: block; column-count: 3; column-gap: 14px; }
+.wall-item { break-inside: avoid; margin-bottom: 14px; display: block; }
+.wall-item img { height: auto; display: block; }
+.wall-item span { position: static; display: block; background: #fff; color: var(--ink-2); padding: 12px 14px 14px; font-size: 15px; }
+@media (max-width: 700px) { .wall { column-count: 2; } .wall-item span { font-size: 13px; } }
+
+/* Sathi moods: human-like reactions */
+.sathi .s-happy, .sathi .s-hearts, .sathi .s-brows, .sathi .s-tear, .sathi .m-laugh, .sathi .m-sad, .sathi .m-o, .sathi .m-think { opacity: 0; transition: opacity .2s; }
+.sathi .s-mouth, .sathi .s-brows path { transition: opacity .2s, transform .3s; transform-box: fill-box; transform-origin: center; }
+.sathi[data-mood="laugh"] .s-eyes, .sathi[data-mood="laugh"] .m-smile { opacity: 0; }
+.sathi[data-mood="laugh"] .s-happy, .sathi[data-mood="laugh"] .m-laugh { opacity: 1; }
+.sathi[data-mood="laugh"] .s-gesture { animation: m-laugh .32s ease-in-out infinite; }
+.sathi[data-mood="sad"] .m-smile { opacity: 0; }
+.sathi[data-mood="sad"] .m-sad, .sathi[data-mood="sad"] .s-brows, .sathi[data-mood="sad"] .s-tear { opacity: 1; }
+.sathi[data-mood="sad"] .b-l { transform: rotate(-16deg); } .sathi[data-mood="sad"] .b-r { transform: rotate(16deg); }
+.sathi[data-mood="sad"] .s-pupils { transform: translate(0, 2px); }
+.sathi[data-mood="sad"] .s-tear { animation: m-tear 1.6s ease-in infinite; }
+.sathi[data-mood="sad"] .s-gesture { transform: translateY(6px) rotate(-3deg); transition: transform .6s; }
+.sathi[data-mood="surprised"] .m-smile { opacity: 0; }
+.sathi[data-mood="surprised"] .m-o, .sathi[data-mood="surprised"] .s-brows { opacity: 1; }
+.sathi[data-mood="surprised"] .s-brows { transform: translateY(-4px); }
+.sathi[data-mood="surprised"] .s-eyes { transform: scale(1.12); }
+.sathi[data-mood="surprised"] .s-gesture { animation: g-hop .5s ease-out; }
+.sathi[data-mood="think"] .m-smile { opacity: 0; }
+.sathi[data-mood="think"] .m-think, .sathi[data-mood="think"] .s-brows { opacity: 1; }
+.sathi[data-mood="think"] .b-r { transform: translateY(-3px) rotate(-8deg); }
+.sathi[data-mood="think"] .s-pupils { transform: translate(2.4px, -2.6px); }
+.sathi[data-mood="think"] .s-gesture { transform: rotate(-6deg); transition: transform .6s; }
+.sathi[data-mood="love"] .s-eyes { opacity: 0; }
+.sathi[data-mood="love"] .s-hearts { opacity: 1; animation: m-beat .7s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.sathi[data-mood="love"] .s-gesture { animation: g-wiggle 1.2s ease-in-out infinite; }
+@keyframes m-laugh { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-3px) rotate(2deg); } 75% { transform: translateY(-1px) rotate(-2deg); } }
+@keyframes m-tear { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(16px); opacity: 0; } }
+@keyframes m-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+
+/* Sathi guide + Meet Sathi + doodles */
+.doodle { font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive; font-weight: 700; color: #FF4F6D; font-size: 22px; line-height: 1.1; pointer-events: none; }
+.evo-step { position: relative; }
+.d-evo { position: absolute; top: -12px; right: -6px; transform: rotate(-8deg); background: #fff; padding: 2px 10px; border: 2px solid #FF4F6D; border-radius: 40% 55% 45% 60% / 60% 45% 55% 40%; z-index: 2; }
+.d-evo.d1 { transform: rotate(6deg); } .d-evo.d3 { transform: rotate(-4deg); right: -14px; }
+.sg { position: fixed; left: 18px; bottom: 18px; z-index: 40; display: flex; align-items: flex-end; gap: 4px; pointer-events: none; }
+.sg .sathi { filter: drop-shadow(0 12px 20px rgba(60,70,180,.3)); }
+.sg-bubble { order: 2; max-width: 240px; margin-bottom: 70px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 18px 18px 18px 4px; padding: 10px 14px; font-size: 15px; line-height: 1.35; box-shadow: 0 14px 30px -16px rgba(15,20,60,.35); animation: sgIn .4s cubic-bezier(.2,1.4,.4,1); }
+@keyframes sgIn { from { opacity: 0; transform: translateY(8px) scale(.94); } }
+@media (max-width: 640px) { .sg { left: 8px; bottom: 8px; } .sg .sathi { width: 72px; height: 80px; } .sg-bubble { font-size: 13px; max-width: 190px; margin-bottom: 50px; } }
+.ms { padding: 70px 0; }
+.ms-in { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 32px; padding: 44px; }
+.ms-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.ms-btns button { font: inherit; font-weight: 600; font-size: 15px; padding: 9px 16px; border-radius: 99px; border: 1px solid var(--line); background: #F7F8FC; cursor: pointer; }
+.ms-btns button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.ms-stage { position: relative; display: grid; justify-items: center; }
+.ms-say { background: #0B0C0F; color: #fff; border-radius: 18px; padding: 12px 18px; font-size: 17px; margin-bottom: 8px; animation: sgIn .4s cubic-bezier(.2,1.4,.4,1); }
+.d-ms { position: absolute; left: 0; bottom: 40px; transform: rotate(-10deg); }
+@media (max-width: 860px) { .ms-in { grid-template-columns: 1fr; padding: 26px; } }
