@@ -312,6 +312,8 @@ The model never touches the database. It calls typed tools, and the Operations A
 
 **Project continuity:** see [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) for dated decisions, progress and next steps.
 
+**Grok / Claude handoff:** see [docs/HANDOFF_TO_GROK_CLAUDE.md](docs/HANDOFF_TO_GROK_CLAUDE.md) for the current state, completed work, remaining tasks, and secret-handling rules.
+
 **Design and deployment decisions:** see [docs/UI_UX_TOOLKIT.md](docs/UI_UX_TOOLKIT.md) and [docs/DEPLOYMENT_PLAN.md](docs/DEPLOYMENT_PLAN.md).
 
 ```bash
